@@ -1,0 +1,219 @@
+extends Node
+## Plays through every lesson by doing what each step asks, to prove that
+## every step can actually be completed. Run with:
+##   godot --headless --path . -- --solve
+## Prints one line per lesson and "SOLVER OK" or "SOLVER FAILED" at the end.
+
+const STEP_TIMEOUT := 45.0
+
+var main: Control
+var arg := ""
+var _n := 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _frames(count: int = 2) -> void:
+	for i in count:
+		await get_tree().process_frame
+
+
+func _secs(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _tap(note: int) -> void:
+	_n += 1
+	var src := "solver%d" % _n
+	App.press(src, note)
+	await _frames(2)
+	App.release(src)
+	await _frames(1)
+
+
+func _run() -> void:
+	# the silent test audio driver takes sound in big gulps; keep plenty queued
+	App.engine.target_fill = 6000
+	await _secs(0.5)
+	main.panels.close()
+	var lp: Node = main.lessons
+	var failures: Array = []
+	var total := 0
+	var only: PackedStringArray = []
+	if arg.contains("="):
+		only = arg.split("=")[1].split(",")
+	for l in lp.lessons:
+		if not only.is_empty() and not only.has(String(l["id"]).left(2)):
+			continue
+		lp.start(String(l["id"]))
+		await _frames(2)
+		var stuck := false
+		while lp.active() and not lp.completed:
+			var idx: int = lp.index
+			total += 1
+			var waited := 0.0
+			var tried := 0.0
+			await _solve(lp)
+			while not lp.solved and waited < STEP_TIMEOUT:
+				await _frames(1)
+				waited += get_process_delta_time()
+				tried += get_process_delta_time()
+				if tried > 4.0 and not lp.solved:
+					tried = 0.0
+					await _solve(lp)
+			if not lp.solved:
+				failures.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next"))])
+				stuck = true
+			if lp.active() and lp.index == idx and not lp.completed:
+				lp.next()
+			await _frames(1)
+		print("%-18s %s (%d steps)" % [l["id"], "stuck" if stuck else "ok", (l["steps"] as Array).size()])
+		lp.stop()
+		App.stop()
+		App.release_all()
+	for f in failures:
+		print("FAILED ", f)
+	print("%d steps tried, %d failed" % [total, failures.size()])
+	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
+	App.shutdown(0 if failures.is_empty() else 1)
+
+
+func _solve(lp: Node) -> void:
+	var st: Dictionary = lp.step()
+	var w = st.get("wait", "next")
+	if not (w is Dictionary):
+		return
+	# settings first, so knobs and steps are reachable
+	for key in ["mode", "page", "engine", "slot", "lock", "chord_mode", "key", "scale", "octave", "fx", "loop", "drum_on", "seq_on", "track", "tempo_above", "tempo_below", "visual", "step_selected"]:
+		if not w.has(key):
+			continue
+		var v = w[key]
+		match key:
+			"mode":
+				App.set_mode(String(v))
+			"page":
+				App.set_page(App.pages().find(String(v)))
+			"engine":
+				App.set_engine(String(v))
+			"slot":
+				App.set_slot(int(v))
+			"lock":
+				App.set_lock(bool(v))
+			"chord_mode":
+				App.set_chord(int(v))
+			"key":
+				App.set_key(int(v))
+			"scale":
+				App.set_scale(String(v))
+			"octave":
+				App.set_octave(int(v))
+			"fx":
+				App.set_fx(int(v))
+			"loop":
+				App.set_loop_on(bool(v))
+			"drum_on", "seq_on":
+				App.set_pattern_run(key, bool(v))
+			"track":
+				App.set_track(int(v))
+			"tempo_above":
+				App.set_tempo(float(v) + 10.0)
+			"tempo_below":
+				App.set_tempo(float(v) - 10.0)
+			"visual":
+				main.screen.set_visual(bool(v))
+			"step_selected":
+				if (App.sel_step >= 0) != bool(v):
+					App.select_step(0 if App.sel_step < 0 else App.sel_step)
+	await _frames(1)
+	if w.has("playing") and App.engine.playing != bool(w["playing"]):
+		App.toggle_play()
+	if w.has("knob"):
+		if App.mode == "seq":
+			# the step knobs only exist for a step that holds a note
+			var notes: Array = App.cur_pattern()["notes"]
+			if App.sel_step < 0 or notes[App.sel_step] == null:
+				for q in notes.size():
+					if notes[q] != null:
+						if App.sel_step >= 0:
+							App.select_step(App.sel_step)
+						App.select_step(q)
+						break
+		var i := int(w["knob"])
+		var cur := float(App.knob_info()[i]["value"])
+		var target := cur + (0.3 if cur < 0.6 else -0.3)
+		if w.has("above") and w.has("below"):
+			target = (float(w["above"]) + float(w["below"])) * 0.5
+		elif w.has("above"):
+			target = minf(float(w["above"]) + 0.08, 1.0)
+		elif w.has("below"):
+			target = maxf(float(w["below"]) - 0.08, 0.0)
+		App.set_knob(i, target)
+	if w.has("any_knob"):
+		var cur := float(App.knob_info()[0]["value"])
+		App.set_knob(0, cur + (0.3 if cur < 0.6 else -0.3))
+	if w.has("note"):
+		await _tap(int(w["note"]))
+	if w.has("seq"):
+		for n in w["seq"]:
+			await _tap(int(n))
+	if w.has("chord"):
+		var srcs: Array = []
+		for n in w["chord"]:
+			_n += 1
+			srcs.append("solver%d" % _n)
+			App.press(srcs[-1], int(n))
+		await _frames(3)
+		for s in srcs:
+			App.release(s)
+	if w.has("notes"):
+		for i in int(w["notes"]):
+			await _tap(60 + [0, 2, 4, 7, 9][i % 5])
+	if w.has("distinct"):
+		for i in int(w["distinct"]):
+			await _tap(60 + i)
+	if w.has("drum"):
+		App.hit_drum(int(w["drum"]))
+	if w.has("drums"):
+		for i in int(w["drums"]):
+			App.hit_drum(i % 2)
+			await _frames(1)
+	for key in ["drum_steps", "drum_accents"]:
+		if w.has(key):
+			for d in w[key]:
+				for s in w[key][d]:
+					App.set_drum_step(int(d), int(s), 2 if key == "drum_accents" else 1)
+	if w.has("steps_filled"):
+		var guard := 0
+		while guard < 20:
+			guard += 1
+			var notes: Array = App.cur_pattern()["notes"]
+			var filled := 0
+			var first_empty := -1
+			for i in notes.size():
+				if notes[i] != null:
+					filled += 1
+				elif first_empty < 0:
+					first_empty = i
+			if filled >= int(w["steps_filled"]):
+				break
+			if App.sel_step < 0 or notes[App.sel_step] != null:
+				if App.sel_step >= 0:
+					App.select_step(App.sel_step)
+				App.select_step(first_empty)
+			await _tap(60 + guard)
+	if w.has("track_empty"):
+		App.undo_take()
+	if w.has("take"):
+		if not App.engine.recording and App.engine.count_in_left <= 0:
+			App.toggle_record()
+		# play along so the take has something in it
+		for i in 120:
+			if lp.solved or bool(lp._s.get("take", false)):
+				break
+			if App.engine.recording and i % 3 == 0:
+				await _tap(60 + (i % 5) * 2)
+			await _secs(0.12)
+	if w.has("export"):
+		await App.export_wav(OS.get_user_data_dir().path_join("solver_export.wav"), 1)
