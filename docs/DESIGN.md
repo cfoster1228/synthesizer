@@ -74,9 +74,9 @@ written slightly earlier, by the measured output delay, so takes line up
 with the beat; sequenced notes are already on time and are not shifted.
 
 **One lap per take.** With the loop on, recording stops by itself exactly
-one lap after it started, wherever in the loop that was. Otherwise a pattern left running would be recorded on top of
-itself each lap. For the same reason, a pattern that has just been recorded
-is muted afterwards.
+one lap after it started, wherever in the loop that was. Otherwise a pattern
+left running would be recorded on top of itself each lap. For the same
+reason, a pattern that has just been recorded is muted afterwards.
 
 **Mono tape tracks.** Four mono tracks with pan, like a cassette four-track.
 It halves memory and work, and stereo width comes back from panning and the
@@ -99,10 +99,10 @@ Everything below was run in a build of Godot 4.7.2 on Linux.
 | Tape: record one lap, play back, undo | Offline render compared lap against lap | Recording stops after exactly one lap, the pattern is muted, playback matches, undo empties the track. Starting half-way round wraps correctly |
 | Recording shift for hand-played notes | Checked where a note landed on tape | Within one sample of the intended position |
 | Save, load, export | Round trip of tracks and a WAV export | Save, New, Open brings back tape, tempo and patterns. Export wrote a valid 44.1 kHz stereo WAV. The working state returns after a restart. The sampler loaded 16-bit, 24-bit and float WAVs at three sample rates |
-| Live audio thread | Ran in real time against a silent audio device | Four seconds with a chord, drums and reverb: no drop-outs, 11 to 16% of one slow core |
+| Live audio thread | Ran in real time against a silent audio device | Four seconds with a chord, drums and reverb: no drop-outs, 10 to 16% of one slow core |
 | Every screen and panel draws | Screenshots under a software renderer | All 9 working screens, 5 visuals, 3 panels and 3 themes rendered and inspected |
 | Every lesson can be completed | A script that performs each step | All 167 steps of the 20 lessons completed |
-| Mouse and touch input | Synthetic mouse and multi-touch events | 18 of 18: key slides, three-finger chords, knobs, buttons, pads, steps, computer keys, panel buttons by touch |
+| Mouse and touch input | Synthetic mouse and multi-touch events | 20 of 20: key slides, three-finger chords, knobs, buttons and their lights, pads, steps, computer keys, panel buttons by touch |
 
 Not tested, because it needs real hardware or another operating system:
 
