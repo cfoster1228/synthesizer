@@ -1,0 +1,8 @@
+# Godot 4 working files (rebuilt automatically when the project is opened)
+.godot/
+*.translation
+
+# exported builds
+/build/
+/export/
+*.pck

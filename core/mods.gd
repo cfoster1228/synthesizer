@@ -1,0 +1,174 @@
+extends RefCounted
+## Finds screens, themes and lessons: the built-in ones that ship with the
+## project, and anything dropped into the user's mods folder.
+##
+## The mods folder lives next to the saved projects (the MODS panel has a
+## button that opens it):
+##     mods/screens/*.gd     custom screens
+##     mods/themes/*.json    colour themes
+##     mods/lessons/*.json   your own lessons
+
+const ScreenMod = preload("res://core/screen_mod.gd")
+const Files = preload("res://core/files.gd")
+
+const BUILTIN_SCREENS: PackedStringArray = [
+	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
+	"drum", "seq", "tape", "mix",
+	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden",
+]
+const BUILTIN_THEMES: PackedStringArray = ["dusk", "daylight", "terminal"]
+const BUILTIN_LESSONS: PackedStringArray = [
+	"01_hello", "02_high_low", "03_twelve_notes", "04_steps", "05_major_scale",
+	"06_keys_and_lock", "07_beat", "08_first_groove", "09_intervals", "10_chords",
+	"11_progressions", "12_minor", "13_melody", "14_step_melody", "15_tape",
+	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_mods",
+]
+const USER_DIR := "user://mods"
+
+const STARTER := """extends "res://core/screen_mod.gd"
+# My first screen. Edit this file, save it, then press RELOAD in the MODS
+# panel. If nothing shows up, look for red text in Godot's Output panel.
+
+var dots: Array = []
+
+
+func title() -> String:
+	return "My First Screen"
+
+
+func note_on(note: int, vel: float) -> void:
+	# every note adds a dot; higher notes appear further right
+	var x := remap(note, 36, 96, 20.0, w - 20.0)
+	dots.append({"x": x, "y": h - 30.0, "size": 6.0 + vel * 14.0})
+
+
+func update(dt: float) -> void:
+	for d in dots:
+		d["y"] -= 60.0 * dt      # float upward
+		d["size"] *= 0.99        # and slowly shrink
+	dots = dots.filter(func(d): return d["y"] > -20.0)
+
+
+func draw(c: CanvasItem) -> void:
+	text(c, Vector2(w / 2, 30), "play something", 16, col("dim"), 1)
+	for d in dots:
+		c.draw_circle(Vector2(d["x"], d["y"]), d["size"], col("c"))
+"""
+
+var app: Node
+## id -> {id, title, kind, path, script, user, error}
+var screens: Dictionary = {}
+## id -> {name, colors}
+var themes: Dictionary = {}
+## Problems found while loading mods, to show in the MODS panel.
+var errors: PackedStringArray = []
+
+
+func _init(p_app: Node) -> void:
+	app = p_app
+
+
+func user_path() -> String:
+	return ProjectSettings.globalize_path(USER_DIR)
+
+
+func scan() -> void:
+	screens.clear()
+	themes.clear()
+	errors.clear()
+	_seed_user_folder()
+	for id in BUILTIN_SCREENS:
+		_add_screen("res://mods/screens/%s.gd" % id, false)
+	for file in Files.list_files(USER_DIR + "/screens", ".gd"):
+		_add_screen(USER_DIR + "/screens/" + file, true)
+	for id in BUILTIN_THEMES:
+		_add_theme("res://mods/themes/%s.json" % id)
+	for file in Files.list_files(USER_DIR + "/themes", ".json"):
+		_add_theme(USER_DIR + "/themes/" + file)
+
+
+func _seed_user_folder() -> void:
+	var marker := USER_DIR + "/README.txt"
+	if FileAccess.file_exists(marker):
+		return
+	var f := FileAccess.open(marker, FileAccess.WRITE)
+	if f != null:
+		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   colour themes (.json files)\nlessons/  your own lessons (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
+		f.close()
+	f = FileAccess.open(USER_DIR + "/screens/my_first_screen.gd", FileAccess.WRITE)
+	if f != null:
+		f.store_string(STARTER)
+		f.close()
+
+
+func _add_screen(path: String, user: bool) -> void:
+	var id := path.get_file().get_basename()
+	if not ResourceLoader.exists(path) and not FileAccess.file_exists(path):
+		return
+	var script = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE if user else ResourceLoader.CACHE_MODE_REUSE)
+	if script == null or not (script is GDScript) or not (script as GDScript).can_instantiate():
+		errors.append("%s has a mistake in it. Godot's Output panel shows the line." % path.get_file())
+		return
+	var inst = (script as GDScript).new()
+	if not (inst is ScreenMod):
+		errors.append("%s must start with: extends \"res://core/screen_mod.gd\"" % path.get_file())
+		return
+	var entry := {
+		"id": id, "title": String(inst.title()), "kind": String(inst.kind()),
+		"path": path, "script": script, "user": user,
+	}
+	screens[id] = entry
+
+
+func _add_theme(path: String) -> void:
+	var data = Files.read_json(path)
+	if data is Dictionary and data.has("colors"):
+		var id := path.get_file().get_basename()
+		data["id"] = id
+		if not data.has("name"):
+			data["name"] = id.capitalize()
+		themes[id] = data
+	elif FileAccess.file_exists(path):
+		errors.append("%s is not a valid theme file." % path.get_file())
+
+
+## A fresh copy of a screen, ready to draw. Returns null if it is unknown.
+func make(id: String) -> ScreenMod:
+	if not screens.has(id):
+		return null
+	var inst: ScreenMod = (screens[id]["script"] as GDScript).new()
+	inst.app = app
+	return inst
+
+
+## The screen to use for a built-in job such as "tape" or "synth:glass".
+## A user mod of that kind wins over the built-in one.
+func screen_for(kind: String) -> String:
+	var found := ""
+	for id in screens:
+		var e: Dictionary = screens[id]
+		if e["kind"] == kind and (found == "" or e["user"]):
+			found = id
+	return found
+
+
+## Ids of all "visual" screens, built-in first.
+func visuals() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for id in screens:
+		if screens[id]["kind"] == "visual" and not screens[id]["user"]:
+			out.append(id)
+	for id in screens:
+		if screens[id]["kind"] == "visual" and screens[id]["user"]:
+			out.append(id)
+	return out
+
+
+## Paths of all lesson files in teaching order, user lessons last.
+func lesson_paths() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for id in BUILTIN_LESSONS:
+		out.append("res://lessons/%s.json" % id)
+	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
+		out.append(USER_DIR + "/lessons/" + file)
+	return out
