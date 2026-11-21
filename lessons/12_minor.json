@@ -1,0 +1,212 @@
+{
+	"id": "12_minor",
+	"unit": "4 · Harmony",
+	"title": "Minor keys",
+	"minutes": 5,
+	"summary": "The minor scale, its chords, and the relative minor hiding inside every major key.",
+	"steps": [
+		{
+			"say": "The white keys hide a second scale. Start on A instead of C and play up to the next A.",
+			"wait": {
+				"seq": [
+					69,
+					71,
+					72,
+					74,
+					76,
+					77,
+					79,
+					81
+				]
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"synth"
+				],
+				[
+					"slot",
+					0
+				],
+				[
+					"lock",
+					false
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					4
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				]
+			],
+			"after": "A minor. The same seven notes as C major, but with A as home it sounds wistful."
+		},
+		{
+			"say": "Its step pattern is whole, half, whole, whole, half, whole, whole. Note 3 sits a minor third above home, and that single note gives minor its colour.",
+			"wait": "next"
+		},
+		{
+			"say": "Set KEY to A and SCALE to 'minor', and switch LOCK on.",
+			"wait": {
+				"key": 9,
+				"scale": "minor",
+				"lock": true
+			},
+			"controls": [
+				"key",
+				"scale",
+				"lock"
+			]
+		},
+		{
+			"say": "Switch CHORD on.",
+			"wait": {
+				"chord_mode": 1
+			},
+			"controls": [
+				"chord"
+			]
+		},
+		{
+			"say": "Play A, D, E, A: chords i, iv and v of A minor.",
+			"wait": {
+				"seq": [
+					69,
+					74,
+					76,
+					69
+				]
+			}
+		},
+		{
+			"say": "HEAR IT plays the I-IV-V-I of C major, then the i-iv-v-i of A minor. Same shape, different light.",
+			"wait": "next",
+			"demo": [
+				[
+					[
+						60,
+						64,
+						67
+					],
+					0.8
+				],
+				[
+					[
+						65,
+						69,
+						72
+					],
+					0.8
+				],
+				[
+					[
+						67,
+						71,
+						74
+					],
+					0.8
+				],
+				[
+					[
+						60,
+						64,
+						67
+					],
+					1.1
+				],
+				[
+					null,
+					0.4
+				],
+				[
+					[
+						57,
+						60,
+						64
+					],
+					0.8
+				],
+				[
+					[
+						62,
+						65,
+						69
+					],
+					0.8
+				],
+				[
+					[
+						64,
+						67,
+						71
+					],
+					0.8
+				],
+				[
+					[
+						57,
+						60,
+						64
+					],
+					1.2
+				]
+			]
+		},
+		{
+			"say": "Every major key has a relative minor that shares its notes and starts on note 6. C major and A minor are relatives; so are G major and E minor. That is why the vi chord feels like a sad second home inside a major song.",
+			"wait": "next"
+		},
+		{
+			"say": "Minor pentatonic is the minor scale with two notes left out. It is the sound of blues and rock solos. Set SCALE to 'minor pentatonic' and switch CHORD off.",
+			"wait": {
+				"scale": "minor pentatonic",
+				"chord_mode": 0
+			},
+			"controls": [
+				"scale",
+				"chord"
+			]
+		},
+		{
+			"say": "Play ten notes.",
+			"wait": {
+				"notes": 10
+			}
+		},
+		{
+			"say": "I'll put the key back to C major with lock off. Major for bright, minor for dark, and the pentatonic versions when you want to play without thinking.",
+			"wait": "next",
+			"do": [
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				],
+				[
+					"lock",
+					false
+				],
+				[
+					"chord",
+					0
+				]
+			]
+		}
+	]
+}

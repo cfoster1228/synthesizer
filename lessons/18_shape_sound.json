@@ -1,0 +1,151 @@
+{
+	"id": "18_shape_sound",
+	"unit": "7 · Sound design",
+	"title": "Shape a sound",
+	"minutes": 5,
+	"summary": "Waves, overtones and the filter: what the SOUND knobs actually do.",
+	"steps": [
+		{
+			"say": "Every sound here starts as a simple repeating wave. SHAPE chooses it. Hold a note and turn the first knob slowly through all four: triangle (soft), saw (bright, buzzy), square (hollow), pulse (thin).",
+			"wait": {
+				"knob": 0
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"synth"
+				],
+				[
+					"slot",
+					0
+				],
+				[
+					"lock",
+					false
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					4
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				],
+				[
+					"reset_slot",
+					0
+				],
+				[
+					"page",
+					"SOUND"
+				],
+				[
+					"knob",
+					1,
+					0.0
+				],
+				[
+					"knob",
+					2,
+					0.85
+				],
+				[
+					"knob",
+					3,
+					0.1
+				],
+				[
+					"fx",
+					0
+				]
+			],
+			"controls": [
+				"knob1"
+			]
+		},
+		{
+			"say": "Brightness comes from overtones: quieter, higher notes hidden inside every sound. A triangle has few; a saw has many. Set SHAPE to Saw (about a third of the way round).",
+			"wait": {
+				"knob": 0,
+				"above": 0.27,
+				"below": 0.4
+			},
+			"controls": [
+				"knob1"
+			]
+		},
+		{
+			"say": "A filter removes overtones. CUTOFF sets where it starts cutting. Hold a note and bring the third knob right down. Watch the slope on the screen slide left.",
+			"wait": {
+				"knob": 2,
+				"below": 0.35
+			},
+			"controls": [
+				"knob3"
+			]
+		},
+		{
+			"say": "RESO boosts the overtones just at the cutoff, for a whistling edge. Turn the fourth knob past halfway, then sweep CUTOFF up and down again.",
+			"wait": {
+				"knob": 3,
+				"above": 0.5
+			},
+			"controls": [
+				"knob4"
+			]
+		},
+		{
+			"say": "That sweep is the 'wah' of electronic music. Now FAT: the second knob adds a second, slightly out-of-tune copy of the wave. Turn it up for a thicker sound.",
+			"wait": {
+				"knob": 1,
+				"above": 0.4
+			},
+			"controls": [
+				"knob2"
+			]
+		},
+		{
+			"say": "Other engines make sound in other ways. Use the ENGINE control to step to Glass.",
+			"wait": {
+				"engine": "glass"
+			},
+			"controls": [
+				"engine"
+			]
+		},
+		{
+			"say": "Glass uses one sine wave to wobble another, very fast. DEPTH, the second knob, sets how much: low is pure, high is clangy. Play and turn it.",
+			"wait": {
+				"knob": 1
+			},
+			"controls": [
+				"knob2"
+			]
+		},
+		{
+			"say": "Try String (a plucked string that rings and fades) and Pipes (four organ pipes you blend). Each engine's screen shows what its knobs are doing. Press NEXT when you've explored.",
+			"wait": "next"
+		},
+		{
+			"say": "I've put sound 1 back to its starting settings. Your own sounds are saved with the project.",
+			"wait": "next",
+			"do": [
+				[
+					"reset_slot",
+					0
+				]
+			]
+		}
+	]
+}

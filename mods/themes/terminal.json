@@ -1,0 +1,14 @@
+{
+	"name": "Terminal",
+	"about": "Black glass and green phosphor.",
+	"colors": {
+		"body": "#0c0f0c", "panel": "#151a15", "panel_lo": "#070907", "edge": "#243024",
+		"label": "#b9f5c4", "label_dim": "#5c8a66",
+		"button": "#1c261d", "button_on": "#7dffa0", "button_text": "#b9f5c4", "button_text_on": "#06180b",
+		"key_white": "#cfeed6", "key_white_down": "#8fd6a2", "key_black": "#0f1710", "key_black_down": "#2f5a3a",
+		"key_text": "#5c8a66", "in_scale": "#12a150", "out_scale": "#7f9c86", "hint": "#ffe066",
+		"rec": "#ff5a4f", "play": "#7dffa0",
+		"screen_bg": "#030603", "screen_ink": "#b9f5c4", "screen_dim": "#3f6a49",
+		"screen_a": "#7dffa0", "screen_b": "#35d0ba", "screen_c": "#e6ff7a", "screen_d": "#9be7ff"
+	}
+}

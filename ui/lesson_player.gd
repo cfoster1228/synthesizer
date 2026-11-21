@@ -1,0 +1,527 @@
+extends Node
+## Runs the interactive lessons.
+##
+## A lesson is a JSON file with a list of steps. Each step says something,
+## may set the instrument up ("do"), may light up keys or controls, and
+## waits for you to do something ("wait"). See docs/MODDING.md for the
+## format; you can write your own.
+
+const Files = preload("res://core/files.gd")
+const Theory = preload("res://core/music/theory.gd")
+const Cfg = preload("res://core/config.gd")
+
+signal updated
+
+var lessons: Array = []
+var current: Dictionary = {}
+var index := -1
+## True once the current step's task is complete.
+var solved := false
+## A short reaction to the last thing played ("Yes!", "That was D ...").
+var feedback := ""
+var feedback_good := true
+var completed := false
+
+var _s: Dictionary = {}
+var _advance_at := 0
+var _demo_run := 0
+
+
+func _ready() -> void:
+	App.note_played.connect(_on_note)
+	App.drum_played.connect(_on_drum)
+	App.notice.connect(_on_notice)
+	App.step_reached.connect(_on_step)
+	load_all()
+
+
+func load_all() -> void:
+	lessons.clear()
+	for path in App.mods.lesson_paths():
+		var data = Files.read_json(path)
+		if data is Dictionary and data.has("steps") and (data["steps"] as Array).size() > 0:
+			data["path"] = path
+			if not data.has("id"):
+				data["id"] = path.get_file().get_basename()
+			if not data.has("title"):
+				data["title"] = String(data["id"]).capitalize()
+			if not data.has("unit"):
+				data["unit"] = "My lessons"
+			lessons.append(data)
+		elif FileAccess.file_exists(path):
+			App.mods.errors.append("%s is not a valid lesson file." % path.get_file())
+
+
+func is_done(id: String) -> bool:
+	return bool((App.settings["lessons_done"] as Dictionary).get(id, false))
+
+
+func active() -> bool:
+	return index >= 0 and not current.is_empty()
+
+
+func step() -> Dictionary:
+	if not active():
+		return {}
+	return current["steps"][index]
+
+
+func step_count() -> int:
+	return (current["steps"] as Array).size() if active() else 0
+
+
+func lesson_index(id: String) -> int:
+	for i in lessons.size():
+		if lessons[i]["id"] == id:
+			return i
+	return -1
+
+
+func next_lesson_id() -> String:
+	if current.is_empty():
+		return ""
+	var i := lesson_index(String(current["id"]))
+	if i >= 0 and i + 1 < lessons.size():
+		return String(lessons[i + 1]["id"])
+	return ""
+
+
+## The first lesson not yet completed (or the first one).
+func suggested() -> String:
+	for l in lessons:
+		if not is_done(String(l["id"])):
+			return String(l["id"])
+	return String(lessons[0]["id"]) if lessons.size() > 0 else ""
+
+
+func start(id: String) -> void:
+	var i := lesson_index(id)
+	if i < 0:
+		return
+	current = lessons[i]
+	completed = false
+	_enter(0)
+
+
+func stop() -> void:
+	current = {}
+	index = -1
+	completed = false
+	solved = false
+	feedback = ""
+	_demo_run += 1
+	App.hint = {}
+	updated.emit()
+
+
+func next() -> void:
+	if not active():
+		return
+	if completed:
+		var nid := next_lesson_id()
+		if nid != "":
+			start(nid)
+		else:
+			stop()
+		return
+	if index + 1 >= step_count():
+		_complete()
+	else:
+		_enter(index + 1)
+
+
+func back() -> void:
+	if active() and index > 0:
+		completed = false
+		_enter(index - 1)
+
+
+func _complete() -> void:
+	completed = true
+	solved = true
+	(App.settings["lessons_done"] as Dictionary)[String(current["id"])] = true
+	App.save_settings()
+	App.hint = {}
+	feedback = ""
+	updated.emit()
+
+
+func _enter(i: int) -> void:
+	index = i
+	solved = false
+	feedback = ""
+	_advance_at = 0
+	_demo_run += 1
+	var st := step()
+	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.last_export, "knob0": {}}
+	for action in st.get("do", []):
+		_do(action)
+	var info: Array = App.knob_info()
+	for k in 4:
+		_s["knob0"][k] = float(info[k]["value"])
+	_set_hint()
+	if st.has("demo"):
+		_play_demo(st["demo"], 0.5)
+	if _wait_is_next():
+		solved = true
+	updated.emit()
+
+
+func _wait_is_next() -> bool:
+	var w = step().get("wait", "next")
+	return (w is String) or (w is Dictionary and (w as Dictionary).is_empty())
+
+
+func _wait() -> Dictionary:
+	var w = step().get("wait", "next")
+	return w if w is Dictionary else {}
+
+
+func _ints(a) -> Array:
+	var out: Array = []
+	if a is Array:
+		for x in a:
+			out.append(int(x))
+	return out
+
+
+func _set_hint() -> void:
+	var st := step()
+	var w := _wait()
+	var keys := _ints(st.get("keys", []))
+	var nxt := -1
+	if keys.is_empty():
+		if w.has("note"):
+			keys = [int(w["note"])]
+		elif w.has("seq"):
+			keys = _ints(w["seq"])
+		elif w.has("chord"):
+			keys = _ints(w["chord"])
+	if bool(st.get("hide_keys", false)):
+		keys = []
+	if w.has("seq") and not bool(st.get("hide_keys", false)):
+		var seq := _ints(w["seq"])
+		var i := int(_s.get("i", 0))
+		if i < seq.size():
+			nxt = seq[i]
+	App.hint = {
+		"keys": keys, "next": nxt,
+		"controls": st.get("controls", []),
+		"pads": _ints(st.get("pads", [])),
+		"steps": _ints(st.get("steps", [])),
+	}
+
+
+## Carry out one set-up instruction from a lesson, e.g. ["mode", "drum"].
+func _do(action) -> void:
+	if not (action is Array) or (action as Array).is_empty():
+		return
+	var a: Array = action
+	var v = a[1] if a.size() > 1 else null
+	match String(a[0]):
+		"mode":
+			App.set_mode(String(v))
+		"page":
+			var p := App.pages().find(String(v))
+			if p >= 0:
+				App.set_page(p)
+		"slot":
+			App.set_slot(int(v))
+		"engine":
+			App.set_engine(String(v))
+		"lock":
+			App.set_lock(bool(v))
+		"chord":
+			App.set_chord(int(v))
+		"key":
+			App.set_key(int(v))
+		"scale":
+			App.set_scale(String(v))
+		"octave":
+			App.set_octave(int(v))
+		"tempo":
+			App.set_tempo(float(v))
+		"pattern":
+			App.set_pattern(int(v))
+		"clear":
+			App.clear_pattern(String(v) if v != null else "all")
+		"drum_step":
+			App.set_drum_step(int(a[1]), int(a[2]), int(a[3]) if a.size() > 3 else 1)
+		"set_step":
+			App.set_step(int(a[1]), _ints(a[2]), int(a[3]) if a.size() > 3 else 1)
+		"select_drum":
+			App.select_drum(int(v))
+		"drum_on":
+			App.set_pattern_run("drum_on", bool(v))
+		"seq_on":
+			App.set_pattern_run("seq_on", bool(v))
+		"loop":
+			App.song["loop_start"] = int(a[2]) if a.size() > 2 else 0
+			App.song["loop_bars"] = int(a[3]) if a.size() > 3 else 4
+			App.set_loop_on(bool(v))
+		"track":
+			App.set_track(int(v))
+		"metronome":
+			App.set_metronome(bool(v))
+		"fx":
+			App.set_fx(int(v))
+		"knob":
+			App.set_knob(int(a[1]), float(a[2]))
+		"reset_slot":
+			App.reset_slot(int(v))
+		"play":
+			if not App.engine.playing:
+				App.toggle_play()
+		"stop":
+			App.stop()
+		"rewind":
+			App.engine.rewind()
+		"visual":
+			App.request_view.emit(bool(v))
+
+
+func _play_demo(demo, delay: float) -> void:
+	var run := _demo_run
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	for item in demo:
+		if run != _demo_run or not (item is Array):
+			return
+		var length := float(item[1]) if (item as Array).size() > 1 else 0.4
+		var hold := float(item[2]) if (item as Array).size() > 2 else length * 0.92
+		var what = item[0]
+		if what is Array:
+			for n in what:
+				App.ping(int(n), hold)
+		elif what != null and int(what) >= 0:
+			App.ping(int(what), hold)
+		await get_tree().create_timer(length).timeout
+
+
+func replay_demo() -> void:
+	if active() and step().has("demo"):
+		_demo_run += 1
+		_play_demo(step()["demo"], 0.0)
+
+
+func has_demo() -> bool:
+	return active() and step().has("demo") and not completed
+
+
+# ------------------------------------------------------------- listening
+
+func _say(text: String, good: bool) -> void:
+	feedback = text
+	feedback_good = good
+	updated.emit()
+
+
+func _match(n: int, target: int, any_octave: bool) -> bool:
+	return n == target or (any_octave and posmod(n - target, 12) == 0)
+
+
+func _on_note(n: int, _vel: float) -> void:
+	if not active() or solved or App.auto_note:
+		return
+	var w := _wait()
+	var loose := bool(w.get("any_octave", false))
+	if w.has("chord"):
+		var want := _ints(w["chord"])
+		var have: Array = App.sounding_notes()
+		var all := true
+		for t in want:
+			var found := false
+			for h in have:
+				if _match(int(h), t, loose):
+					found = true
+			if not found:
+				all = false
+		if all:
+			_s["chord"] = true
+	# in chord mode only the key that was pressed counts, not the notes added on top
+	if App.emit_index > 0:
+		return
+	if w.has("note"):
+		if _match(n, int(w["note"]), loose):
+			_s["note"] = true
+		else:
+			_say("That was %s. Look for the glowing key." % Theory.note_name(n), false)
+	if w.has("seq"):
+		var seq := _ints(w["seq"])
+		var i := int(_s["i"])
+		if i < seq.size():
+			if _match(n, seq[i], loose):
+				_s["i"] = i + 1
+				feedback = ""
+				_set_hint()
+				updated.emit()
+			else:
+				_say("That was %s. Next is %s." % [Theory.note_name(n, false), Theory.note_name(seq[i], false)], false)
+	_s["count"] = int(_s["count"]) + 1
+	(_s["set"] as Dictionary)[posmod(n, 12)] = true
+
+
+func _on_drum(d: int) -> void:
+	if not active() or solved:
+		return
+	var w := _wait()
+	if w.has("drum"):
+		if d == int(w["drum"]):
+			_s["drum"] = true
+	_s["count"] = int(_s["count"]) + 1
+
+
+func _on_notice(kind: String) -> void:
+	if kind == "take_done":
+		_s["take"] = true
+
+
+func _on_step(step_i: int) -> void:
+	if step_i == 0 and active():
+		_s["bars"] = int(_s.get("bars", -1)) + 1
+
+
+func _process(_dt: float) -> void:
+	if not active() or completed:
+		return
+	if solved:
+		if _advance_at > 0 and Time.get_ticks_msec() >= _advance_at:
+			_advance_at = 0
+			next()
+		return
+	if _check():
+		solved = true
+		var praise: PackedStringArray = ["Yes.", "That's it.", "Nice.", "Got it.", "Exactly."]
+		_say(String(step().get("after", praise[index % praise.size()])), true)
+		App.hint = {}
+		_advance_at = Time.get_ticks_msec() + (1700 if step().has("after") else 900)
+
+
+## Is the current step's task done?
+func _check() -> bool:
+	var w := _wait()
+	if w.is_empty():
+		return false
+	for key in w:
+		var v = w[key]
+		var ok := true
+		match String(key):
+			"any_octave":
+				ok = true
+			"note":
+				ok = bool(_s.get("note", false))
+			"seq":
+				ok = int(_s["i"]) >= (v as Array).size()
+			"chord":
+				ok = bool(_s.get("chord", false))
+			"notes":
+				ok = int(_s["count"]) >= int(v)
+			"distinct":
+				ok = (_s["set"] as Dictionary).size() >= int(v)
+			"drum":
+				ok = bool(_s.get("drum", false))
+			"drums":
+				ok = int(_s["count"]) >= int(v)
+			"mode":
+				ok = App.mode == String(v)
+			"page":
+				ok = App.page_name() == String(v)
+			"engine":
+				ok = App.engine_id() == String(v)
+			"engine_changed":
+				ok = App.engine_id() != String(v)
+			"slot":
+				ok = int(App.song["slot"]) == int(v)
+			"lock":
+				ok = bool(App.song["lock"]) == bool(v)
+			"chord_mode":
+				ok = int(App.song["chord"]) == int(v)
+			"key":
+				ok = int(App.song["key"]) == int(v)
+			"scale":
+				ok = String(App.song["scale"]) == String(v)
+			"octave":
+				ok = int(App.song["octave"]) == int(v)
+			"playing":
+				ok = App.engine.playing == bool(v)
+			"recording":
+				ok = App.engine.recording == bool(v)
+			"take":
+				ok = bool(_s["take"])
+			"track_audio":
+				App.engine.lock.lock()
+				ok = App.engine.tape.has_audio(int(v))
+				App.engine.lock.unlock()
+			"knob":
+				ok = _check_knob(int(v), w)
+			"above", "below", "moved":
+				ok = true
+			"any_knob":
+				ok = false
+				var infos: Array = App.knob_info()
+				for i in 4:
+					if absf(float(infos[i].get("value", 0.0)) - float((_s["knob0"] as Dictionary).get(i, 0.0))) >= 0.1:
+						ok = true
+			"track":
+				ok = int(App.song["track"]) == int(v)
+			"track_empty":
+				App.engine.lock.lock()
+				ok = not App.engine.tape.has_audio(int(v))
+				App.engine.lock.unlock()
+			"drum_steps":
+				ok = _check_drum_steps(v, 1)
+			"drum_accents":
+				ok = _check_drum_steps(v, 2)
+			"steps_filled":
+				var filled := 0
+				for st in App.cur_pattern()["notes"]:
+					if st != null:
+						filled += 1
+				ok = filled >= int(v)
+			"step_selected":
+				ok = (App.sel_step >= 0) == bool(v)
+			"tempo_above":
+				ok = float(App.song["bpm"]) > float(v)
+			"tempo_below":
+				ok = float(App.song["bpm"]) < float(v)
+			"bars":
+				ok = int(_s.get("bars", -1)) >= int(v)
+			"export":
+				ok = App.last_export != String(_s["export"])
+			"visual":
+				ok = App.view_visual == bool(v)
+			"loop":
+				ok = bool(App.song["loop_on"]) == bool(v)
+			"fx":
+				ok = int(App.slot()["fx"]) == int(v)
+			"fx_on":
+				ok = (int(App.slot()["fx"]) != 0) == bool(v)
+			"drum_on":
+				ok = bool(App.song["drum_on"]) == bool(v)
+			"seq_on":
+				ok = bool(App.song["seq_on"]) == bool(v)
+			_:
+				ok = true
+		if not ok:
+			return false
+	return true
+
+
+func _check_knob(i: int, w: Dictionary) -> bool:
+	var info: Dictionary = App.knob_info()[clampi(i, 0, 3)]
+	var value := float(info.get("value", 0.0))
+	if w.has("above") or w.has("below"):
+		return value >= float(w.get("above", -1.0)) and value <= float(w.get("below", 2.0))
+	return absf(value - float((_s["knob0"] as Dictionary).get(i, value))) >= 0.12
+
+
+func _check_drum_steps(spec, at_least: int) -> bool:
+	if not (spec is Dictionary):
+		return true
+	var rows: Array = App.cur_pattern()["drums"]
+	for d in spec:
+		var row: Array = rows[int(d)]
+		for s in spec[d]:
+			if int(row[int(s)]) < at_least:
+				return false
+	return true

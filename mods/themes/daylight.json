@@ -1,0 +1,14 @@
+{
+	"name": "Daylight",
+	"about": "A pale body for bright rooms.",
+	"colors": {
+		"body": "#e9e4d8", "panel": "#dcd6c8", "panel_lo": "#c8c1b0", "edge": "#b3ab98",
+		"label": "#2a2f35", "label_dim": "#6f7377",
+		"button": "#f6f2e8", "button_on": "#2a2f35", "button_text": "#2a2f35", "button_text_on": "#f6f2e8",
+		"key_white": "#fbf9f3", "key_white_down": "#e2dccb", "key_black": "#2a2f35", "key_black_down": "#565c63",
+		"key_text": "#8d8878", "in_scale": "#1f9a72", "out_scale": "#d5cfc0", "hint": "#e39a12",
+		"rec": "#e0453a", "play": "#1f9a72",
+		"screen_bg": "#1b2026", "screen_ink": "#f6f2e8", "screen_dim": "#66727d",
+		"screen_a": "#ff7a66", "screen_b": "#5fdcb2", "screen_c": "#ffd166", "screen_d": "#6cc3ff"
+	}
+}

@@ -1,0 +1,81 @@
+{
+	"id": "17_finish",
+	"unit": "6 · Recording",
+	"title": "Mix and export",
+	"minutes": 4,
+	"summary": "Balance the four tracks, add some room, and save the result as an audio file.",
+	"steps": [
+		{
+			"say": "Mixing means balancing the layers so each can be heard. This is MIX mode: a fader and a meter for each track. Press PLAY.",
+			"wait": {
+				"playing": true
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"mix"
+				],
+				[
+					"page",
+					"LEVELS"
+				],
+				[
+					"rewind"
+				]
+			],
+			"controls": [
+				"play"
+			]
+		},
+		{
+			"say": "The four knobs are the four track levels. A common starting point: drums strong, bass just under them, chords tucked behind, melody on top. Adjust at least one.",
+			"wait": {
+				"any_knob": true
+			}
+		},
+		{
+			"say": "Open the PAN page. Pan places a track between the left and right speakers. Keep drums and bass in the middle; nudge the chords a little left and the melody a little right.",
+			"wait": {
+				"page": "PAN",
+				"any_knob": true
+			},
+			"controls": [
+				"page_PAN"
+			]
+		},
+		{
+			"say": "Open MASTER. SPACE adds reverb, the sense of a room around the music. Turn the second knob until it sounds natural to you.",
+			"wait": {
+				"page": "MASTER",
+				"knob": 1
+			},
+			"controls": [
+				"page_MASTER",
+				"knob2"
+			]
+		},
+		{
+			"say": "Time to make a file. Press STOP, switch to TAPE mode, and press EXPORT WAV.",
+			"wait": {
+				"export": true
+			},
+			"controls": [
+				"stop",
+				"mode_tape",
+				"export"
+			],
+			"after": "Done. It is an ordinary audio file that plays anywhere."
+		},
+		{
+			"say": "FILE shows where that file went and can open its folder. FILE is also where you name and save the project, so the tape and your sounds come back next time.",
+			"wait": "next"
+		},
+		{
+			"say": "With LOOP on, export plays the loop four times. For a full-length song, switch LOOP off and record along the tape for as long as you like; export then covers everything you recorded.",
+			"wait": "next"
+		}
+	]
+}

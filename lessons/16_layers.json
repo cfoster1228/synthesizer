@@ -1,0 +1,180 @@
+{
+	"id": "16_layers",
+	"unit": "6 · Recording",
+	"title": "Layers",
+	"minutes": 6,
+	"summary": "Overdub bass, chords and a melody on the other three tracks.",
+	"steps": [
+		{
+			"say": "Layering is the whole point of tape: record one part, then play along and record another on a different track. Track 1 should already hold drums from the last lesson. Press TRACK 2 to aim the recorder there.",
+			"wait": {
+				"track": 1
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"tape"
+				],
+				[
+					"loop",
+					true,
+					0,
+					4
+				],
+				[
+					"tempo",
+					100
+				],
+				[
+					"metronome",
+					true
+				],
+				[
+					"rewind"
+				]
+			],
+			"controls": [
+				"track2"
+			]
+		},
+		{
+			"say": "I've picked a bass sound and moved the keys down an octave. Press PLAY and try a simple bass line with the drums: C for a bar, then F, then G, then C. Practise for a lap or two.",
+			"wait": {
+				"playing": true,
+				"bars": 2
+			},
+			"do": [
+				[
+					"slot",
+					4
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"lock",
+					true
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				],
+				[
+					"octave",
+					3
+				]
+			],
+			"controls": [
+				"play"
+			]
+		},
+		{
+			"say": "When you're ready, press RECORD. With the tape already playing it starts at once and records exactly one lap from that moment; from stopped you get a count-in first. Play your bass line.",
+			"wait": {
+				"take": true,
+				"track_audio": 1
+			},
+			"controls": [
+				"rec"
+			]
+		},
+		{
+			"say": "Listen back. The first knob sets this track's level; the second moves it left or right. Adjust the level.",
+			"wait": {
+				"knob": 0
+			},
+			"controls": [
+				"knob1"
+			]
+		},
+		{
+			"say": "Chords next. I've switched to a soft sound with CHORD on. Press TRACK 3.",
+			"wait": {
+				"track": 2
+			},
+			"do": [
+				[
+					"slot",
+					6
+				],
+				[
+					"chord",
+					1
+				],
+				[
+					"octave",
+					4
+				]
+			],
+			"controls": [
+				"track3"
+			]
+		},
+		{
+			"say": "Record one lap of chords: C, F, G, C, one per bar.",
+			"wait": {
+				"take": true,
+				"track_audio": 2
+			},
+			"controls": [
+				"rec"
+			]
+		},
+		{
+			"say": "One track left for a melody. I've set a lead sound, single notes, an octave up. Press TRACK 4.",
+			"wait": {
+				"track": 3
+			},
+			"do": [
+				[
+					"slot",
+					5
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					5
+				]
+			],
+			"controls": [
+				"track4"
+			]
+		},
+		{
+			"say": "Record a melody, or just a few notes that fit. UNDO TAKE is there if you want another go.",
+			"wait": {
+				"take": true,
+				"track_audio": 3
+			},
+			"controls": [
+				"rec"
+			]
+		},
+		{
+			"say": "Four layers: a song sketch. Press STOP.",
+			"wait": {
+				"playing": false
+			},
+			"do": [
+				[
+					"octave",
+					4
+				]
+			],
+			"controls": [
+				"stop"
+			]
+		}
+	]
+}

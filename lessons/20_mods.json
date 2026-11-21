@@ -1,0 +1,84 @@
+{
+	"id": "20_mods",
+	"unit": "8 · Make it yours",
+	"title": "Make it yours",
+	"minutes": 4,
+	"summary": "Visuals, themes, and where to find the files that let you rewrite the screen.",
+	"steps": [
+		{
+			"say": "Everything on the device's screen is drawn by a small script, and you can add your own. First, tap the screen itself.",
+			"wait": {
+				"visual": true
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"synth"
+				],
+				[
+					"slot",
+					0
+				],
+				[
+					"lock",
+					false
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					4
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				]
+			],
+			"controls": [
+				"screen"
+			],
+			"after": "That is a visual. It stays until you tap again."
+		},
+		{
+			"say": "Play a few notes and the visual reacts. MODS lets you choose a different one. Have a look, close the panel, and press NEXT.",
+			"wait": "next",
+			"controls": [
+				"mods"
+			]
+		},
+		{
+			"say": "MODS also changes the colour theme and shows where your mods folder is. A starter file called my_first_screen.gd is already in there; it is the visual named 'My First Screen'.",
+			"wait": "next"
+		},
+		{
+			"say": "Open that file in any text editor. It is about thirty lines: note_on() runs when you play a note, update() moves things, and draw() paints them with circles, lines and text. Change a colour or a number, save, and press RELOAD MODS.",
+			"wait": "next"
+		},
+		{
+			"say": "A screen can replace a built-in one too: return \"tape\" from kind() and your script becomes the tape deck. Themes are small colour files, and lessons like this one are plain text files. docs/MODDING.md explains all three.",
+			"wait": "next"
+		},
+		{
+			"say": "Tap the screen to go back to the working view.",
+			"wait": {
+				"visual": false
+			},
+			"controls": [
+				"screen"
+			]
+		},
+		{
+			"say": "That's the course. Open LEARN any time to repeat a lesson. Now go and make something.",
+			"wait": "next"
+		}
+	]
+}

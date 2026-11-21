@@ -1,0 +1,128 @@
+{
+	"id": "09_intervals",
+	"unit": "4 · Harmony",
+	"title": "Intervals",
+	"minutes": 4,
+	"summary": "The distance between two notes, and why some pairs sound sweet and others rough.",
+	"steps": [
+		{
+			"say": "An interval is the distance between two notes. You know two already: the half step and the whole step. Bigger ones have names too. Play C and E together.",
+			"wait": {
+				"chord": [
+					60,
+					64
+				]
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"synth"
+				],
+				[
+					"slot",
+					0
+				],
+				[
+					"lock",
+					false
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					4
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				]
+			],
+			"after": "Four half steps: a major third. Bright and sweet."
+		},
+		{
+			"say": "Now C and Eb (the black key left of E), together.",
+			"wait": {
+				"chord": [
+					60,
+					63
+				]
+			},
+			"after": "Three half steps: a minor third. Darker."
+		},
+		{
+			"say": "One half step changed the mood completely. HEAR IT plays the major third, then the minor third.",
+			"wait": "next",
+			"demo": [
+				[
+					[
+						60,
+						64
+					],
+					0.9
+				],
+				[
+					null,
+					0.3
+				],
+				[
+					[
+						60,
+						63
+					],
+					0.9
+				]
+			]
+		},
+		{
+			"say": "C and G together: seven half steps, a perfect fifth. Strong and hollow.",
+			"wait": {
+				"chord": [
+					60,
+					67
+				]
+			}
+		},
+		{
+			"say": "C and the next C up: twelve half steps, the octave.",
+			"wait": {
+				"chord": [
+					60,
+					72
+				]
+			}
+		},
+		{
+			"say": "Not every interval is smooth. Play C and C# together. A half step apart, the two notes grind against each other. That roughness is called dissonance, and music uses it for spice.",
+			"wait": {
+				"chord": [
+					60,
+					61
+				]
+			}
+		},
+		{
+			"say": "No glow this time: play a major third starting on G. Count up four half steps from G to find the second note, and play both together.",
+			"wait": {
+				"chord": [
+					67,
+					71
+				]
+			},
+			"hide_keys": true,
+			"after": "G and B."
+		},
+		{
+			"say": "Thirds, fifths and octaves are the building blocks of chords, which are next. Outside lessons, the strip up here names any interval you play.",
+			"wait": "next"
+		}
+	]
+}

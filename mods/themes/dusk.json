@@ -1,0 +1,14 @@
+{
+	"name": "Dusk",
+	"about": "The standard look: slate body, cream keys, four bright inks.",
+	"colors": {
+		"body": "#222b33", "panel": "#2c3742", "panel_lo": "#19212a", "edge": "#3d4b59",
+		"label": "#e8e4d8", "label_dim": "#8c98a4",
+		"button": "#3a4754", "button_on": "#f2e9d0", "button_text": "#e8e4d8", "button_text_on": "#1b232b",
+		"key_white": "#f4efe2", "key_white_down": "#d9cfb4", "key_black": "#232a31", "key_black_down": "#4a5560",
+		"key_text": "#9a9484", "in_scale": "#2fa980", "out_scale": "#b9b3a4", "hint": "#ffc857",
+		"rec": "#ff5a4f", "play": "#4fd1a5",
+		"screen_bg": "#0d1218", "screen_ink": "#f2e9d0", "screen_dim": "#56636f",
+		"screen_a": "#ff6b5a", "screen_b": "#4fd1a5", "screen_c": "#ffc857", "screen_d": "#58b7ff"
+	}
+}

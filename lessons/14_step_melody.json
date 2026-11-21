@@ -1,0 +1,215 @@
+{
+	"id": "14_step_melody",
+	"unit": "5 · Melody",
+	"title": "Step melodies",
+	"minutes": 5,
+	"summary": "Write notes into the sequencer so it plays a line for you, in time with the drums.",
+	"steps": [
+		{
+			"say": "SEQ mode plays notes for you, step by step, in time with the drums. The sixteen buttons are the same bar you used for the drum beat. Tap the first step button.",
+			"wait": {
+				"step_selected": true
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"seq"
+				],
+				[
+					"pattern",
+					7
+				],
+				[
+					"clear",
+					"notes"
+				],
+				[
+					"slot",
+					0
+				],
+				[
+					"lock",
+					true
+				],
+				[
+					"chord",
+					0
+				],
+				[
+					"octave",
+					4
+				],
+				[
+					"key",
+					0
+				],
+				[
+					"scale",
+					"major"
+				],
+				[
+					"seq_on",
+					true
+				],
+				[
+					"drum_on",
+					true
+				],
+				[
+					"loop",
+					true,
+					0,
+					4
+				],
+				[
+					"tempo",
+					100
+				],
+				[
+					"drum_step",
+					0,
+					0,
+					2
+				],
+				[
+					"drum_step",
+					0,
+					8,
+					1
+				],
+				[
+					"drum_step",
+					1,
+					4,
+					1
+				],
+				[
+					"drum_step",
+					1,
+					12,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					0,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					2,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					4,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					6,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					8,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					10,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					12,
+					1
+				],
+				[
+					"drum_step",
+					2,
+					14,
+					1
+				]
+			],
+			"steps": [
+				0
+			]
+		},
+		{
+			"say": "A selected step is waiting for a note. Play C on the keys. The note is written into the step, and the selection hops to the next one.",
+			"wait": {
+				"steps_filled": 1
+			},
+			"keys": [
+				60
+			]
+		},
+		{
+			"say": "Keep going: play E, then G, then E. Each lands in the next step.",
+			"wait": {
+				"steps_filled": 4
+			},
+			"keys": [
+				64,
+				67
+			]
+		},
+		{
+			"say": "Press PLAY to hear your notes loop with the beat.",
+			"wait": {
+				"playing": true
+			},
+			"controls": [
+				"play"
+			]
+		},
+		{
+			"say": "Notes don't have to sit side by side. Tap the step button labelled 3 and play a high C. Then tap the button labelled 4 and play G.",
+			"wait": {
+				"steps_filled": 6
+			},
+			"steps": [
+				8,
+				12
+			],
+			"keys": [
+				72,
+				67
+			]
+		},
+		{
+			"say": "Tap a step that has a note, then turn the first knob, LENGTH, to let that note ring across several steps.",
+			"wait": {
+				"step_selected": true,
+				"knob": 0,
+				"above": 0.1
+			},
+			"controls": [
+				"knob1"
+			]
+		},
+		{
+			"say": "ERASE STEP removes the selected step's note. With no step selected, the same button reads CLEAR and removes them all. The screen shows your notes as blocks: higher up means higher pitch.",
+			"wait": "next"
+		},
+		{
+			"say": "Bass lines usually sit low and follow the roots of the chords. Try rewriting the pattern down an octave later. For now, press STOP.",
+			"wait": {
+				"playing": false
+			},
+			"controls": [
+				"stop"
+			]
+		}
+	]
+}

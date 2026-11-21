@@ -1,0 +1,118 @@
+{
+	"id": "07_beat",
+	"unit": "3 · Rhythm",
+	"title": "The beat",
+	"minutes": 4,
+	"summary": "Pulse, bars, tempo, and playing drums in time.",
+	"steps": [
+		{
+			"say": "Music happens in time. The steady pulse you tap your foot to is the beat. Press PLAY (the space bar does the same) and listen to the click.",
+			"wait": {
+				"playing": true
+			},
+			"do": [
+				[
+					"stop"
+				],
+				[
+					"mode",
+					"drum"
+				],
+				[
+					"pattern",
+					7
+				],
+				[
+					"clear",
+					"all"
+				],
+				[
+					"tempo",
+					100
+				],
+				[
+					"metronome",
+					true
+				],
+				[
+					"loop",
+					true,
+					0,
+					4
+				],
+				[
+					"drum_on",
+					true
+				]
+			],
+			"controls": [
+				"play"
+			]
+		},
+		{
+			"say": "Count along: 1, 2, 3, 4, 1, 2, 3, 4. The higher click is beat 1. Each group of four beats is called a bar. Let it run for a couple of bars.",
+			"wait": {
+				"bars": 2
+			}
+		},
+		{
+			"say": "Tempo is how fast the beat goes, in beats per minute (bpm). 100 is an easy walk. Use the TEMPO arrows to slow it to below 80.",
+			"wait": {
+				"tempo_below": 80
+			},
+			"controls": [
+				"tempo"
+			]
+		},
+		{
+			"say": "Now speed up past 130. Dance music sits around 120 to 130.",
+			"wait": {
+				"tempo_above": 130
+			},
+			"controls": [
+				"tempo"
+			]
+		},
+		{
+			"say": "Back to 100. The pads at the bottom are drums. Hit the KICK pad (or press A) right on each click. Eight hits.",
+			"wait": {
+				"drums": 8
+			},
+			"do": [
+				[
+					"tempo",
+					100
+				]
+			],
+			"pads": [
+				0
+			]
+		},
+		{
+			"say": "The snare usually answers the kick. Kick on beats 1 and 3, snare on 2 and 4: boom, crack, boom, crack. Keep it going for sixteen hits.",
+			"wait": {
+				"drums": 16
+			},
+			"pads": [
+				0,
+				1
+			]
+		},
+		{
+			"say": "Each beat divides into four quick steps, so a bar has sixteen. That is the row of sixteen buttons above the pads. The beats are numbered 1 2 3 4; the small steps between are counted 'e', '&' and 'a'.",
+			"wait": "next",
+			"controls": [
+				"steps"
+			]
+		},
+		{
+			"say": "Press STOP.",
+			"wait": {
+				"playing": false
+			},
+			"controls": [
+				"stop"
+			]
+		}
+	]
+}
