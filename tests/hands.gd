@@ -28,6 +28,11 @@ func at(c: Control, where: Vector2 = Vector2(0.5, 0.5)) -> Vector2:
 	return get_viewport().get_final_transform() * (c.get_global_transform_with_canvas() * (c.size * where))
 
 
+## The same for a place on a control in its own units.
+func inside(c: Control, spot: Vector2) -> Vector2:
+	return get_viewport().get_final_transform() * (c.get_global_transform_with_canvas() * spot)
+
+
 ## Where a note is on the piano keys.
 func key(note: int) -> Vector2:
 	var k: Control = main.keys
@@ -52,6 +57,11 @@ func mouse(pos: Vector2, pressed: bool) -> void:
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	Input.parse_input_event(e)
 	await frames()
+
+
+func press(c: Control) -> void:
+	await mouse(at(c), true)
+	await mouse(at(c), false)
 
 
 func mouse_move(pos: Vector2, rel: Vector2) -> void:
@@ -218,7 +228,7 @@ func check_input() -> void:
 	await tap(key(60))
 	await frames(3)
 	expect("the right key gets its remark", main.lessons.solved and main.info.lesson_plan()["words"] == main.lessons.step()["after"])
-	await wait(3.4)
+	await wait((main.lessons._advance_at - Time.get_ticks_msec()) / 1000.0 + 0.2)
 	expect("and the lesson moves on by itself", main.lessons.index == 2)
 	# one accidental back gesture only says so, and two leave the lesson
 	main._leave_at = 0
@@ -308,6 +318,145 @@ func _check_fx() -> void:
 	expect("lifting both lets go", App.held_fx_bits() == 0)
 
 
+## The lessons that compare two versions: the clips fit the tempo, the buttons
+## switch between them, and a question wants the right answer.
+func check_two_versions() -> void:
+	const Clips = preload("res://core/clips.gd")
+	var lp: Node = main.lessons
+	await lp.start("sound_04_loose")
+	await wait(0.3)
+	var whole := Clips.BAR * Clips.BARS
+	var clip: PackedFloat32Array = Clips.samples("drums_main")
+	var loud := 0.0
+	for i in range(0, whole, 7):
+		loud = maxf(loud, absf(clip[i]))
+	expect("a clip is eight bars long and has sound in it", clip.size() == whole and loud > 0.1)
+	expect("the loop is exactly as long as the clips", App.engine.loop_a == 0 and App.engine.loop_b == whole)
+	expect("the first version is on", float(App.song["levels"][0]) > 0.7 and float(App.song["levels"][1]) < 0.01)
+	await press(main.info._b)
+	await wait(0.4)
+	expect("the B button brings in the other one", float(App.song["levels"][0]) < 0.01 and float(App.song["levels"][1]) > 0.7)
+	expect("and the step stays put for more listening", lp.solved and lp.index == 0)
+	lp.next()
+	await wait(0.1)
+	expect("a question hides the names", main.info._a.text == "A" and main.info._b.text == "B" and main.info._pick.visible)
+	var right: int = lp._order.find(0)
+	lp.pick()
+	expect("it wants both to be heard first", not lp._s.has("picked"))
+	lp.hear(1)
+	lp.hear(1 - right)
+	lp.pick()
+	await wait(0.1)
+	expect("the wrong one is turned down", not lp.solved)
+	lp.hear(right)
+	await press(main.info._pick)
+	await wait(0.2)
+	expect("the right one is accepted, and the names appear", lp.solved and [main.info._a.text, main.info._b.text].has("STIFF"))
+	lp.stop()
+	expect("leaving stops the music but keeps the tape", not App.engine.playing and App.engine.tape_has(0))
+	await lp.start("07_beat")
+	await wait(0.2)
+	expect("other lessons find an empty tape and the usual mixer", not App.engine.tape_has(0) and float(App.song["levels"][1]) > 0.7 and int(App.song["loop_bars"]) == 4)
+	lp.stop()
+
+
+## The maps of the lessons on genres: tapping, muting, leafing, building, and
+## whether each example fits its clips.
+func check_maps() -> void:
+	const Clips = preload("res://core/clips.gd")
+	const Songs = preload("res://core/songs.gd")
+	var lp: Node = main.lessons
+	var map: Control = main.song_map
+	# the examples and the clips they are made of
+	var bad: PackedStringArray = []
+	for id: String in Songs.all_ids():
+		var m := Songs.find(id)
+		if m["kind"] == "chart":
+			for r: Dictionary in m["rows"]:
+				var play := Songs.find(r["play"][0])
+				if play.is_empty() or Songs.length(play) < float(r["play"][1]) + float(r["play"][2]):
+					bad.append("%s: %s plays nothing" % [id, r["name"]])
+			continue
+		var long := Songs.length(m)
+		for r: Dictionary in m["rows"]:
+			for b: Array in r["blocks"]:
+				if float(b[0]) < 0.0 or float(b[0]) + float(b[1]) > long + 0.01:
+					bad.append("%s: a block of %s reaches past the end" % [id, r["name"]])
+			if m["kind"] != "song":
+				continue
+			var end := 0
+			var filled := 0
+			for p: Array in r["parts"]:
+				if Clips.samples(p[0]).size() != int(m["bar"]) * Clips.BARS:
+					bad.append("%s: %s has another bar length" % [id, p[0]])
+				if int(p[1]) < end:
+					bad.append("%s: the parts of %s overlap" % [id, r["name"]])
+				end = int(p[1]) + int(p[2])
+				filled += int(p[2])
+			var drawn := 0.0
+			for b: Array in r["blocks"]:
+				drawn += float(b[1])
+			if end > long or absf(drawn - filled) > 0.01:
+				bad.append("%s: what is drawn for %s is not what plays" % [id, r["name"]])
+		if m["kind"] == "song" and absf(Songs.length(m) * int(m["bar"]) / 44100.0) > 470.0:
+			bad.append("%s is longer than the tape" % id)
+	Clips.forget()
+	for b in bad:
+		print("  ", b)
+	expect("the maps and their clips agree", bad.is_empty())
+
+	await lp.start("genre_01_map")
+	await wait(0.2)
+	var spot := func(bar: float, row: int) -> Vector2:                 # row -1: the names of the sections
+		map._measure()
+		return inside(map, Vector2(map._x(bar), map._top + map._head + map._row_h() * (row + 0.5) if row >= 0 else map._top + 8.0))
+	var name_of := func(row: int) -> Vector2:
+		map._measure()
+		return inside(map, Vector2(20.0, map._top + map._head + map._row_h() * (row + 0.5)))
+	var bar_len := Songs.bar_samples(App.song_map)
+	expect("the map takes the place of the keys", map.visible and not main.keys.visible and not main.context.visible)
+	await tap(spot.call(60.0, -1))
+	await wait(0.15)
+	expect("tapping a section plays from its start", App.engine.playing and App.map_bar() >= 55.9 and App.map_bar() < 57.5)
+	lp._enter(3)
+	await wait(0.1)
+	expect("a loop on the map is exact", App.engine.loop_a == int(16 * bar_len) and App.engine.loop_b == int(32 * bar_len))
+	await tap(name_of.call(0))
+	expect("tapping a name mutes the layer", int(App.song["mutes"][0]) == 1)
+	App.autosave_tape()
+	expect("a song this long is not written to the disk", not FileAccess.file_exists("user://autosave_track1.wav"))
+	await lp.start("genre_05_fifteen")
+	await wait(0.1)
+	map._measure()
+	var before: String = App.song_map["id"]
+	await tap(inside(map, (map._arrows()[1] as Rect2).get_center()))
+	expect("the arrows leaf through the maps", App.song_map["id"] != before and not App.engine.tape_has(0))
+	await lp.start("genre_06_family")
+	await wait(0.1)
+	await tap(name_of.call(3))
+	expect("a name on a chart plays its example", App.engine.playing and App.engine.tape_has(0) and int(App.song["bpm"]) == 165)
+	await lp.start("genre_09_breakcore")
+	lp._enter(5)
+	await wait(0.1)
+	await tap(spot.call(78.0, 1))
+	expect("a section of two bars can be hit from beside it", lp._s.get("last_tap", -1) == 4 and int(App.map_bar()) == 79)
+	await lp.start("genre_15_build")
+	await wait(0.1)
+	await touch(0, spot.call(4.0, 2), true)
+	await drag(0, spot.call(12.0, 2), spot.call(12.0, 2) - spot.call(4.0, 2))
+	await touch(0, spot.call(12.0, 2), false)
+	expect("squares can be painted", App.song_map["rows"][2]["on"].slice(0, 3).map(func(x): return int(x)) == [1, 1, 0] and App.engine.tape_has(2))
+	await tap(spot.call(4.0, 2))
+	expect("and switched off again", lp.map_words().contains("BED: bars 9-16;"))
+	lp.stop()
+	expect("leaving gives the keys and the tape back", main.keys.visible and not map.visible)
+	expect("with nothing left on it", not App.engine.tape_has(2) and int(App.song["bpm"]) == 100)
+	await lp.start("genre_07_jungle")
+	await wait(0.1)
+	App.new_project()
+	expect("another project ends the lesson", not lp.active() and App.song_map.is_empty())
+
+
 ## Every step of every lesson, with every remark the teacher can make about it:
 ## nothing cut off, nothing under a button, letters big enough to read.
 func check_strip() -> void:
@@ -335,6 +484,11 @@ func check_strip() -> void:
 				said.append(["That was A#. Next is G#.", false])
 			if st.has("after"):
 				said.append([String(st["after"]), true])
+			if w.has("section"):
+				said.append([String(st.get("wrong", "Not that one.")), false])
+			if w.has("pick"):
+				said.append(["Listen to the other one first.", false])
+				said.append([String(st.get("wrong", "It's the other one. Switch back and forth.")), false])
 			said.append(["Go back once more to leave the lesson.", null])
 			for s: Array in said:
 				strip._toast_until = 0
@@ -352,7 +506,7 @@ func check_strip() -> void:
 				sizes[fs] = int(sizes.get(fs, 0)) + 1
 				var box: Vector2 = font.get_multiline_string_size(plan["words"], HORIZONTAL_ALIGNMENT_LEFT, plan["room"], fs)
 				var left := strip.size.x
-				for b: Control in [strip._close, strip._next, strip._back, strip._hear]:
+				for b: Control in [strip._close, strip._next, strip._back, strip._hear, strip._pick, strip._b, strip._a]:
 					if b.visible:
 						left = minf(left, b.position.x)
 				if fs < least or box.y > strip.size.y - 6.0:

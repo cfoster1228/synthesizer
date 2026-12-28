@@ -1,0 +1,96 @@
+{
+	"id": "genre_07_jungle",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Jungle",
+	"minutes": 5,
+	"summary": "The chopped break, the sliding sub, and counting in 32s.",
+	"steps": [
+		{
+			"say": "Jungle, about 165 beats a minute. Press PLAY. My drums are synthetic; real jungle chops up a recording of a drummer, very often a few seconds of a 1969 song called Amen, Brother.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "jungle"],
+				["mutes", []],
+				["stay", 48, 16]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "Only the drums. The break is cut into slices and put back in a new order, so the second snare keeps moving. Then the same four bars go round and round.",
+			"wait": "next",
+			"do": [
+				["song", "jungle"],
+				["mutes", [1, 2, 3]],
+				["stay", 48, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Only the bass: nearly a pure tone, very low. It slides, answers the kick and leaves holes, at half the speed of the drums. (Headphones, or there's nothing here.)",
+			"wait": "next",
+			"do": [
+				["song", "jungle"],
+				["mutes", [0, 2, 3]],
+				["stay", 48, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Together, with a trick from dub on top: one short chord thrown into an echo, which gets duller and fades over several bars.",
+			"wait": "next",
+			"do": [
+				["song", "jungle"],
+				["mutes", []],
+				["stay", 48, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Jungle was made for DJs, so it counts in 16s and 32s: a long intro of drums to mix with, a drop, a break, a second drop, a long way out. Tap the first DROP.",
+			"wait": {"section": [1]},
+			"do": [
+				["song", "jungle"],
+				["mutes", []],
+				["run", 16],
+				["play"]
+			],
+			"controls": ["map"],
+			"wrong": "The first DROP is the second box.",
+			"after": "It lands after 32 bars, 47 seconds. By then yours is in the middle of its first drum section."
+		},
+		{
+			"say": "Here it breathes. Tap BREAK.",
+			"wait": {"section": [2]},
+			"do": [["song", "jungle"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "BREAK is the box in the middle.",
+			"after": "Pads and echoes, no kick, no bass. Confusingly, \"break\" is also the word for a chopped drum loop."
+		},
+		{
+			"say": "Shared with yours: chopped drums and deep bass. The difference: jungle's bass is the lead, and its chords only visit. In yours the bed never leaves.",
+			"wait": "next",
+			"do": [
+				["song", "jungle"],
+				["mutes", []],
+				["stay", 80, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The real thing: Origin Unknown, Valley of the Shadows. Shy FX and UK Apachi, Original Nuttah. For the racer, a rolling break is good at holding speed. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

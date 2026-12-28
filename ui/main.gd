@@ -21,6 +21,7 @@ const Fam = preload("res://core/fam.gd")
 const Rack = preload("res://core/rack.gd")
 const Phone = preload("res://core/phone.gd")
 const Shapes = preload("res://core/shapes.gd")
+const SongMap = preload("res://ui/song_map.gd")
 
 var lessons: LessonPlayer
 var info: InfoBar
@@ -44,6 +45,7 @@ var lanes: W.Lanes
 var cables: W.Cables
 var dice: W.DiceBox
 var fxpads: W.FxPads
+var song_map: SongMap
 
 ## True for the phone layout.
 var compact := false
@@ -121,7 +123,13 @@ func _ready() -> void:
 	cables = W.Cables.new()
 	dice = W.DiceBox.new()
 	fxpads = W.FxPads.new()
-	for c: Control in [keys, pads, lanes, cables, dice, fxpads]:
+	song_map = SongMap.new()
+	song_map.section_hit.connect(lessons.map_section)
+	song_map.row_hit.connect(lessons.map_row)
+	song_map.cell_hit.connect(lessons.map_cell)
+	song_map.flip_hit.connect(lessons.map_flip)
+	song_map.copy_hit.connect(lessons.map_copy)
+	for c: Control in [keys, pads, lanes, cables, dice, fxpads, song_map]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -241,6 +249,7 @@ func arrange(area: Vector2) -> void:
 	for c: Control in [keys, pads, lanes, cables, dice, fxpads]:
 		_put(c, Rect2(x, b - bed, w, bed))
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
+	_put(song_map, Rect2(x, b - bed - gap - row, w, bed + gap + row))      # needs all the room it can get
 	_put(info, Rect2(x, t, w, strip))
 	var top := t + strip + gap
 	var mid := b - bed - gap - row - gap - top
@@ -410,6 +419,9 @@ func _on_changed(what: String) -> void:
 			_refresh_transport()
 			_refresh_context()
 			_refresh_knobs()
+		"map":
+			_show_surface()
+			song_map.queue_redraw()
 		"layout":
 			_show_surface()
 			_refresh_context()
@@ -439,7 +451,9 @@ func _show_surface() -> void:
 	lanes.visible = s == "steps"
 	cables.visible = s == "cables"
 	dice.visible = s == "dice"
-	keys.visible = not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible)
+	song_map.visible = m == "tape" and not App.song_map.is_empty()
+	context.visible = not song_map.visible
+	keys.visible = not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible)
 
 
 func _refresh_all() -> void:

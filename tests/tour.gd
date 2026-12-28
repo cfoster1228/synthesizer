@@ -4,7 +4,7 @@ extends "res://tests/hands.gd"
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, strip, exercise, files, speed, shots)
+##                                       (input, sound, strip, exercise, files, speed, shots)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Song = preload("res://core/song.gd")
@@ -14,7 +14,7 @@ const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "strip", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "sound", "strip", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -36,6 +36,9 @@ func _run() -> void:
 	if parts.has("input"):
 		App.new_project()
 		await check_input()
+	if parts.has("sound"):
+		await check_two_versions()
+		await check_maps()
 	if parts.has("strip"):
 		await check_strip()
 	if parts.has("exercise"):
@@ -46,6 +49,8 @@ func _run() -> void:
 	if parts.has("speed"):
 		await _speed()
 	RenderingServer.render_loop_enabled = true
+	if parts.has("maps"):
+		await _genre_shots()
 	if parts.has("shots"):
 		await _shots()
 	for s in Draw.trimmed:
@@ -444,6 +449,70 @@ func _fam_shots() -> void:
 	await _shot("07_fam_kick")
 
 
+## The second course: its list, its words, and a comparison before and after the answer.
+func _sound_shots() -> void:
+	main.panels._course = "sound"
+	main.panels._picked = ""
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("21_course_sound")
+	main.panels.open("words")
+	await wait(0.2)
+	await _shot("21_words")
+	main.panels._course = "play"
+	main.panels.close()
+	main.lessons.start("sound_01_layers")
+	await wait(0.3)
+	App.toggle_play()
+	await wait(0.6)
+	await _shot("21_layers")
+	main.lessons.start("sound_07_bright")
+	await wait(0.6)
+	await _shot("21_compare")
+	main.lessons._enter(4)
+	await wait(0.3)
+	await _shot("21_question")
+	main.lessons.stop()
+
+
+## The third course: its list, and the map as a song, a loop, a real track, a chart and an empty one.
+func _genre_shots() -> void:
+	var lp: Node = main.lessons
+	main.panels._course = "genres"
+	main.panels._picked = ""
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("22_course_genres")
+	main.panels._course = "play"
+	main.panels.close()
+	for it: Array in [["genre_01_map", 0, 14.4, "song"], ["genre_02_stack", 6, -1.0, "loop"], ["genre_04_doorways", 4, -1.0, "versions"], ["genre_05_fifteen", 3, 40.0, "real"],
+			["genre_06_family", 0, -1.0, "speeds"], ["genre_06_family", 3, -1.0, "years"], ["genre_07_jungle", 4, 29.0, "jungle"], ["genre_08_atmospheric", 4, 20.0, "atmospheric"],
+			["genre_09_breakcore", 4, 37.0, "breakcore"], ["genre_10_dubstep", 5, 30.0, "dubstep"], ["genre_11_wave", 5, 60.0, "wave"], ["genre_12_phonk", 5, 38.0, "phonk"], ["genre_14_borrow", 6, 18.0, "mix"]]:
+		await lp.start(it[0])
+		await wait(0.1)
+		if it[1] > 0:
+			lp._enter(it[1])
+		if it[3] == "speeds":
+			lp.map_row(2)
+		if it[2] >= 0.0:
+			App.map_go(it[2])
+			if not App.engine.playing:
+				App.toggle_play()
+		await wait(0.4)
+		await _shot("22_" + it[3])
+	await lp.start("genre_15_build")
+	for row: Array in [[0, [0, 1, 1, 1, 0, 1, 1, 0]], [1, [0, 1, 1, 1, 1, 1, 1, 0]], [2, [1, 1, 1, 1, 1, 1, 1, 1]], [3, [1, 0, 0, 0, 1, 0, 0, 1]]]:
+		for j in 8:
+			if row[1][j] == 1:
+				lp.map_cell(row[0], j, 1)
+	lp._enter(5)
+	App.map_go(9.0)
+	App.toggle_play()
+	await wait(0.4)
+	await _shot("22_build")
+	lp.stop()
+
+
 func _lesson_shots() -> void:
 	# the teacher's remarks, and messages while a panel is open
 	main.lessons.start("01_hello")
@@ -465,6 +534,8 @@ func _lesson_shots() -> void:
 	main.panels._editor = null
 	main.panels.close()
 	main.info._toast_until = 0
+	await _sound_shots()
+	await _genre_shots()
 	for i in main.lessons.lessons.size():
 		var l: Dictionary = main.lessons.lessons[i]
 		main.lessons.start(String(l["id"]))

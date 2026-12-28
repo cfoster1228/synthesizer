@@ -1,0 +1,85 @@
+{
+	"id": "sound_09_punch",
+	"course": "sound",
+	"unit": "D · Tone and space",
+	"title": "Punch and grit",
+	"minutes": 5,
+	"summary": "The front edge of a hit, distortion, and being squeezed.",
+	"steps": [
+		{
+			"say": "The first instant of a hit is its attack. PUNCHY has it. In SOFT, every hit swells in over a few hundredths of a second instead.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_soft"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Punchy", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Soft", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Which one has lost its attack?",
+			"wait": {"pick": 1},
+			"ab": [
+				{"name": "Punchy", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Soft", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "CRUSHED is pushed until it breaks up. That is distortion: dirt, crunch, grit. In small amounts people call it saturation, or warmth.",
+			"wait": {"both": true},
+			"do": [["tape", 1, [["drums_crushed"]]], ["level", 1, 0], ["play"]],
+			"ab": [
+				{"name": "Clean", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Crushed", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Compression turns the loud moments down, so the quiet ones come up. A little holds a mix together. Press SQUASH to put it on everything.",
+			"wait": {"finisher": 1},
+			"do": [["mode", "fx"], ["level", 0, 0.8], ["level", 1, 0.0]],
+			"controls": ["finish2"]
+		},
+		{
+			"say": "Listen for a few bars. When everything seems to duck and swell with the beat, that is called pumping.",
+			"wait": {"bars": 3}
+		},
+		{
+			"say": "\"The drums are weak\" can mean three things: too quiet, no attack, or too far away. The fixes have nothing in common, so it helps to pick one.",
+			"wait": "next",
+			"do": [["finishers_off"], ["mode", "tape"]]
+		},
+		{
+			"say": "Punchy or soft, clean or gritty, squashed or open. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

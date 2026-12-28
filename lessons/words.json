@@ -1,0 +1,99 @@
+{
+	"groups": [
+		{"name": "What you're hearing", "words": [
+			{"word": "Layer, stem", "means": "One loop in the stack: drums, bass, bed.", "lesson": "sound_01_layers"},
+			{"word": "Bed, pad", "means": "Long, soft chords that never stop. Mood and place.", "lesson": "sound_01_layers"},
+			{"word": "Texture", "means": "Noise or hiss with no notes in it.", "lesson": "sound_01_layers"},
+			{"word": "Lead", "means": "The tune you'd hum.", "lesson": "sound_01_layers"},
+			{"word": "Mix", "means": "All the layers together, and how they sit.", "lesson": "sound_01_layers"}
+		]},
+		{"name": "Time", "words": [
+			{"word": "Tempo", "means": "Speed of the beat, in beats per minute.", "lesson": "sound_02_clocks"},
+			{"word": "Bar", "means": "Four beats; 1.4 seconds in the kit.", "lesson": "sound_02_clocks"},
+			{"word": "Phrase", "means": "A group of bars that belongs together, eight here.", "lesson": "sound_02_clocks"},
+			{"word": "Harmonic rhythm", "means": "How often the chords change.", "lesson": "sound_02_clocks"},
+			{"word": "Density, busy", "means": "How many hits fit in a bar.", "opposite": "sparse", "lesson": "sound_02_clocks"}
+		]},
+		{"name": "Drums", "words": [
+			{"word": "Two-step", "means": "Kick on 1 and after 3, snare on 2 and 4.", "lesson": "sound_03_two_step"},
+			{"word": "Backbeat", "means": "The snare on 2 and 4.", "lesson": "sound_03_two_step"},
+			{"word": "Accent", "means": "A louder hit.", "opposite": "ghost note", "lesson": "sound_03_two_step"},
+			{"word": "Ghost note", "means": "A quiet snare between the loud ones.", "opposite": "accent", "lesson": "sound_03_two_step"},
+			{"word": "Half-time", "means": "Same tempo, snare on 3 only: feels half as fast.", "lesson": "sound_03_two_step"},
+			{"word": "Stiff", "means": "Every hit exactly on time and equally loud.", "opposite": "loose", "lesson": "sound_04_loose"},
+			{"word": "Fill", "means": "A burst of drums leading into the next phrase.", "lesson": "sound_04_loose"},
+			{"word": "Drop-out", "means": "Drums vanish for a beat or two.", "lesson": "sound_04_loose"},
+			{"word": "Roll", "means": "One drum repeated quickly.", "lesson": "sound_04_loose"},
+			{"word": "Stutter", "means": "A slice of everything repeated.", "lesson": "sound_04_loose"}
+		]},
+		{"name": "Chords", "words": [
+			{"word": "Root", "means": "The note a chord is named after; the bass usually plays it.", "lesson": "sound_05_roots"},
+			{"word": "Home", "means": "The note everything leans toward, A in the kit.", "lesson": "sound_05_roots"},
+			{"word": "Resolve", "means": "Land at home after some tension.", "opposite": "circle", "lesson": "sound_05_roots"},
+			{"word": "Tension", "means": "The feeling that something has to come next.", "opposite": "release", "lesson": "sound_05_roots"},
+			{"word": "Plain", "means": "Three-note chords, nothing added.", "opposite": "rich", "lesson": "sound_06_color"},
+			{"word": "Rich, color", "means": "Extra notes that make a chord softer and less certain.", "opposite": "plain", "lesson": "sound_06_color"},
+			{"word": "Hollow", "means": "The happy-or-sad note is missing. Open, cold.", "opposite": "rich", "lesson": "sound_06_color"},
+			{"word": "Bittersweet", "means": "Sad with a soft rub in it.", "lesson": "sound_06_color"}
+		]},
+		{"name": "Tone", "words": [
+			{"word": "Bright", "means": "Plenty of highs.", "opposite": "dark", "lesson": "sound_07_bright"},
+			{"word": "Dark", "means": "Few highs; soft, dull or warm.", "opposite": "bright", "lesson": "sound_07_bright"},
+			{"word": "Muddy", "means": "Too much low middle; things blur.", "opposite": "clear", "lesson": "sound_07_bright"},
+			{"word": "Harsh", "means": "Too much high middle; it bites.", "opposite": "smooth", "lesson": "sound_07_bright"},
+			{"word": "Hissy", "means": "Too much at the very top.", "lesson": "sound_07_bright"},
+			{"word": "Boomy", "means": "Too much bass, or bass that rings on.", "opposite": "tight", "lesson": "sound_10_bass"},
+			{"word": "Thin", "means": "Not enough bass or body.", "opposite": "full", "lesson": "sound_10_bass"}
+		]},
+		{"name": "Space", "words": [
+			{"word": "Dry", "means": "Little or no room around it. Close.", "opposite": "wet", "lesson": "sound_08_near_far"},
+			{"word": "Wet", "means": "Lots of room. Far away.", "opposite": "dry", "lesson": "sound_08_near_far"},
+			{"word": "Reverb", "means": "The sound of a room.", "lesson": "sound_08_near_far"},
+			{"word": "Tail", "means": "What is left after a sound stops.", "lesson": "sound_08_near_far"},
+			{"word": "Echo, delay", "means": "Repeats you could count.", "lesson": "sound_08_near_far"},
+			{"word": "Wide", "means": "Spread to both sides.", "opposite": "narrow", "lesson": "sound_11_width"}
+		]},
+		{"name": "Punch and dirt", "words": [
+			{"word": "Attack", "means": "The first instant of a hit.", "lesson": "sound_09_punch"},
+			{"word": "Punchy", "means": "A strong, short attack.", "opposite": "soft", "lesson": "sound_09_punch"},
+			{"word": "Gritty, crunchy", "means": "Distorted until it breaks up.", "opposite": "clean", "lesson": "sound_09_punch"},
+			{"word": "Warm, saturated", "means": "A little distortion, no harshness.", "opposite": "clean", "lesson": "sound_09_punch"},
+			{"word": "Squashed", "means": "Loud and quiet evened out.", "opposite": "open", "lesson": "sound_09_punch"},
+			{"word": "Pumping", "means": "The mix ducks and swells with the beat.", "lesson": "sound_09_punch"}
+		]},
+		{"name": "Bass", "words": [
+			{"word": "Sub", "means": "The lowest, nearly pure tone. Felt.", "lesson": "sound_10_bass"},
+			{"word": "Growl, reese", "means": "Slightly out-of-tune, buzzy copies on top.", "opposite": "clean", "lesson": "sound_10_bass"},
+			{"word": "Wub, wobble", "means": "A bass whose filter opens and shuts in time.", "lesson": "sound_10_bass"}
+		]},
+		{"name": "Levels", "words": [
+			{"word": "Balance", "means": "How loud the layers are against each other.", "lesson": "sound_11_width"},
+			{"word": "In front, behind", "means": "Louder and drier; quieter and wetter.", "lesson": "sound_11_width"},
+			{"word": "A touch", "means": "Just noticeable, about 1 dB.", "lesson": "sound_11_width"},
+			{"word": "Clearly", "means": "About 3 dB.", "lesson": "sound_11_width"},
+			{"word": "A lot", "means": "6 dB or more.", "lesson": "sound_11_width"}
+		]},
+		{"name": "Changes", "words": [
+			{"word": "Build", "means": "Layers are added.", "opposite": "breakdown", "lesson": "sound_12_changes"},
+			{"word": "Drop", "means": "The moment everything lands.", "lesson": "sound_12_changes"},
+			{"word": "Breakdown", "means": "Drums out, bed carries on.", "opposite": "build", "lesson": "sound_12_changes"},
+			{"word": "Riser", "means": "Noise climbing into a change.", "lesson": "sound_12_changes"},
+			{"word": "Crash", "means": "A big cymbal on the first beat.", "lesson": "sound_12_changes"},
+			{"word": "Cut", "means": "A switch with no overlap.", "opposite": "crossfade", "lesson": "sound_12_changes"},
+			{"word": "Crossfade", "means": "One fades out as the next fades in.", "opposite": "cut", "lesson": "sound_12_changes"},
+			{"word": "Seam", "means": "The join between two parts.", "lesson": "sound_12_changes"}
+		]},
+		{"name": "Songs and styles", "words": [
+			{"word": "Section", "means": "A stretch with the same layers, usually 8 bars or a multiple of 8.", "lesson": "genre_01_map"},
+			{"word": "Arrangement, map", "means": "Which layers play in which bars.", "lesson": "genre_01_map"},
+			{"word": "Intro, outro", "means": "The way in and the way out. Often the bed alone.", "lesson": "genre_03_lengths"},
+			{"word": "Doorway", "means": "The bar or two where one section turns into the next.", "lesson": "genre_04_doorways"},
+			{"word": "Breakbeat, break", "means": "A drum loop cut from a recording of a drummer. \"Break\" can also mean the breakdown.", "lesson": "genre_07_jungle"},
+			{"word": "Four on the floor", "means": "A kick on every beat.", "opposite": "half-time", "lesson": "genre_11_wave"},
+			{"word": "Trap hats", "means": "Fast hi-hats that stumble into rolls.", "lesson": "genre_11_wave"},
+			{"word": "808", "means": "A bass drum with a long, tuned tail.", "lesson": "genre_12_phonk"},
+			{"word": "Stab", "means": "One short chord, hit once. Often into an echo.", "opposite": "pad", "lesson": "genre_07_jungle"},
+			{"word": "Supersaw", "means": "Many slightly detuned saw waves at once. Wide and bright.", "lesson": "genre_11_wave"}
+		]}
+	]
+}

@@ -1,0 +1,111 @@
+{
+	"id": "sound_02_clocks",
+	"course": "sound",
+	"unit": "A · What you're hearing",
+	"title": "Two clocks",
+	"minutes": 4,
+	"summary": "Fast drums over slow chords: tempo, bars, and how busy a beat is.",
+	"steps": [
+		{
+			"say": "Two clocks run in this music. Press PLAY and nod along with the drums. That fast pulse is the beat: 172 a minute, the tempo.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS", "BASS", "BED", ""]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_a"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_a"]]],
+				["level", 2, 0.8],
+				["tape", 3, []],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "Four beats make a bar. The thin lines on the screen are bar lines. A bar lasts 1.4 seconds here. Let two go by.",
+			"wait": {"bars": 2}
+		},
+		{
+			"say": "The slow clock is underneath. The bass holds one note for four bars and then moves to another. Listen through a change.",
+			"wait": {"bars": 4},
+			"after": "How often the chords change is the harmonic rhythm. Here it is slow."
+		},
+		{
+			"say": "Drums off, two backings to compare. HOLD changes every four bars. MOVE changes every bar.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["BASS 1", "BED 1", "BASS 2", "BED 2"]],
+				["tape", 0, [["bass_a"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bed_a"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bass_d"]]],
+				["level", 2, 0.0],
+				["tape", 3, [["bed_d"]]],
+				["level", 3, 0.0],
+				["play"]
+			],
+			"ab": [
+				{"name": "Hold", "do": [["level", 0, 0.8], ["level", 1, 0.8], ["level", 2, 0.0], ["level", 3, 0.0]]},
+				{"name": "Move", "do": [["level", 0, 0.0], ["level", 1, 0.0], ["level", 2, 0.8], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "Without the names: which one changes every bar? Switch with A and B, and press THIS ONE while the right one plays.",
+			"wait": {"pick": 1},
+			"ab": [
+				{"name": "Hold", "do": [["level", 0, 0.8], ["level", 1, 0.8], ["level", 2, 0.0], ["level", 3, 0.0]]},
+				{"name": "Move", "do": [["level", 0, 0.0], ["level", 1, 0.0], ["level", 2, 0.8], ["level", 3, 0.8]]}
+			],
+			"after": "Yes. A fast harmonic rhythm sounds like a song; a slow one sounds like a place."
+		},
+		{
+			"say": "Now the fast clock. Same tempo, two drum parts. How many hits fit in a bar is the density.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tape", 0, [["drums_light"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_dense"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_a"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_a"]]],
+				["level", 3, 0.8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Sparse", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Busy", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "So \"make it faster\" has two meanings: raise the tempo, or raise the density. They feel different. Saying which one saves a round trip.",
+			"wait": "next"
+		},
+		{
+			"say": "Bars come in groups too. Eight of them make a phrase in this kit, and big changes wait for the start of one. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

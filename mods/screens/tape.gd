@@ -109,6 +109,12 @@ func draw(c: CanvasItem) -> void:
 			if v > 0.002:
 				var hh := minf(sqrt(v) * lh * 0.55, lh * 0.5 - 1.5)
 				c.draw_line(Vector2(x0 + x, mid - hh), Vector2(x0 + x, mid + hh), Color(colr, 0.3 if muted else 0.95), 1.0)
+		var names: Array = app.song.get("track_names", [])
+		if t < names.size():
+			var wide := ThemeDB.fallback_font.get_string_size(names[t], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			if wide > 0.0:
+				rounded(c, Rect2(x0, y + 1, wide + 12, lh - 2), 4.0, Color(col("bg"), 0.88))
+				text(c, Vector2(x0 + 6, mid + 4), names[t], 10, col("ink"))
 		if muted:
 			text(c, Vector2(x0 + lw - 6, mid + 4), "MUTED", 10, col("dim"), 2)
 	# bar lines, loop bracket, play position

@@ -1,0 +1,86 @@
+{
+	"id": "genre_01_map",
+	"course": "genres",
+	"unit": "A · Your genre",
+	"title": "Reading a map",
+	"minutes": 4,
+	"summary": "A whole song at a glance: layers, sections, bars.",
+	"steps": [
+		{
+			"say": "This is a whole song at a glance. Time runs from left to right, each row is a layer, and a row is colored where its layer plays. Press PLAY and watch the line.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "atmos"],
+				["mutes", []],
+				["run", 0]
+			],
+			"controls": ["play"],
+			"after": "Only the bed and some bells so far. A name on the left lights up while its layer plays."
+		},
+		{
+			"say": "The boxes along the top are the sections, with their length in bars. Tap DRUMS, the second one, to jump there.",
+			"wait": {"section": [1]},
+			"do": [["song", "atmos"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "That's another section. DRUMS is the second box from the left.",
+			"after": "Drums and bass come in together, on the first beat of the section."
+		},
+		{
+			"say": "Find the place where the drums go away and later come back. Tap it.",
+			"wait": {"section": [2]},
+			"do": [["song", "atmos"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "Follow the red row: it stops, there's a gap, and it starts again. Tap the gap.",
+			"after": "The break, short for breakdown. Eight bars, eleven seconds at this speed."
+		},
+		{
+			"say": "Tap a layer's name to mute it. Mute DRUMS, BASS and TUNE, so that only the BED is left.",
+			"wait": {"muted": [0, 1, 3]},
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 16, 16],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "The bed runs from the first bar to the last. Everything else comes and goes on top of it."
+		},
+		{
+			"say": "Bring them all back.",
+			"wait": {"muted": []},
+			"do": [
+				["song", "atmos"],
+				["mutes", [0, 1, 3]],
+				["stay", 16, 16],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "That's all a map says: which layers, from where, for how long."
+		},
+		{
+			"say": "Along the bottom are minutes and seconds. This song is over at 2:36, and that's normal here. Your fifteen run from 2:26 to 5:57, with the middle one at 3:12.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 16, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The map is a typical one, played by the racer's kit. Drums, bass and bed do what I measured in your fifteen. The TUNE row is my own addition: tunes and voices I couldn't measure. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

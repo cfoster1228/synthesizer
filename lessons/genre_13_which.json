@@ -1,0 +1,98 @@
+{
+	"id": "genre_13_which",
+	"course": "genres",
+	"unit": "C · Putting it to use",
+	"title": "Which one is this?",
+	"minutes": 5,
+	"summary": "Six questions, no names. Tell the styles apart by ear.",
+	"steps": [
+		{
+			"say": "No names from here on. Each question plays two styles and asks for one of them. They run at different speeds, so switching starts the other loop from its beginning.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["names", []]
+			]
+		},
+		{
+			"say": "Which one is jungle?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "jungle", 48, 8], ["play"]],
+			"ab": [
+				{"name": "Jungle", "do": [["excerpt", "jungle", 48, 8], ["play"]]},
+				{"name": "Yours", "do": [["excerpt", "atmos", 16, 8], ["play"]]}
+			],
+			"wrong": "That bass holds its notes. Jungle's slides, and leaves holes.",
+			"after": "The sliding bass and the echoing chord give it away."
+		},
+		{
+			"say": "Which one is dubstep?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "dub", 40, 8], ["play"]],
+			"ab": [
+				{"name": "Dubstep", "do": [["excerpt", "dub", 40, 8], ["play"]]},
+				{"name": "Wave", "do": [["excerpt", "wave", 16, 8], ["play"]]}
+			],
+			"wrong": "Those hats roll, and there are chords everywhere. Dubstep leaves more room.",
+			"after": "Both are half-time at 140. Dubstep is the one with the empty space."
+		},
+		{
+			"say": "Which one is atmospheric drum and bass?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "atmo", 64, 8], ["play"]],
+			"ab": [
+				{"name": "Atmospheric", "do": [["excerpt", "atmo", 64, 8], ["play"]]},
+				{"name": "Jungle", "do": [["excerpt", "jungle", 48, 8], ["play"]]}
+			],
+			"wrong": "The drums lead there. Look for the one where the chords do.",
+			"after": "Same family, but here the drums stand back and the chords lead."
+		},
+		{
+			"say": "Which one is breakcore?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "core", 68, 8], ["play"]],
+			"ab": [
+				{"name": "Breakcore", "do": [["excerpt", "core", 68, 8], ["play"]]},
+				{"name": "Jungle", "do": [["excerpt", "jungle", 48, 8], ["play"]]}
+			],
+			"wrong": "Those drums repeat after four bars. Breakcore's don't.",
+			"after": "Faster, and it never settles into a loop."
+		},
+		{
+			"say": "Which one is hardwave?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "wave", 64, 8], ["play"]],
+			"ab": [
+				{"name": "Hardwave", "do": [["excerpt", "wave", 64, 8], ["play"]]},
+				{"name": "Drift phonk", "do": [["excerpt", "phonk", 8, 8], ["play"]]}
+			],
+			"wrong": "That tune is on a cowbell. Hardwave has chords, and a kick on every beat.",
+			"after": "A kick on all four beats, and chords as wide as a stadium."
+		},
+		{
+			"say": "The hard one. Which is yours, atmospheric breakcore?",
+			"wait": {"pick": 0},
+			"do": [["excerpt", "atmos", 16, 8], ["play"]],
+			"ab": [
+				{"name": "Yours", "do": [["excerpt", "atmos", 16, 8], ["play"]]},
+				{"name": "Atmospheric d&b", "do": [["excerpt", "atmo", 64, 8], ["play"]]}
+			],
+			"wrong": "That one is rounder and more polite. Yours has harder drums and plainer, sadder chords.",
+			"after": "These two are the closest. Yours hits harder, and its chords are plainer and sadder."
+		},
+		{
+			"say": "Speed, where the snare falls, whether the drums repeat, and who leads. With those four you can place almost anything in this corner of music. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

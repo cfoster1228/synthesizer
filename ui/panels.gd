@@ -46,6 +46,7 @@ var _last := "learn"
 var _compact := false
 var _laps := 4
 var _picked := ""
+var _course := "play"
 var _edit_path := ""
 var _editor: TextEdit
 var _file_dialog: FileDialog
@@ -194,6 +195,8 @@ func back() -> void:
 	if _which == "edit":
 		_keep_edit()
 		open("mods")
+	elif _which == "words":
+		open("learn")
 	else:
 		close()
 
@@ -227,6 +230,7 @@ func open(which: String) -> void:
 			_side.add_child(b)
 	match which:
 		"learn": _build_learn()
+		"words": _build_words()
 		"file": _build_file()
 		"export": _build_export()
 		"sampler": _build_sampler()
@@ -408,15 +412,28 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var intro := _label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14)
-	_body.add_child(intro)
-	var suggested: String = lessons.suggested()
-	if _picked == "" or lessons.lesson_index(_picked) < 0:
+	var courses: PackedStringArray = ["play", "sound", "genres"]
+	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres"], 3, courses.find(_course), func(i: int):
+		_course = courses[i]
+		_picked = ""
+		open("learn")
+		_scroll.set_deferred("scroll_vertical", 0)))
+	match _course:
+		"sound":
+			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
+			_body.add_child(_button("Word list", open.bind("words")))
+		"genres":
+			_body.add_child(_label("How the racer's kind of music is put together: which layers, for how many bars, and what happens in between. Then the styles next door. You get a map of each song and can tap it. Use headphones.", true, 14))
+		_:
+			_body.add_child(_label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14))
+	var shown: Array = lessons.in_course(_course)
+	var suggested: String = lessons.suggested(_course)
+	if _picked == "" or not shown.any(func(l: Dictionary) -> bool: return l["id"] == _picked):
 		_picked = suggested
 	var unit := ""
 	var number := 0
 	var lit: Button = null
-	for l in lessons.lessons:
+	for l in shown:
 		if String(l["unit"]) != unit:
 			unit = String(l["unit"])
 			_body.add_child(_heading(unit))
@@ -444,11 +461,36 @@ func _build_learn() -> void:
 			start.custom_minimum_size.x = 96
 			var about := _label("%s  About %d minutes." % [String(l.get("summary", "")), int(l.get("minutes", 3))], false, 14)
 			_body.add_child(_row([about, start]))
-	if lit != null and _picked != String(lessons.lessons[0]["id"]):
+	if lit != null and _picked != String(shown[0]["id"]):
 		await get_tree().process_frame
 		await get_tree().process_frame
 		if is_instance_valid(lit) and lit.is_inside_tree():
 			_scroll.scroll_vertical = maxi(int(lit.position.y) - 60, 0)
+
+
+## Every word of the second course, with a way back to the lesson that plays it.
+func _build_words() -> void:
+	_title.text = "Word list"
+	var data = Files.read_json("res://lessons/words.json")
+	_body.add_child(_button("Back to the lessons", open.bind("learn")))
+	for group: Dictionary in data["groups"]:
+		_body.add_child(_heading(group["name"]))
+		for w: Dictionary in group["words"]:
+			var name_label := _label(w["word"], false, 15)
+			name_label.size_flags_horizontal = Control.SIZE_FILL
+			name_label.custom_minimum_size.x = 118
+			var line := String(w["means"])
+			if w.has("opposite"):
+				line += " Opposite: %s." % w["opposite"]
+			var row := _row([name_label, _label(line, true, 14)])
+			if w.has("lesson"):
+				var id := String(w["lesson"])
+				var b := _button("Hear", func():
+					close()
+					lessons.start(id))
+				b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				row.add_child(b)
+			_body.add_child(row)
 
 
 # ---------------------------------------------------------------- project

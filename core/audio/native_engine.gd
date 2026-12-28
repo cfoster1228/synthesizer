@@ -342,6 +342,10 @@ func tape_erase(t: int) -> void:
 
 func tape_clear() -> void:
 	core.cmd(OP_CLEAR_TAPE, 0, 0, 0, 0)
+	# a long tape is a few hundred megabytes; hand them back now and not a little each frame,
+	# because whatever is put on the tape next needs the room
+	for i in 110:
+		core.cmd(OP_HOUSE, 0, 0, 0, 0)
 
 
 # the FX pads recorded on tape

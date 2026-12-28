@@ -1,0 +1,105 @@
+{
+	"id": "genre_09_breakcore",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Breakcore, the older kind",
+	"minutes": 5,
+	"summary": "Drums that never repeat, and a map that's no help.",
+	"steps": [
+		{
+			"say": "Breakcore before it turned atmospheric. This one runs at 200 beats a minute, and many are faster. Turn it down a little first, then press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "core"],
+				["mutes", []],
+				["stay", 64, 8]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "Only the drums. Jungle loops its four bars; breakcore keeps rewriting them. Rolls so fast they turn into a tone, slices falling in pitch, sudden holes. No two of these sixteen bars are the same.",
+			"wait": "next",
+			"do": [
+				["song", "core"],
+				["mutes", [1, 2]],
+				["stay", 16, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "What keeps you on your feet is under that: a plain, steady bass. Mute DRUMS and bring in SUB.",
+			"wait": {"muted": [0, 2]},
+			"do": [
+				["song", "core"],
+				["mutes", [1, 2]],
+				["stay", 16, 16],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "The bass keeps the beat that the drums have stopped keeping."
+		},
+		{
+			"say": "On top there's often something far too beautiful for it: strings, a choir, an old film. The clash is the point.",
+			"wait": "next",
+			"do": [
+				["song", "core"],
+				["mutes", [0, 1]],
+				["stay", 0, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The map won't help you: there is no usual one. These sections are 22, 6, 35 and 2 bars long. Jungle counts in 16s so that DJs can mix it. Breakcore mostly doesn't care.",
+			"wait": "next",
+			"do": [
+				["song", "core"],
+				["mutes", []],
+				["run", 36],
+				["play"]
+			]
+		},
+		{
+			"say": "It doesn't do doorways either. It stops, or it jumps. Tap the section of two bars.",
+			"wait": {"section": [4], "reach": 82},
+			"do": [["song", "core"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "Look for the thinnest box.",
+			"after": "Two bars of nothing, and then it was all back."
+		},
+		{
+			"say": "Some of it doesn't even count to four. Venetian Snares, its best-known name, likes seven beats in a bar.",
+			"wait": "next",
+			"do": [
+				["song", "core"],
+				["mutes", []],
+				["stay", 81, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Shared with yours: the cuts. Yours uses them like a spice, over a bed that stays calm. Here they are the whole meal.",
+			"wait": "next",
+			"do": [
+				["song", "core"],
+				["mutes", []],
+				["stay", 81, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The real thing: Venetian Snares, Hajnal or Szamár Madár. For the racer, a little goes a long way: a crash, a fight, a machine failing. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

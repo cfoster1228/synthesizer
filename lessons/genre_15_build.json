@@ -1,0 +1,81 @@
+{
+	"id": "genre_15_build",
+	"course": "genres",
+	"unit": "C · Putting it to use",
+	"title": "Build your own map",
+	"minutes": 7,
+	"summary": "Switch layers on and off, hear it, and send me the result.",
+	"ending": "That was the last one. Send me a map.",
+	"steps": [
+		{
+			"say": "An empty map: 64 bars, a minute and a half. Each square is one layer for eight bars. Start at the bottom of the stack and fill the whole BED row. You can slide your finger along it.",
+			"wait": {"cells": {"2": [1, 1, 1, 1, 1, 1, 1, 1]}},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "blank"],
+				["mutes", []],
+				["run", 0]
+			],
+			"controls": ["map"],
+			"after": "A bed from end to end. Everything else can now come and go."
+		},
+		{
+			"say": "DRUMS next. Leave the first square empty: that's the intro. Then three on, one off for the break, two on, and the last one off.",
+			"wait": {"cells": {"0": [0, 1, 1, 1, 0, 1, 1, 0]}},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["map"],
+			"after": "8, 24, 8, 16, 8. I play a fill by myself in the last bar before the drums stop."
+		},
+		{
+			"say": "BASS under the drums, and let it play on through the break, as half of your fifteen do. So: only the first and the last square stay empty.",
+			"wait": {"cells": {"1": [0, 1, 1, 1, 1, 1, 1, 0]}},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["map"]
+		},
+		{
+			"say": "TUNE goes where the drums are not: the first square, the break, and the last one.",
+			"wait": {"cells": {"3": [1, 0, 0, 0, 1, 0, 0, 1]}},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["map"]
+		},
+		{
+			"say": "Press PLAY and wait for the first doorway, at bar 9.",
+			"wait": {"playing": true, "reach": 8},
+			"do": [["song", "blank"], ["mutes", []], ["run", 0]],
+			"controls": ["play"],
+			"after": "A short track, but it has a shape, and you laid it out."
+		},
+		{
+			"say": "You can change it while it plays. Make the drums wait: first three squares off, the fourth one on. That's the patience of atmospheric drum and bass.",
+			"wait": {"cells": {"0": [0, 0, 0, 1, null, null, null, null]}},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["map"]
+		},
+		{
+			"say": "Now a race. Say grid, first lap, the long tunnel, last lap, finish. Which layers are there, and for how long? Take all the time you like.",
+			"wait": "next",
+			"do": [["song", "blank"], ["mutes", []]]
+		},
+		{
+			"say": "COPY, at the top left of the map, turns it into a line of text. Paste that to me and I'll build it into the racer's kit.",
+			"wait": {"copied": true},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["map"]
+		},
+		{
+			"say": "Every map in this course is just that: which layers, from where, for how long. Press STOP.",
+			"wait": {"playing": false},
+			"do": [["song", "blank"], ["mutes", []]],
+			"controls": ["stop"]
+		}
+	]
+}

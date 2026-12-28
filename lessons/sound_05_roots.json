@@ -1,0 +1,86 @@
+{
+	"id": "sound_05_roots",
+	"course": "sound",
+	"unit": "C · Harmony",
+	"title": "Notes that stay put",
+	"minutes": 4,
+	"summary": "The root under a chord, home, and music that never quite gets there.",
+	"steps": [
+		{
+			"say": "Drums off. The bass plays the root, the note a chord is built on and named after. Press PLAY and follow the lowest sound.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["BASS", "BED", "", ""]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["bass_b"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bed_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, []],
+				["level", 2, 0.8],
+				["tape", 3, []],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"]
+			],
+			"controls": ["play"],
+			"after": "It holds one note for four bars, then another."
+		},
+		{
+			"say": "Those two notes are F and A. Play them: the tape keeps running, so you can hear when each one fits.",
+			"wait": {"seq": [53, 57]},
+			"do": [
+				["mode", "synth"],
+				["slot", 4],
+				["lock", false],
+				["chord", 0],
+				["octave", 3],
+				["key", 9],
+				["scale", "minor"]
+			],
+			"after": "A is home in this kit. Everything is in A minor."
+		},
+		{
+			"say": "Notes are also numbered, counting up from home. A is 1, so F is 6 and D is 4. This loop is \"6, 1\". Loop a is \"1, 4\". Play A, then D.",
+			"wait": {"seq": [57, 50]},
+			"after": "Numbers work in any key, so I use them a lot."
+		},
+		{
+			"say": "Four chords, two ways. ARRIVES pulls you home and lands. CIRCLES keeps moving and never does.",
+			"wait": {"both": true},
+			"do": [["stop"], ["slot", 0]],
+			"ab": [
+				{"name": "Arrives", "demo": [[[57, 60, 64], 0.8], [[57, 62, 65], 0.8], [[56, 59, 64], 0.8], [[57, 60, 64], 1.5]]},
+				{"name": "Circles", "demo": [[[53, 57, 60], 0.8], [[55, 59, 62], 0.8], [[53, 57, 60], 0.8], [[55, 59, 62], 1.5]]}
+			]
+		},
+		{
+			"say": "Which one lands at home?",
+			"wait": {"pick": 0},
+			"ab": [
+				{"name": "Arrives", "demo": [[[57, 60, 64], 0.8], [[57, 62, 65], 0.8], [[56, 59, 64], 0.8], [[57, 60, 64], 1.5]]},
+				{"name": "Circles", "demo": [[[53, 57, 60], 0.8], [[55, 59, 62], 0.8], [[53, 57, 60], 0.8], [[55, 59, 62], 1.5]]}
+			],
+			"after": "Landing at home is called resolving. The wait before it is tension."
+		},
+		{
+			"say": "Your fifteen lean toward circling: short loops over long-held bass notes. I think that's a lot of their loneliness, because nothing arrives. If the kit ever sounds too settled, say \"don't let it resolve\".",
+			"wait": "next"
+		}
+	]
+}

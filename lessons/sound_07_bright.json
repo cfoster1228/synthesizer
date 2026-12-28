@@ -1,0 +1,121 @@
+{
+	"id": "sound_07_bright",
+	"course": "sound",
+	"unit": "D · Tone and space",
+	"title": "Dark, bright, muddy, harsh",
+	"minutes": 5,
+	"summary": "Where in the range a sound sits, and what too much of each part is called.",
+	"steps": [
+		{
+			"say": "Every sound spreads from low to high. DARK has its top taken off. BRIGHT has extra. Same notes, same loudness.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS", "BASS", "BED 1", "BED 2"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.0],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_dark"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_bright"]]],
+				["level", 3, 0.0],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Dark", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Bright", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "Mud is a pile-up in the low middle, about 200 to 500 Hz. Bass, bed and drums all meet there, and too much blurs them.",
+			"wait": {"both": true},
+			"do": [
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0],
+				["tape", 3, [["bed_muddy"]]],
+				["level", 3, 0],
+				["level", 0, 0.8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Clear", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Muddy", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "Harsh is too much around 2 to 5 kHz, where ears are most sensitive. It bites, and it tires you out.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_harsh"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Smooth", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Harsh", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "From the bottom up: sub (felt), bass, low mids (mud), mids, high mids (harsh), and air at the very top (hiss). Pointing at one of the six is plenty; you never need the numbers.",
+			"wait": "next"
+		},
+		{
+			"say": "Which one is harsh?",
+			"wait": {"pick": 1},
+			"ab": [
+				{"name": "Smooth", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Harsh", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Which one is muddy?",
+			"wait": {"pick": 1},
+			"do": [
+				["names", ["DRUMS", "BASS", "BED 1", "BED 2"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_muddy"]]],
+				["level", 3, 0.0],
+				["play"]
+			],
+			"ab": [
+				{"name": "Clear", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Muddy", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "By measurement the kit is brighter at the top than your fifteen. So if you want to call it hissy or harsh, I half expect it. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

@@ -225,7 +225,7 @@ how large the imaginary room is.
 
 | Page | |
 |---|---|
-| **Lessons** | The course. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Lessons** | Three courses: *Play the instrument*; *Talk about sound*, which has a word list of its own; and *Know the genres*, with maps of whole songs. Starting a lesson saves what you were working on and plays in a fresh project |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
 | **Export** | A finished stereo WAV of the loop (as many rounds as you choose) or, with LOOP off, of the whole tape. On a phone, **Share** passes it to any other app |
 | **Sampler** | Record from the microphone or load a WAV file |
@@ -239,6 +239,20 @@ comes back next time. Saving is for keeping a named copy.
 A project is a folder of ordinary files, and a `.sprocket` file is an
 ordinary zip of that folder: rename it to `.zip` on a computer and you can
 open each tape track in any audio editor.
+
+### Maps of songs
+
+In *Know the genres* a map takes the place of the keys. Time runs from left to right, every layer of the
+song has a row, and a row is colored in the bars where its layer plays.
+
+- **Tap a section** (or anywhere in it) to play from its start. LOOP then repeats that section.
+- **Tap a layer's name** to mute it. The name lights up while the layer sounds.
+- **The arrows** above a map leaf through others. Maps of real tracks make no sound: start the track in your own
+  player and tap a section at the moment you hear it begin, and the line follows along.
+- **On the empty map** a tap on a square switches a layer on or off for eight bars, and sliding paints several.
+  COPY puts the result on the clipboard as a sentence.
+
+What the maps show, and where it comes from: [Know the genres](GENRES.md).
 
 ## Computer keyboard
 

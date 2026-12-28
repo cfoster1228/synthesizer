@@ -135,7 +135,7 @@ list. Return one of these instead and your script takes over that job:
 
 ```
 "synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"
-"drum"  "fam"  "seq"  "tape"  "fx"  "mix"
+"drum"  "fam"  "seq"  "tape"  "fx"  "mix"  "map"
 ```
 
 ```gdscript
@@ -145,7 +145,8 @@ func kind() -> String:
 
 Delete or rename the file and reload to get the original back. The built-in
 versions are in `mods/screens/` to copy from; `tape.gd` shows how to read the
-tape position and the track pictures.
+tape position and the track pictures. `"map"` is what the screen shows next to a
+map of a song in the lessons; `app.song_map` and `app.map_bar()` tell it where we are.
 
 ### If it doesn't appear
 
@@ -230,7 +231,9 @@ Each step can have:
 | `hide_keys` | `true` to not light the answer |
 | `pads`, `steps` | Drum pads (0 to 7) and step buttons (0 to 15) to light up |
 | `fx` | FX pads (0 to 11) to light up |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen` |
+| `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
+| `wrong` | What to say to a wrong answer, for a step with `pick` or `section` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map` |
 
 ### `wait` conditions
 
@@ -273,6 +276,15 @@ Several can be combined; all must be true.
 | `{"finisher": 1}`, `{"latch": true}`, `{"fx_on_tape": true}` | A finisher (0 to 4) is on; STAY ON is on; pads are on the tape |
 | `{"visual": true}` | The screen is showing a visual |
 | `{"export": true}` | A file has been exported |
+| `{"muted": [0, 1]}` | Exactly those tracks are muted |
+| `{"both": true}` | Both versions of an `ab` have been heard |
+| `{"pick": 1}` | A question: the buttons are mixed up and say only A and B, and THIS ONE was pressed while version 1 played (0 is the first) |
+| `{"section": [2]}` | That section of the map was tapped (any of the listed ones; 0 is the first) |
+| `{"reach": 8}` | The music has played past bar 8 of the map |
+| `{"tried": 3}` / `{"tried": [2, 3]}` | Three different names on a chart were tapped / those two were |
+| `{"leafed": 3}`, `{"shown": ["m10", "m13"]}` | Three other maps were looked at; one of these is showing |
+| `{"cells": {"0": [0, 1, 1, null]}}` | On an empty map, layer 0 is off, on, on, and anything in the last column |
+| `{"copied": true}` | COPY was pressed |
 
 ### `do` instructions
 
@@ -291,7 +303,53 @@ For FAM and the effects: `part`, `lane`, `surface`, `fam_on`, `kick_on`,
 amount 0 to 127 with 64 in the middle),
 `unplug`, `dice_seed`, `select_fx`, `fx_latch`, `clear_fx`, `finishers_off`.
 
+For listening lessons: `names` (what is on each tape track; also empties the tape),
+`tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
+it, the last three optional), `level` (track, 0 to 1; glides), `pan` (track, -1 to 1),
+`mutes` (the muted tracks), `space` (0 to 1), and `["tempo", "clips"]` for the clips' own
+tempo.
+
+For songs and maps: `song` (a name from `lessons/songs.json`: puts the whole song on the
+tape and shows its map where the keys were), `excerpt` (name, first bar, bars: only
+those, looped, without a map), `map` (name, and if you like a list of names to leaf
+through: a map without sound), `stay` (first bar, bars: loops them), `run` (bar: plays on
+from there to the end), `mark` (first bar, bars: points at them; `["mark"]` stops).
+
+A lesson can also have `"course": "sound"` or `"course": "genres"` to appear in the second
+or third course, and an `"ending"`, said after the last lesson.
+
 The built-in lessons in `lessons/` use all of these.
+
+### Songs and their maps
+
+`lessons/songs.json` holds the examples of the third course. One of them, shortened:
+
+```json
+"phonk": {
+	"title": "Drift phonk",
+	"about": "a typical shape",
+	"bar": 75520,
+	"sections": [["Intro", 8], ["Drop", 32]],
+	"rows": [
+		{"name": "DRUMS", "blocks": [[8, 32, ""]], "parts": [["phonk_drums", 8, 32, 0]]},
+		{"name": "COWBELL", "blocks": [[0, 8, "filtered", 0.45], [8, 32, "tune"]],
+			"parts": [["phonk_bell_dark", 0, 8, 0], ["phonk_bell", 8, 32, 0]]}
+	]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `bar` | Samples in one bar, at 44,100 a second. The clips must have been made to it; the tempo follows from it |
+| `sections` | Name and length in bars, one after another |
+| `rows` | The layers, four at most, one for each tape track |
+| `blocks` | What is drawn: first bar, bars, a word, and how strong the color is (1 if left out) |
+| `parts` | What is played: clip, first bar, bars, first bar inside the clip. A clip is eight bars long and goes round when more are asked for |
+
+A map without `bar` has a `bpm` instead, and `lead_in`: the seconds in the recording before its first bar. It makes no
+sound and is for following a track that plays somewhere else. `"kind": "build"` is an empty map, with a
+`clip` and a list of `on` squares for each row. `"kind": "chart"` uses the rows for anything else, such as
+tempos: `from`, `to`, `ticks`, and a `play` for each row (song, first bar, bars) that is heard when its name is tapped.
 
 ---
 

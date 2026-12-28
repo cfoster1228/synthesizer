@@ -90,13 +90,15 @@ func _on_step(step: int) -> void:
 
 func _on_changed(what: String) -> void:
 	_awake_until = Time.get_ticks_msec() + 800
-	if what == "mode" or what == "slot" or what == "mods" or what == "song":
+	if what == "mode" or what == "slot" or what == "mods" or what == "song" or what == "map":
 		pick()
 
 
 func kind_for_mode() -> String:
 	if App.mode == "synth":
 		return "synth:" + App.engine_id()
+	if App.mode == "tape" and not App.song_map.is_empty():
+		return "map"
 	return App.mode
 
 

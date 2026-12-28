@@ -23,6 +23,7 @@ const Theory = preload("res://core/music/theory.gd")
 const Files = preload("res://core/files.gd")
 const Zip = preload("res://core/zip.gd")
 const Mods = preload("res://core/mods.gd")
+const Songs = preload("res://core/songs.gd")
 
 signal note_played(note: int, vel: float)
 signal note_released(note: int)
@@ -30,7 +31,7 @@ signal drum_played(index: int)
 signal step_reached(step: int)
 ## Something changed; `what` says which part so displays can refresh:
 ## mode, page, knobs, slot, pattern, steps, scale, transport, tape, mix,
-## song, theme, mods, select, sample, fam, fx, layout
+## song, theme, mods, select, sample, fam, fx, layout, map
 signal changed(what: String)
 signal knob_moved(index: int, value: float)
 ## Things the engine reports: take_done, drums_printed, seq_printed, fam_printed, tape_end
@@ -94,6 +95,9 @@ var settings := {
 var colors: Dictionary = {}
 ## Set by lessons: {"keys": [midi notes], "controls": [names]} to light up.
 var hint: Dictionary = {}
+## Set by lessons: the map of a song, shown where the keys are ({} for none).
+## What is in it: core/songs.gd.
+var song_map: Dictionary = {}
 ## Non-empty while a long job (export, save) is running; shown as an overlay.
 var busy := ""
 var progress := 0.0
@@ -156,11 +160,15 @@ func _ready() -> void:
 		var smp := Files.read_float_mono("user://autosave_sample.wav")
 		if smp.size() > 64:
 			set_sample(smp)
+	var blank := true
 	for t in Cfg.TRACKS:
 		var path := "user://autosave_track%d.wav" % (t + 1)
 		if FileAccess.file_exists(path):
 			engine.set_tape_samples(t, Files.read_float_mono(path))
+			blank = false
 		_tape_saved[t] = engine.tape_version(t)
+	if blank:                                   # a lesson's names without the lesson's clips
+		song.erase("track_names")
 	apply_song()
 	_start_audio()
 
@@ -1892,6 +1900,25 @@ func stop() -> void:
 	changed.emit("transport")
 
 
+## Show the map of a song, or put it away ({}).
+func show_map(m: Dictionary) -> void:
+	song_map = m
+	changed.emit("map")
+
+
+## Where the music is on the map, in bars from its start.
+func map_bar() -> float:
+	if song_map.is_empty() or song_map["kind"] == "chart":
+		return -1.0
+	var bar := Songs.bar_samples(song_map)
+	return (engine.pos - float(song_map.get("lead_in", 0.0)) * Cfg.SR) / bar
+
+
+## Move the music to a bar of the map.
+func map_go(bar: float) -> void:
+	engine.seek(roundi(bar * Songs.bar_samples(song_map) + float(song_map.get("lead_in", 0.0)) * Cfg.SR))
+
+
 func toggle_record() -> void:
 	engine.rec_track = int(song["track"])
 	engine.toggle_record()
@@ -2111,13 +2138,15 @@ func autosave() -> void:
 	save_settings()
 
 
-## Write any tape track that has changed since it was last written.
+## Write any tape track that has changed since it was last written. The songs
+## that come with a map are long, and any lesson can put them back: they would
+## only fill the disk.
 func autosave_tape() -> void:
 	for t in Cfg.TRACKS:
 		var version: int = engine.tape_version(t)
 		if version == int(_tape_saved[t]):
 			continue
-		var data: PackedFloat32Array = engine.tape_samples(t)
+		var data: PackedFloat32Array = engine.tape_samples(t) if song_map.is_empty() else PackedFloat32Array()
 		_tape_saved[t] = version
 		var path := "user://autosave_track%d.wav" % (t + 1)
 		if data.is_empty():

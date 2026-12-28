@@ -1,0 +1,114 @@
+{
+	"id": "genre_04_doorways",
+	"course": "genres",
+	"unit": "A · Your genre",
+	"title": "From one part to the next",
+	"minutes": 5,
+	"summary": "What happens in the bar before a change, and what hides it.",
+	"steps": [
+		{
+			"say": "Where two sections meet is a doorway. Most of them sit on a line that comes every four bars. Here the intro ends and the drums begin. Press PLAY.",
+			"wait": {"playing": true, "reach": 8},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 4, 8]
+			],
+			"controls": ["play"],
+			"after": "One bar of rising noise, and then everything at once."
+		},
+		{
+			"say": "Two ways in. Nine times out of ten your fifteen do it like the first: full within two beats. None of them fades the drums in.",
+			"wait": {"both": true},
+			"do": [
+				["song", "door_in"],
+				["mutes", []],
+				["level", 0, 0.8],
+				["level", 1, 0],
+				["level", 2, 0.8],
+				["level", 3, 0.8],
+				["stay", 0, 8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Straight in", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Fade in", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "And two ways out. PLAIN just stops. FILL gives a warning: a roll in the last bar.",
+			"wait": {"both": true},
+			"do": [
+				["song", "door_out"],
+				["mutes", []],
+				["level", 0, 0.8],
+				["level", 1, 0],
+				["level", 2, 0.8],
+				["level", 3, 0.8],
+				["stay", 4, 8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Plain", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Fill", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "What stays matters more than what goes. When the drums leave your fifteen, the bed keeps its level, and half of the time the bass plays on as well.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 52, 12],
+				["mark", 56, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "Drums and bass drop out for a bar, then the chords change. In one version the bed drops out too. Which one sounds like the next song has started?",
+			"wait": {"pick": 1},
+			"do": [
+				["song", "door_seam"],
+				["mutes", []],
+				["level", 0, 0.8],
+				["level", 1, 0.8],
+				["level", 2, 0.8],
+				["level", 3, 0],
+				["stay", 4, 8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Bed holds", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Bed stops", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			],
+			"wrong": "In that one something carries you across the gap. Try the other.",
+			"after": "Silence is a seam. If the bed holds, you can change almost anything above it."
+		},
+		{
+			"say": "A small doorway inside a section: the drums vanish for a few beats and slam back in. Your fifteen do this 54 times. It makes the next bar hit harder without adding anything.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 20, 8],
+				["mark", 22, 3],
+				["play"]
+			]
+		},
+		{
+			"say": "Change on a four-bar line, drums in at full strength, the bed underneath, a hole now and then. The racer can change its music the same way without anyone noticing. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

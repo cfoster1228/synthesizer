@@ -1,0 +1,360 @@
+{
+	"atmos": {
+		"title": "Atmospheric breakcore",
+		"about": "the middle of your fifteen",
+		"bar": 61504,
+		"sections": [["Intro", 8], ["Drums", 48], ["Break", 8], ["Drums", 40], ["Outro", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 16, "main"], [24, 16, "busier"], [40, 16, "main"], [64, 16, "main"], [80, 24, "busier"]], "parts": [["drums_main", 8, 15, 0], ["drums_dropouts", 23, 1, 0], ["drums_dense", 24, 15, 0], ["drums_dropouts", 39, 1, 0], ["drums_main", 40, 15, 0], ["drums_fills", 55, 1, 1], ["drums_main", 64, 15, 0], ["drums_dropouts", 79, 1, 0], ["drums_dense", 80, 15, 0], ["drums_dropouts", 95, 1, 0], ["drums_dense", 96, 7, 0], ["drums_fills", 103, 1, 3]]},
+			{"name": "BASS", "blocks": [[8, 48, ""], [60, 44, ""]], "parts": [["bass_b", 8, 48, 0], ["bass_a", 60, 4, 4], ["bass_b", 64, 40, 0]]},
+			{"name": "BED", "blocks": [[0, 56, "chords 1"], [56, 8, "chords 2"], [64, 48, "chords 1"]], "parts": [["bed_b", 0, 56, 0], ["bed_a", 56, 8, 0], ["bed_b", 64, 48, 0]]},
+			{"name": "TUNE", "blocks": [[0, 7, "bells"], [7, 1, "riser"], [16, 24, "voice"], [40, 16, "bells"], [56, 7, "voice"], [63, 1, "riser"], [64, 16, "bells"], [80, 24, "voice"], [104, 8, "bells"]], "parts": [["tune_bells", 0, 7, 0], ["fx_riser", 7, 1, 0], ["voice_chops", 16, 24, 0], ["tune_bells", 40, 16, 0], ["voice_chops", 56, 7, 0], ["fx_riser", 63, 1, 0], ["tune_bells", 64, 16, 0], ["voice_chops", 80, 24, 0], ["tune_bells", 104, 8, 0]]}
+		]
+	},
+	"jungle": {
+		"title": "Jungle",
+		"about": "a typical shape",
+		"bar": 64128,
+		"sections": [["Intro", 32], ["Drop", 64], ["Break", 32], ["Drop", 64], ["Outro", 32]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 24, "light", 0.45], [32, 64, "full"], [112, 16, "light", 0.45], [128, 64, "full"], [192, 32, "light", 0.45]], "parts": [["jungle_light", 8, 24, 0], ["jungle_break", 32, 64, 0], ["jungle_light", 112, 16, 0], ["jungle_break", 128, 64, 0], ["jungle_light", 192, 32, 0]]},
+			{"name": "SUB", "blocks": [[32, 64, ""], [128, 64, ""]], "parts": [["jungle_sub", 32, 64, 0], ["jungle_sub", 128, 64, 0]]},
+			{"name": "PADS", "blocks": [[0, 32, ""], [80, 48, ""], [176, 16, ""], [208, 16, ""]], "parts": [["jungle_pad", 0, 32, 0], ["jungle_pad", 80, 48, 0], ["jungle_pad", 176, 16, 0], ["jungle_pad", 208, 16, 0]]},
+			{"name": "STABS", "blocks": [[16, 16, ""], [48, 32, ""], [96, 16, ""], [144, 32, ""], [192, 16, ""]], "parts": [["jungle_stab", 16, 16, 0], ["jungle_stab", 48, 32, 0], ["jungle_stab", 96, 16, 0], ["jungle_stab", 144, 32, 0], ["jungle_stab", 192, 16, 0]]}
+		]
+	},
+	"atmo": {
+		"title": "Atmospheric drum and bass",
+		"about": "a typical shape",
+		"bar": 62208,
+		"sections": [["Intro", 48], ["Drums", 64], ["Break", 32], ["Drums", 64], ["Outro", 32]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[16, 32, "light", 0.45], [48, 64, "full"], [128, 16, "light", 0.45], [144, 64, "full"], [208, 16, "light", 0.45]], "parts": [["atmo_light", 16, 32, 0], ["atmo_break", 48, 64, 0], ["atmo_light", 128, 16, 0], ["atmo_break", 144, 64, 0], ["atmo_light", 208, 16, 0]]},
+			{"name": "BASS", "blocks": [[32, 80, ""], [144, 64, ""]], "parts": [["atmo_bass", 32, 80, 0], ["atmo_bass", 144, 64, 0]]},
+			{"name": "PADS", "blocks": [[0, 240, ""]], "parts": [["atmo_pad", 0, 240, 0]]},
+			{"name": "KEYS", "blocks": [[32, 16, ""], [64, 32, ""], [112, 32, ""], [160, 48, ""]], "parts": [["atmo_keys", 32, 16, 0], ["atmo_keys", 64, 32, 0], ["atmo_keys", 112, 32, 0], ["atmo_keys", 160, 48, 0]]}
+		]
+	},
+	"core": {
+		"title": "Breakcore",
+		"about": "one possible shape: there is no usual one",
+		"bar": 52864,
+		"sections": [["Strings", 16], ["Drums", 22], ["Strings", 6], ["Drums", 35], ["Stop", 2], ["Drums", 27], ["Strings", 12]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[16, 22, ""], [44, 35, ""], [81, 27, ""]], "parts": [["core_break_a", 16, 8, 0], ["core_break_b", 24, 8, 0], ["core_break_a", 32, 6, 2], ["core_break_b", 44, 8, 3], ["core_break_a", 52, 8, 5], ["core_break_b", 60, 8, 1], ["core_break_a", 68, 8, 0], ["core_break_b", 76, 3, 5], ["core_break_a", 81, 8, 4], ["core_break_b", 89, 8, 0], ["core_break_a", 97, 8, 2], ["core_break_b", 105, 3, 4]]},
+			{"name": "SUB", "blocks": [[16, 22, ""], [52, 27, ""], [81, 27, ""]], "parts": [["core_sub", 16, 22, 0], ["core_sub", 52, 27, 4], ["core_sub", 81, 27, 1]]},
+			{"name": "STRINGS", "blocks": [[0, 20, ""], [38, 14, ""], [64, 15, ""], [96, 24, ""]], "parts": [["core_strings", 0, 20, 0], ["core_strings", 38, 14, 6], ["core_strings", 64, 15, 0], ["core_strings", 96, 24, 0]]}
+		]
+	},
+	"dub": {
+		"title": "Dubstep",
+		"about": "a typical shape",
+		"bar": 75520,
+		"sections": [["Intro", 16], ["Break", 8], ["Build", 8], ["Drop", 32], ["Middle", 16], ["Build", 8], ["Drop", 32], ["Outro", 16]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[0, 16, "light", 0.45], [24, 8, "build"], [32, 32, "half-time"], [64, 8, "light", 0.45], [80, 8, "build"], [88, 32, "half-time"], [120, 16, "light", 0.45]], "parts": [["dub_light", 0, 16, 0], ["dub_build", 24, 8, 0], ["dub_drums", 32, 32, 0], ["dub_light", 64, 8, 0], ["dub_build", 80, 8, 0], ["dub_drums", 88, 32, 0], ["dub_light", 120, 16, 0]]},
+			{"name": "BASS", "blocks": [[32, 32, "sub"], [72, 8, "sub"], [88, 32, "wobble"]], "parts": [["dub_sub", 32, 32, 0], ["dub_sub", 72, 8, 0], ["dub_wub", 88, 32, 0]]},
+			{"name": "PAD", "blocks": [[0, 32, ""], [48, 40, ""], [120, 16, ""]], "parts": [["dub_pad", 0, 32, 0], ["dub_pad", 48, 40, 0], ["dub_pad", 120, 16, 0]]},
+			{"name": "ECHOES", "blocks": [[8, 16, ""], [40, 40, ""], [104, 24, ""]], "parts": [["dub_stab", 8, 16, 0], ["dub_stab", 40, 40, 0], ["dub_stab", 104, 24, 0]]}
+		]
+	},
+	"wave": {
+		"title": "Wave and hardwave",
+		"about": "my guess at a shape",
+		"bar": 75520,
+		"sections": [["Intro", 16], ["Wave", 32], ["Break", 16], ["Hardwave", 32], ["Outro", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[16, 32, "half-time"], [56, 8, "build"], [64, 32, "every beat"]], "parts": [["wave_drums", 16, 32, 0], ["dub_build", 56, 8, 0], ["wave_four", 64, 32, 0]]},
+			{"name": "BASS", "blocks": [[16, 32, ""], [64, 32, ""]], "parts": [["wave_reese", 16, 32, 0], ["wave_reese", 64, 32, 0]]},
+			{"name": "PADS", "blocks": [[0, 104, ""]], "parts": [["wave_pad", 0, 104, 0]]},
+			{"name": "LEAD", "blocks": [[0, 16, "plucks"], [16, 16, "voice"], [32, 16, "plucks"], [48, 8, "voice"], [64, 32, "big saws"], [96, 8, "plucks"]], "parts": [["wave_arp", 0, 16, 0], ["wave_vox", 16, 16, 0], ["wave_arp", 32, 16, 0], ["wave_vox", 48, 8, 0], ["wave_saw", 64, 32, 0], ["wave_arp", 96, 8, 0]]}
+		]
+	},
+	"phonk": {
+		"title": "Drift phonk",
+		"about": "a typical shape",
+		"bar": 75520,
+		"sections": [["Intro", 8], ["Drop", 32], ["Break", 8], ["Drop", 32], ["Outro", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 32, ""], [48, 32, ""]], "parts": [["phonk_drums", 8, 32, 0], ["phonk_drums", 48, 32, 0]]},
+			{"name": "808", "blocks": [[8, 32, ""], [48, 32, ""]], "parts": [["phonk_808", 8, 32, 0], ["phonk_808", 48, 32, 0]]},
+			{"name": "COWBELL", "blocks": [[0, 8, "filtered", 0.45], [8, 32, "tune"], [40, 8, "filtered", 0.45], [48, 32, "tune"], [80, 8, "filtered", 0.45]], "parts": [["phonk_bell_dark", 0, 8, 0], ["phonk_bell", 8, 32, 0], ["phonk_bell_dark", 40, 8, 0], ["phonk_bell", 48, 32, 0], ["phonk_bell_dark", 80, 8, 0]]},
+			{"name": "HAZE", "blocks": [[0, 88, ""]], "parts": [["phonk_haze", 0, 88, 0]]}
+		]
+	},
+	"mix": {
+		"title": "One track, four styles",
+		"about": "172 beats a minute all the way",
+		"bar": 61504,
+		"sections": [["Dubstep feel", 8], ["Yours", 8], ["Jungle", 8], ["Breakcore", 8], ["Yours", 8], ["Bed only", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[0, 8, "half-time"], [8, 8, "two-step"], [16, 8, "rolling"], [24, 8, "shredded"], [32, 8, "two-step"]], "parts": [["drums_half", 0, 8, 0], ["drums_main", 8, 8, 0], ["drums_roll", 16, 8, 0], ["drums_shred", 24, 8, 0], ["drums_main", 32, 8, 0]]},
+			{"name": "BASS", "blocks": [[0, 8, "wobble"], [8, 32, "plain"]], "parts": [["bass_wub", 0, 8, 0], ["bass_b", 8, 32, 0]]},
+			{"name": "BED", "blocks": [[0, 48, ""]], "parts": [["bed_b", 0, 48, 0]]},
+			{"name": "TUNE", "blocks": [[0, 8, "bells"], [16, 8, "voice"], [32, 8, "bells"], [40, 8, "voice"]], "parts": [["tune_bells", 0, 8, 0], ["voice_chops", 16, 8, 0], ["tune_bells", 32, 8, 0], ["voice_chops", 40, 8, 0]]}
+		]
+	},
+	"door_in": {
+		"title": "Into the drums",
+		"about": "two ways in",
+		"bar": 61504,
+		"sections": [["Bed", 4], ["Drums", 8]],
+		"rows": [
+			{"name": "DRUMS 1", "blocks": [[4, 8, ""]], "parts": [["drums_main", 4, 8, 0]]},
+			{"name": "DRUMS 2", "blocks": [[4, 8, "fades in"]], "parts": [["drums_fadein", 4, 8, 0]]},
+			{"name": "BASS", "blocks": [[4, 8, ""]], "parts": [["bass_b", 4, 8, 0]]},
+			{"name": "BED", "blocks": [[0, 12, ""]], "parts": [["bed_b", 0, 12, 4]]}
+		]
+	},
+	"door_out": {
+		"title": "Out of the drums",
+		"about": "two ways out",
+		"bar": 61504,
+		"sections": [["Drums", 8], ["Break", 4]],
+		"rows": [
+			{"name": "DRUMS 1", "blocks": [[0, 8, ""]], "parts": [["drums_main", 0, 8, 0]]},
+			{"name": "DRUMS 2", "blocks": [[0, 7, ""], [7, 1, "fill"]], "parts": [["drums_main", 0, 7, 0], ["drums_fills", 7, 1, 1]]},
+			{"name": "BASS", "blocks": [[0, 8, ""]], "parts": [["bass_b", 0, 8, 0]]},
+			{"name": "BED", "blocks": [[0, 12, ""]], "parts": [["bed_b", 0, 12, 0]]}
+		]
+	},
+	"door_seam": {
+		"title": "One bar without drums",
+		"about": "what the bed does in it",
+		"bar": 61504,
+		"sections": [["Drums", 7], ["Gap", 1], ["Drums", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[0, 7, ""], [8, 8, ""]], "parts": [["drums_main", 0, 7, 0], ["drums_dense", 8, 8, 0]]},
+			{"name": "BASS", "blocks": [[0, 7, "chords 1"], [8, 8, "chords 2"]], "parts": [["bass_b", 0, 7, 0], ["bass_a", 8, 8, 0]]},
+			{"name": "BED 1", "blocks": [[0, 8, "chords 1"], [8, 8, "chords 2"]], "parts": [["bed_b", 0, 8, 0], ["bed_a", 8, 8, 0]]},
+			{"name": "BED 2", "blocks": [[0, 7, "chords 1"], [8, 8, "chords 2"]], "parts": [["bed_b", 0, 7, 0], ["bed_a", 8, 8, 0]]}
+		]
+	},
+	"blank": {
+		"title": "Your map",
+		"about": "tap the squares",
+		"kind": "build",
+		"bar": 61504,
+		"sections": [["1-8", 8], ["9-16", 8], ["17-24", 8], ["25-32", 8], ["33-40", 8], ["41-48", 8], ["49-56", 8], ["57-64", 8]],
+		"rows": [
+			{"name": "DRUMS", "clip": "drums_main", "fill": ["drums_fills", 1], "on": [0, 0, 0, 0, 0, 0, 0, 0], "blocks": []},
+			{"name": "BASS", "clip": "bass_b", "on": [0, 0, 0, 0, 0, 0, 0, 0], "blocks": []},
+			{"name": "BED", "clip": "bed_b", "on": [0, 0, 0, 0, 0, 0, 0, 0], "blocks": []},
+			{"name": "TUNE", "clip": "tune_bells", "on": [0, 0, 0, 0, 0, 0, 0, 0], "blocks": []}
+		]
+	},
+	"m01": {
+		"title": "A N G E L S Y N T H",
+		"about": "Atalea",
+		"bpm": 170.0,
+		"lead_in": 0.0,
+		"sections": [["Intro", 20], ["Drums", 32.25], ["Break", 11.75], ["Drums", 46.75], ["Outro", 11.25]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[20, 32.25], [64, 46.75]]},
+			{"name": "BASS", "blocks": [[20, 32], [56, 64]]},
+			{"name": "BED", "blocks": [[0, 120]]}
+		]
+	},
+	"m02": {
+		"title": "Wounds Will Heal",
+		"about": "blksmiith",
+		"bpm": 160.01,
+		"lead_in": 0.012,
+		"sections": [["Intro", 8], ["Drums", 48], ["Break", 7.5], ["Drums", 40.5], ["Outro", 7]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 0.5], [9, 0.5], [10, 4.25], [15.75, 40.25], [63.5, 3.25], [67.25, 1.75], [69.5, 3.5], [73.5, 1.25], [75.5, 1.5], [77.5, 19], [97.5, 6.5]]},
+			{"name": "BASS", "blocks": [[11, 3], [16, 40], [66, 38]]},
+			{"name": "BED", "blocks": [[0, 111]]}
+		]
+	},
+	"m03": {
+		"title": "tunnel vision",
+		"about": "blush",
+		"bpm": 175.01,
+		"lead_in": 0.0,
+		"sections": [["Intro", 15], ["Drums", 67], ["Break", 2], ["Drums", 30], ["Break", 18], ["Drums", 36.75], ["Break", 2], ["Drums", 3.25]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[15, 31.75], [48, 32.5], [81, 1], [84, 12.75], [97.75, 16.25], [132, 34.5], [167.5, 1.25], [170.75, 0.75], [172.5, 1]]},
+			{"name": "BASS", "blocks": [[0, 130], [132, 40]]},
+			{"name": "BED", "blocks": [[0, 174]]}
+		]
+	},
+	"m04": {
+		"title": "run to her",
+		"about": "cast heal",
+		"bpm": 180.0,
+		"lead_in": 0.537,
+		"sections": [["Intro", 5.75], ["Drums", 94], ["Break", 2.75], ["Drums", 32.5], ["Outro", 11]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[5.75, 15.25], [22, 15.25], [38.5, 4.5], [44, 14.75], [59.25, 11], [70.75, 29], [102.5, 15.75], [118.75, 4.25], [123.5, 11.5]]},
+			{"name": "BASS", "blocks": [[7, 93], [103, 32]]},
+			{"name": "BED", "blocks": [[3, 99], [103, 33]]}
+		]
+	},
+	"m05": {
+		"title": "Self-centred Nostalgia",
+		"about": "Collision.Is.Imminent",
+		"bpm": 176.0,
+		"lead_in": 0.0,
+		"sections": [["Intro", 8], ["Drums", 48.5], ["Break", 3], ["Drums", 60.75], ["Outro", 3.75]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 48.5], [59.5, 11.5], [71.75, 48.5]]},
+			{"name": "BASS", "blocks": [[8, 5], [16, 2], [23, 37], [72, 4], [80, 40]]},
+			{"name": "BED", "blocks": [[3, 118]]}
+		]
+	},
+	"m06": {
+		"title": "HEARTSTOPPER",
+		"about": "IX FALL$",
+		"bpm": 180.0,
+		"lead_in": 0.006,
+		"sections": [["Intro", 12.75], ["Drums", 47.75], ["Break", 2], ["Drums", 9.75], ["Break", 3.5], ["Drums", 108.5], ["Break", 2.25], ["Drums", 4.5], ["Outro", 8]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[12.75, 0.5], [13.75, 0.75], [15.5, 1.25], [18, 1.25], [19.75, 36.75], [57.75, 2.75], [62.5, 1.5], [65, 3.25], [69, 3.25], [75.75, 1.75], [78.25, 10.5], [89.25, 47], [137.75, 46.5], [186.5, 1.75], [189.75, 1.25]]},
+			{"name": "BASS", "blocks": [[1, 3], [20, 36], [65, 7], [89, 95]]},
+			{"name": "BED", "blocks": [[2, 195]]}
+		]
+	},
+	"m07": {
+		"title": "feel",
+		"about": "kazahana",
+		"bpm": 170.0,
+		"lead_in": 0.006,
+		"sections": [["Intro", 31.75], ["Drums", 67], ["Outro", 4.25]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[31.75, 65.25], [97.5, 1.25]]},
+			{"name": "BASS", "blocks": [[16, 83]]},
+			{"name": "BED", "blocks": [[0, 98]]}
+		]
+	},
+	"m08": {
+		"title": "Shitfaced Paradise",
+		"about": "Killsho",
+		"bpm": 172.0,
+		"lead_in": 0.052,
+		"sections": [["Intro", 15.75], ["Drums", 192.5], ["Outro", 46.75]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[15.75, 15.5], [32, 46.25], [79, 63], [143, 65.25]]},
+			{"name": "BASS", "blocks": [[8, 233]]},
+			{"name": "BED", "blocks": [[6, 237], [244, 9]]}
+		]
+	},
+	"m09": {
+		"title": "Nonsense",
+		"about": "METALIZ3D",
+		"bpm": 180.0,
+		"lead_in": 0.052,
+		"sections": [["Intro", 30.75], ["Drums", 81.25], ["Break", 4], ["Drums", 23.75], ["Outro", 3.25]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[30.75, 0.75], [32, 80], [116, 23.75]]},
+			{"name": "BASS", "blocks": [[24, 2], [34, 32], [74, 66]]},
+			{"name": "BED", "blocks": [[0, 143]]}
+		]
+	},
+	"m10": {
+		"title": "Chrome Hearts",
+		"about": "nfract",
+		"bpm": 180.0,
+		"lead_in": 0.012,
+		"sections": [["Drums", 22.75], ["Break", 9.25], ["Drums", 96], ["Outro", 20]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[0, 22.75], [32, 20.5], [53.75, 9], [63.75, 60.5], [125.75, 2.25]]},
+			{"name": "BASS", "blocks": [[0, 24], [41, 7], [64, 64]]},
+			{"name": "BED", "blocks": [[0, 128]]}
+		]
+	},
+	"m11": {
+		"title": "ill never forget what you did for me",
+		"about": "shinyflvres",
+		"bpm": 164.0,
+		"lead_in": 1.092,
+		"sections": [["Intro", 6.75], ["Drums", 120.25], ["Outro", 1]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[6.75, 4], [11.75, 2.5], [14.75, 16.75], [32, 95]]},
+			{"name": "BASS", "blocks": [[15, 113]]},
+			{"name": "BED", "blocks": [[1, 126]]}
+		]
+	},
+	"m12": {
+		"title": "DNR",
+		"about": "SKYLINE",
+		"bpm": 160.0,
+		"lead_in": 0.006,
+		"sections": [["Intro", 14.5], ["Drums", 34], ["Break", 2.5], ["Drums", 45.25], ["Outro", 14.75]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[14.5, 34], [51, 1], [53.75, 1.75], [56, 0.75], [57.25, 2.25], [61, 35.25]]},
+			{"name": "BASS", "blocks": [[3, 93]]},
+			{"name": "BED", "blocks": [[1, 109]]}
+		]
+	},
+	"m13": {
+		"title": "Perpetual Descent",
+		"about": "tokyona",
+		"bpm": 180.0,
+		"lead_in": 0.0,
+		"sections": [["Drums", 13], ["Break", 3.5], ["Drums", 90.25], ["Break", 21.25], ["Drums", 32.75], ["Break", 15.25], ["Drums", 16.5], ["Outro", 22.5]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[0.25, 12.75], [16.5, 3.5], [20.75, 3.25], [24.5, 3.5], [28.5, 33.75], [64, 42.75], [128, 32.75], [176, 16.5]]},
+			{"name": "BASS", "blocks": [[0, 211]]},
+			{"name": "BED", "blocks": [[0, 210]]}
+		]
+	},
+	"m14": {
+		"title": "You Are the Reason",
+		"about": "TURQUOISEDEATH",
+		"bpm": 144.0,
+		"lead_in": 0.0,
+		"sections": [["Intro", 8], ["Drums", 136.25], ["Outro", 14.75]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[8, 119], [127.5, 16.75]]},
+			{"name": "BASS", "blocks": [[16, 97], [128, 18], [152, 7]]},
+			{"name": "BED", "blocks": [[0, 159]]}
+		]
+	},
+	"m15": {
+		"title": "tearreflection",
+		"about": "upgrades",
+		"bpm": 163.15,
+		"lead_in": 0.646,
+		"sections": [["Intro", 3.75], ["Drums", 32.25], ["Break", 33.75], ["Drums", 30.25], ["Outro", 1]],
+		"rows": [
+			{"name": "DRUMS", "blocks": [[3.75, 32.25], [69.75, 30.25]]},
+			{"name": "BASS", "blocks": [[4, 32], [44, 22], [70, 31]]},
+			{"name": "BED", "blocks": [[0, 68], [69, 31]]}
+		]
+	},
+	"tempos": {
+		"title": "How fast",
+		"about": "beats a minute, by most accounts",
+		"kind": "chart",
+		"from": 110,
+		"to": 230,
+		"ticks": [[120, "120"], [140, "140"], [160, "160"], [180, "180"], [200, "200"], [220, "220"]],
+		"rows": [
+			{"name": "DRIFT PHONK", "color": 3, "blocks": [[120, 40, "half-time"]], "play": ["phonk", 8, 8]},
+			{"name": "WAVE", "color": 3, "blocks": [[120, 30, "half-time"]], "play": ["wave", 16, 8]},
+			{"name": "DUBSTEP", "color": 3, "blocks": [[132, 10, ""]], "play": ["dub", 32, 8]},
+			{"name": "JUNGLE", "color": 0, "blocks": [[160, 15, ""]], "play": ["jungle", 48, 8]},
+			{"name": "ATMOSPHERIC D&B", "color": 0, "blocks": [[160, 15, ""]], "play": ["atmo", 64, 8]},
+			{"name": "YOURS", "color": 2, "blocks": [[144, 36, "your fifteen"]], "play": ["atmos", 16, 8]},
+			{"name": "BREAKCORE", "color": 0, "blocks": [[160, 60, "often 200 and up"]], "play": ["core", 24, 8]}
+		]
+	},
+	"years": {
+		"title": "Who came first",
+		"about": "rough dates",
+		"kind": "chart",
+		"from": 1988,
+		"to": 2027,
+		"ticks": [[1990, "1990"], [1995, "1995"], [2000, "2000"], [2005, "2005"], [2010, "2010"], [2015, "2015"], [2020, "2020"], [2025, "2025"]],
+		"rows": [
+			{"name": "JUNGLE", "color": 0, "blocks": [[1992, 35, "breaks sped up, dub bass"]], "play": ["jungle", 48, 8]},
+			{"name": "ATMOSPHERIC D&B", "color": 0, "blocks": [[1993, 34, "jungle, but calm"]], "play": ["atmo", 64, 8]},
+			{"name": "BREAKCORE", "color": 0, "blocks": [[1997, 30, "jungle, taken apart"]], "play": ["core", 24, 8]},
+			{"name": "DUBSTEP", "color": 3, "blocks": [[2001, 26, "garage and dub, at half speed"]], "play": ["dub", 32, 8]},
+			{"name": "WAVE", "color": 3, "blocks": [[2013, 14, "trap drums, trance"]], "play": ["wave", 16, 8]},
+			{"name": "DRIFT PHONK", "color": 3, "blocks": [[2016, 11, "Memphis rap"]], "play": ["phonk", 8, 8]},
+			{"name": "YOURS", "color": 2, "blocks": [[2019, 8, "cuts over a bed"]], "play": ["atmos", 16, 8]}
+		]
+	}
+}

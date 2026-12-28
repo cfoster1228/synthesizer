@@ -1,0 +1,96 @@
+{
+	"id": "sound_04_loose",
+	"course": "sound",
+	"unit": "B · Drums",
+	"title": "Stiff, loose, and broken up",
+	"minutes": 5,
+	"summary": "Why a beat sounds like a machine, and the ways drums step out of line.",
+	"steps": [
+		{
+			"say": "One beat, two players. STIFF puts every hit exactly on time, all equally loud. LOOSE drifts a little, varies the loudness and has ghost notes.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_stiff"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_main"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Stiff", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Loose", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Which one is stiff?",
+			"wait": {"pick": 0},
+			"ab": [
+				{"name": "Stiff", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Loose", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			],
+			"after": "Yes. \"Too stiff\" tells me to loosen timing and loudness. It doesn't mean the drum sounds are wrong."
+		},
+		{
+			"say": "A fill is a burst of drums that leads into the next phrase. There is one in bar 8. Watch the line go by and listen for it.",
+			"wait": {"bars": 8},
+			"do": [
+				["names", ["DRUMS", "", "BASS", "BED"]],
+				["tape", 0, [["drums_main", 0, 7, 0], ["drums_fills", 7, 1, 3]]],
+				["level", 0, 0.8],
+				["tape", 1, []],
+				["level", 1, 0.8],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["rewind"],
+				["play"]
+			]
+		},
+		{
+			"say": "A drop-out is the reverse: the drums vanish for a beat or two. This one is at the end of bar 4. You can see the gap on track 1.",
+			"wait": {"bars": 5},
+			"do": [
+				["tape", 0, [["drums_main", 0, 3, 0], ["drums_dropouts", 3, 1, 0], ["drums_main", 4, 4, 4]]],
+				["level", 0, 0.8],
+				["rewind"],
+				["play"]
+			],
+			"after": "The hole makes the next hit land harder."
+		},
+		{
+			"say": "A roll repeats one drum quickly. A stutter repeats a slice of everything. This is FX mode: hold STUTTER for a moment.",
+			"wait": {"pads_tried": [9]},
+			"do": [["mode", "fx"]],
+			"fx": [9]
+		},
+		{
+			"say": "If a part feels too steady, ask for more fills, drop-outs or stutters. If it's too messy, ask for fewer. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

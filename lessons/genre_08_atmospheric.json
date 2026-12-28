@@ -1,0 +1,104 @@
+{
+	"id": "genre_08_atmospheric",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Atmospheric drum and bass",
+	"minutes": 5,
+	"summary": "Jungle, but calm: long intros and rich chords.",
+	"steps": [
+		{
+			"say": "Atmospheric drum and bass, 160 to 175 beats a minute. Jungle's calm child. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "atmo"],
+				["mutes", []],
+				["stay", 64, 16]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "The drums: still a break, but mostly left whole, softer, and further back in the room. They keep time and don't show off.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", [1, 2, 3]],
+				["stay", 64, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The pads do the talking. Rich chords, sevenths and ninths, moving at half the speed of the drums or slower.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", [0, 1, 3]],
+				["stay", 64, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Then one small thing at a time, far apart: an electric piano, a flute, water, birds. Mine is a piano, and it says little on purpose.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", [0, 1]],
+				["stay", 80, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The intro is where it takes its time. Another layer joins every sixteen bars: pads, then a ride cymbal, then bass and piano. Tap INTRO.",
+			"wait": {"section": [0]},
+			"do": [["song", "atmo"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "INTRO is the first box.",
+			"after": "48 bars here, over a minute before the drums land. Yours takes eight."
+		},
+		{
+			"say": "This is one of those joins, where the ride comes in. No crash, no riser. You notice it a moment later.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", []],
+				["stay", 12, 8],
+				["mark", 15, 2],
+				["play"]
+			]
+		},
+		{
+			"say": "In the nineties these ran for eight to ten minutes. LTJ Bukem, one of its founders, says that tracks now are about half as long as they were.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", []],
+				["stay", 64, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Shared with yours: the bed that never stops, and bass notes that are held. The difference: nothing here is broken, and nothing is in a hurry.",
+			"wait": "next",
+			"do": [
+				["song", "atmo"],
+				["mutes", []],
+				["stay", 64, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The real thing: LTJ Bukem, Horizons. PFM, One and Only. For the racer: this is how a very big place feels slow at any speed. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

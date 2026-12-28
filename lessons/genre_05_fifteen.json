@@ -1,0 +1,61 @@
+{
+	"id": "genre_05_fifteen",
+	"course": "genres",
+	"unit": "A · Your genre",
+	"title": "Your fifteen, mapped",
+	"minutes": 6,
+	"summary": "Real maps of the tracks you picked, and a line that follows them.",
+	"steps": [
+		{
+			"say": "Your fifteen tracks, measured from the files you sent me. The arrows at the top leaf through them. Look at a few.",
+			"wait": {"leafed": 3},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["map", "m01", ["m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]]
+			],
+			"controls": ["map"],
+			"after": "No two alike, and still one family: long red blocks, few breaks, a yellow row that hardly ever stops."
+		},
+		{
+			"say": "Two of them start with drums in the very first bar. Leaf until you find one.",
+			"wait": {"shown": ["m10", "m13"]},
+			"do": [["map", "m01", ["m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]]],
+			"controls": ["map"],
+			"after": "No intro at all. That could suit a race that's already moving."
+		},
+		{
+			"say": "Two others make you wait more than forty seconds for the drums. Find one.",
+			"wait": {"shown": ["m07", "m09"]},
+			"do": [["map", "m01", ["m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]]],
+			"controls": ["map"],
+			"after": "About 31 bars without drums. That's patience, and it makes them feel huge when they land."
+		},
+		{
+			"say": "Now follow one. Choose a track here, start it in your own music player, and tap its first section at the moment it begins. The line runs along with the song.",
+			"wait": "next",
+			"do": [["map", "m02", ["m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15"]]],
+			"say_phone": "Now follow one. Choose a track here, start it in your music app, come back, and tap a section at the moment you hear it begin. The line runs along with the song."
+		},
+		{
+			"say": "If the line is early or late, tap again when the next section starts. Then watch for the thin gaps in the red row, and listen for the drums dropping out.",
+			"wait": "next"
+		},
+		{
+			"say": "The map only knows drums, bass and bed. It can't see tunes, voices or mood. That part is yours: where does it get lonely, and what just changed there?",
+			"wait": "next"
+		},
+		{
+			"say": "When something grabs you, say where: \"kazahana, the last ten seconds before the drums\". Then I can look up what's happening in those bars.",
+			"wait": "next"
+		}
+	]
+}

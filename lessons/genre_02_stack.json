@@ -1,0 +1,107 @@
+{
+	"id": "genre_02_stack",
+	"course": "genres",
+	"unit": "A · Your genre",
+	"title": "The stack",
+	"minutes": 5,
+	"summary": "Which layers this music uses, and the order they pile up in.",
+	"steps": [
+		{
+			"say": "Three layers do most of the work: a bed, a bass and drums. They pile up in that order. Everything but the bed is muted. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "atmos"],
+				["mutes", [0, 1, 3]],
+				["stay", 8, 8]
+			],
+			"controls": ["play"],
+			"after": "The bed: long chords that never stop. It sets the mood, and it hides every change made above it."
+		},
+		{
+			"say": "On top of the bed goes the bass. Tap BASS.",
+			"wait": {"muted": [0, 3]},
+			"do": [
+				["song", "atmos"],
+				["mutes", [0, 1, 3]],
+				["stay", 8, 8],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "Two notes in eight bars. In 11 of your 15 tracks a bass note is held for two to four bars."
+		},
+		{
+			"say": "Then the drums. Tap DRUMS.",
+			"wait": {"muted": [3]},
+			"do": [
+				["song", "atmos"],
+				["mutes", [0, 3]],
+				["stay", 8, 8],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "The full stack. Drums and bass together fill 71% of all the bars in your fifteen."
+		},
+		{
+			"say": "Now take out the bass and leave the drums.",
+			"wait": {"muted": [1, 3]},
+			"do": [
+				["song", "atmos"],
+				["mutes", [3]],
+				["stay", 8, 8],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "Drums without bass: only 5% of the bars. It sounds like it's waiting for something, so it's mostly a step on the way up."
+		},
+		{
+			"say": "The other way round: bass in, drums out.",
+			"wait": {"muted": [0, 3]},
+			"do": [
+				["song", "atmos"],
+				["mutes", [1, 3]],
+				["stay", 8, 8],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "Bed and bass is 11% of the bars, the bed alone 13%. Those are the quiet parts."
+		},
+		{
+			"say": "The top layer is whatever you'd hum: bells, a cut-up voice, a lead. Usually one at a time, for 8 or 16 bars, and then another. Bring everything back.",
+			"wait": {"muted": []},
+			"do": [
+				["song", "atmos"],
+				["mutes", [0, 3]],
+				["stay", 16, 16],
+				["play"]
+			],
+			"controls": ["map"],
+			"after": "Bed, bass, drums, tune. That's the stack, from the bottom up."
+		},
+		{
+			"say": "A layer can also change while it plays. Here the drums go from MAIN to BUSIER, with a hole of two beats just before. More hits, same beat. That keeps a long section moving.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["stay", 20, 8],
+				["mark", 22, 4],
+				["play"]
+			]
+		},
+		{
+			"say": "Build from the bottom: bed, bass, drums, tune. For a quiet part, take away from the top. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

@@ -1,0 +1,108 @@
+{
+	"id": "sound_08_near_far",
+	"course": "sound",
+	"unit": "D · Tone and space",
+	"title": "Near and far",
+	"minutes": 5,
+	"summary": "Dry and wet, tails, echoes, and how big the room is.",
+	"steps": [
+		{
+			"say": "Reverb is the sound of a room. NEAR drums are dry, with hardly any. FAR drums are wet: mostly room, from the other end of a hall.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_far"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Near", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Far", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Dry drums in front of a wet bed is this genre's signature: one small, close thing in an enormous space. It's a good fit for a racer in a megastructure.",
+			"wait": "next"
+		},
+		{
+			"say": "Short sounds show it best. Here is a bell, dry. Play four notes.",
+			"wait": {"notes": 4},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["slot", 1],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["fx", 0]
+			]
+		},
+		{
+			"say": "The same bell in a room. Play four, and after each one listen to what is left behind.",
+			"wait": {"notes": 4},
+			"do": [
+				["fx", 2],
+				["page", "EFFECT"],
+				["knob", 0, 0.7],
+				["knob", 1, 0.8]
+			],
+			"after": "That is the tail. A long tail means a big space."
+		},
+		{
+			"say": "An echo is something else: separate repeats that you could count. Play a few short notes.",
+			"wait": {"notes": 3},
+			"do": [["fx", 1]]
+		},
+		{
+			"say": "SPACE, the second knob here, puts the whole mix in a room. Turn it well up and listen to the drums step back.",
+			"wait": {"mode": "mix", "page": "MASTER", "knob": 1, "above": 0.6},
+			"do": [
+				["reset_slot", 1],
+				["mode", "mix"],
+				["page", "MASTER"],
+				["rewind"],
+				["play"]
+			],
+			"controls": ["knob2"]
+		},
+		{
+			"say": "Which drums are further away?",
+			"wait": {"pick": 1},
+			"do": [["space", 0.0]],
+			"ab": [
+				{"name": "Near", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Far", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			],
+			"after": "Yes. Wet and quiet both read as distance, so say which you mean."
+		},
+		{
+			"say": "Dry or wet is how much room. The tail is how long it lasts. Echo is repeats. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

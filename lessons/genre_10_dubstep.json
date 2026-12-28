@@ -1,0 +1,94 @@
+{
+	"id": "genre_10_dubstep",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Dubstep",
+	"minutes": 5,
+	"summary": "Half-time drums, two kinds of bass, and the drop.",
+	"steps": [
+		{
+			"say": "Dubstep: 140 beats a minute, and it feels like 70. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "dub"],
+				["mutes", []],
+				["stay", 40, 16]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "Here's why. In each bar the kick lands on the first beat and the snare on the third. Yours has a snare on two and on four. Spacing them out like this is called half-time.",
+			"wait": "next",
+			"do": [
+				["song", "dub"],
+				["mutes", [1, 2, 3]],
+				["stay", 40, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Its bass has had two lives. The early kind: huge, nearly pure notes, and silence around them. Drums, bass and room, and little else.",
+			"wait": "next",
+			"do": [
+				["song", "dub"],
+				["mutes", [2, 3]],
+				["stay", 32, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "The later kind is the wobble, or wub. One note, and a filter that opens and shuts: four times in the first bar here, eight in the second, twice in the third.",
+			"wait": "next",
+			"do": [
+				["song", "dub"],
+				["mutes", [2, 3]],
+				["stay", 88, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "The whole map serves one moment, the drop. 16 bars of intro, 8 of almost nothing, 8 of build. Tap the first BUILD and wait for what comes after.",
+			"wait": {"section": [2], "reach": 33},
+			"do": [["song", "dub"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "The first BUILD is the third box.",
+			"after": "The snare doubled, the noise climbed, and the last beat was empty. That hole is what makes the drop land."
+		},
+		{
+			"say": "The drop lands 55 seconds in and stays for 32 bars. Then a rest, another build, and a second drop, often with another bass.",
+			"wait": "next",
+			"do": [
+				["song", "dub"],
+				["mutes", []],
+				["run", 28],
+				["mark", 32, 32],
+				["play"]
+			]
+		},
+		{
+			"say": "Shared with yours: dub's echoes, and a love of low notes. Number 27 on your long list, synqqq, has this kind of bass.",
+			"wait": "next",
+			"do": [
+				["song", "dub"],
+				["mutes", []],
+				["stay", 104, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The real thing: Skream, Midnight Request Line. Digital Mystikz, Anti War Dub. For the racer, half-time slows the world down without touching the tempo. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}
