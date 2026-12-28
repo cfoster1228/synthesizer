@@ -7,11 +7,18 @@ extends Node
 ## through signals.
 
 const Cfg = preload("res://core/config.gd")
-const AudioEngine = preload("res://core/audio/engine.gd")
+const NativeEngine = preload("res://core/audio/native_engine.gd")
+const ScriptEngine = preload("res://core/audio/engine.gd")
 const Synth = preload("res://core/audio/synth.gd")
 const Drums = preload("res://core/audio/drums.gd")
 const Fx = preload("res://core/audio/fx.gd")
 const Song = preload("res://core/song.gd")
+const Fam = preload("res://core/fam.gd")
+const FamSounds = preload("res://core/amo/sounds.gd")
+const Dice = preload("res://core/amo/dice.gd")
+const Makers = preload("res://core/amo/makers.gd")
+const Rack = preload("res://core/rack.gd")
+const Phone = preload("res://core/phone.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Files = preload("res://core/files.gd")
 const Mods = preload("res://core/mods.gd")
@@ -22,18 +29,22 @@ signal drum_played(index: int)
 signal step_reached(step: int)
 ## Something changed; `what` says which part so displays can refresh:
 ## mode, page, knobs, slot, pattern, steps, scale, transport, tape, mix,
-## song, theme, mods, select, sample
+## song, theme, mods, select, sample, fam, fx, layout
 signal changed(what: String)
 signal knob_moved(index: int, value: float)
-## Things the engine reports: take_done, drums_printed, seq_printed, tape_end
+## Things the engine reports: take_done, drums_printed, seq_printed, fam_printed, tape_end
 signal notice(kind: String)
 signal toast(text: String)
 ## Ask the screen to show the visual (true) or the working screen (false).
 @warning_ignore("unused_signal")
 signal request_view(on: bool)
 
-const MODES: PackedStringArray = ["synth", "drum", "seq", "tape", "mix"]
-const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "seq": "SEQ", "tape": "TAPE", "mix": "MIX"}
+## FAM plays David Amo's synth voice and kicks; FX holds his effects.
+signal kick_played(vel: float)
+signal voice_played(note: int)
+
+const MODES: PackedStringArray = ["synth", "drum", "fam", "seq", "tape", "fx", "mix"]
+const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "seq": "SEQ", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
 
 ## Computer keys laid out like a piano: the home row is the white keys.
 const PIANO_KEYS: Array[Key] = [
@@ -47,8 +58,11 @@ const PIANO_KEY_LABELS: PackedStringArray = [
 const SCALE_ROW_LOW: Array[Key] = [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_J, KEY_K, KEY_L, KEY_SEMICOLON, KEY_APOSTROPHE]
 const SCALE_ROW_HIGH: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_U, KEY_I, KEY_O, KEY_P]
 const DRUM_KEYS: Array[Key] = [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_J, KEY_K]
+const FX_KEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_Y, KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H]
 
-var engine: AudioEngine
+## Sprocket's sound engine: core/audio/native_engine.gd, or core/audio/engine.gd
+## on a computer where the plug-in cannot be loaded. Both understand the same words.
+var engine
 var song: Dictionary = {}
 var mods: Mods
 var mode := "synth"
@@ -56,9 +70,24 @@ var page := 0
 var sel_drum := 0
 var sel_step := -1
 var sel_knob := 0
+## FAM: which part the knobs and steps belong to ("voice" or "kick"), which
+## lane the steps show, and what is under your fingers ("steps", "keys",
+## "cables" or "dice").
+var part := "voice"
+var lane := "note"
+var surface := "steps"
+var sel_jack := 3
+## Steps held down right now: turning a knob locks its value to them.
+var held_steps: Dictionary = {}
+var _locked_while_held := false
+var sel_fx := 9
+var fx_latch := false
+var _fx_held: Dictionary = {}
+var _fx_latched := 0
 var settings := {
 	"threaded": true, "buffer": 1280, "latency_trim_ms": 0.0,
 	"theme": "dusk", "visual": "", "lessons_done": {}, "key_labels": true,
+	"keys_wide": 0, "buzz": true, "fast_audio": true,
 }
 var colors: Dictionary = {}
 ## Set by lessons: {"keys": [midi notes], "controls": [names]} to light up.
@@ -71,6 +100,7 @@ var last_export := ""
 
 var _player: AudioStreamPlayer
 var _held: Dictionary = {}
+var _held_fam: Dictionary = {}
 var _count: Dictionary = {}
 var _last_step := -1
 var _step_open := false
@@ -89,6 +119,9 @@ var view_visual := false
 var _skips_seen := 0
 var _skips_stale := true
 var _quitting := false
+var _asleep := false
+## True while the phone's low-delay sound path is in use.
+var fast_output := false
 var _tape_saved: Array = [0, 0, 0, 0]
 var _tape_check_at := 20000
 var _skip_check_at := 3000
@@ -105,7 +138,7 @@ func _ready() -> void:
 	if saved is Dictionary:
 		for key in saved:
 			settings[key] = saved[key]
-	engine = AudioEngine.new()
+	engine = _make_engine()
 	engine.target_fill = int(settings["buffer"])
 	mods = Mods.new(self)
 	mods.scan()
@@ -115,9 +148,7 @@ func _ready() -> void:
 	if auto is Dictionary and auto.has("slots"):
 		song = Song.repair(auto)
 		project_name = String(song.get("name", "untitled"))
-	engine.lock.lock()
-	engine.synth.set_sample(make_default_sample())
-	engine.lock.unlock()
+	engine.set_sample(make_default_sample())
 	if FileAccess.file_exists("user://autosave_sample.wav"):
 		var smp := Files.read_float_mono("user://autosave_sample.wav")
 		if smp.size() > 64:
@@ -125,45 +156,110 @@ func _ready() -> void:
 	for t in Cfg.TRACKS:
 		var path := "user://autosave_track%d.wav" % (t + 1)
 		if FileAccess.file_exists(path):
-			engine.tape.set_track_samples(t, Files.read_float_mono(path))
-	_tape_saved = Array(engine.tape.version)
+			engine.set_tape_samples(t, Files.read_float_mono(path))
+		_tape_saved[t] = engine.tape_version(t)
 	apply_song()
 	_start_audio()
 
 
+## The fast engine is a plug-in. Should it fail to load, the original engine
+## still plays everything except FAM and the FX rack.
+func _make_engine():
+	const PLUGIN := "res://addons/sprocket_engine/sprocket_engine.gdextension"
+	if OS.get_cmdline_user_args().has("--old-engine"):
+		return ScriptEngine.new()
+	if not ClassDB.class_exists("SprocketCore") and FileAccess.file_exists(PLUGIN):
+		GDExtensionManager.load_extension(PLUGIN)
+	if ClassDB.class_exists("SprocketCore"):
+		return NativeEngine.new()
+	push_warning("The fast sound engine could not be loaded, using the original one.")
+	return ScriptEngine.new()
+
+
 func _start_audio() -> void:
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = Cfg.SR
-	gen.buffer_length = 0.2
 	_player = AudioStreamPlayer.new()
-	_player.stream = gen
 	add_child(_player)
-	_player.play()
-	var pb := _player.get_stream_playback() as AudioStreamGeneratorPlayback
-	engine.start(pb, bool(settings["threaded"]))
+	if engine.FULL:
+		fast_output = bool(settings["fast_audio"]) and engine.open_fast_output()
+		if not fast_output:
+			_player.stream = load("res://core/audio/output_stream.gd").new()
+			_player.play()
+	else:
+		var gen := AudioStreamGenerator.new()
+		gen.mix_rate = Cfg.SR
+		gen.buffer_length = 0.2
+		_player.stream = gen
+		_player.play()
+		engine.start(_player.get_stream_playback() as AudioStreamGeneratorPlayback, bool(settings["threaded"]))
 	update_latency()
+
+
+## How long it takes from pressing a key to hearing it, in seconds.
+func sound_delay() -> float:
+	var touch := 0.012
+	if not engine.FULL:
+		return float(engine.target_fill) / Cfg.SR + AudioServer.get_output_latency() + touch
+	if fast_output:
+		return engine.fast_output_info(1) / 1000.0 + touch
+	return AudioServer.get_output_latency() + AudioServer.get_time_to_next_mix() + touch
 
 
 ## Work out how far to shift hand-played recordings so they line up.
 func update_latency() -> void:
-	var seconds := float(engine.target_fill) / Cfg.SR + AudioServer.get_output_latency() + 0.012
-	seconds += float(settings["latency_trim_ms"]) / 1000.0
-	var blocks := int(round(maxf(seconds, 0.0) * Cfg.SR / Cfg.BLOCK))
-	engine.lock.lock()
-	engine.comp = blocks * Cfg.BLOCK
-	engine.lock.unlock()
+	var seconds := sound_delay() + float(settings["latency_trim_ms"]) / 1000.0
+	engine.comp = int(round(maxf(seconds, 0.0) * Cfg.SR / Cfg.BLOCK)) * Cfg.BLOCK
 
 
 func _exit_tree() -> void:
-	if engine != null:
+	_silence()
+
+
+func _silence() -> void:
+	if engine == null:
+		return
+	if engine.FULL:
+		engine.close_fast_output()
+		fast_output = false
+	else:
 		engine.stop()
+		engine.release_output()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		shutdown()
-	elif what == NOTIFICATION_APPLICATION_PAUSED:
-		autosave()
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			shutdown()
+		NOTIFICATION_APPLICATION_PAUSED:
+			_to_background()
+		NOTIFICATION_APPLICATION_RESUMED:
+			_to_foreground()
+
+
+## Another app came to the front: finish the take, save everything, and let go
+## of the phone's sound so nothing plays (or drains the battery) unseen.
+func _to_background() -> void:
+	if engine == null or _quitting:
+		return
+	_asleep = true
+	release_all()
+	if engine.playing or engine.recording or engine.count_in_left > 0:
+		stop()
+	autosave()
+	if fast_output:
+		engine.close_fast_output()
+	else:
+		_player.stream_paused = true
+
+
+func _to_foreground() -> void:
+	if engine == null or not _asleep:
+		return
+	_asleep = false
+	_player.stream_paused = false
+	if fast_output and not engine.open_fast_output():
+		# someone else holds the fast path: it is tried again while we run
+		toast.emit("Waiting for the phone's sound...")
+	_skips_stale = true
 
 
 ## Save what should be remembered, stop the audio cleanly, then quit.
@@ -172,8 +268,7 @@ func shutdown(exit_code: int = 0) -> void:
 		return
 	_quitting = true
 	autosave()
-	engine.stop()
-	engine.release_output()
+	_silence()
 	_player.stop()
 	# give the sound card thread a moment to let go before the program ends
 	await get_tree().create_timer(0.2).timeout
@@ -181,27 +276,30 @@ func shutdown(exit_code: int = 0) -> void:
 
 
 func _process(_dt: float) -> void:
-	if engine == null or _quitting:
+	if engine == null or _quitting or _asleep:
 		return
-	if not engine.is_threaded():
+	engine.refresh()
+	if not engine.FULL and not engine.is_threaded():
 		engine.pump(maxi(engine.target_fill, 2400))
-	if not engine.notices.is_empty():
-		engine.lock.lock()
-		var list := engine.notices.duplicate()
-		engine.notices.clear()
-		engine.lock.unlock()
-		for kind in list:
-			_on_notice(kind)
-	var step := engine.cur_step
+	for kind in engine.take_notices():
+		_on_notice(kind)
+	var step: int = engine.cur_step
 	if step != _last_step:
 		_last_step = step
 		if step >= 0:
 			step_reached.emit(step)
+			_tell_fam_step()
 	if mic_recording:
 		_mic_poll()
-	_watch_dropouts()
-	# keep the tape safe on disk while nothing is happening, in case of a crash
 	var now := Time.get_ticks_msec()
+	if engine.FULL:
+		if now > _skip_check_at:
+			_skip_check_at = now + 2000
+			if busy == "" and not engine.recording:
+				update_latency()
+	else:
+		_watch_dropouts()
+	# keep the tape safe on disk while nothing is happening, in case of a crash
 	if now > _tape_check_at:
 		_tape_check_at = now + 20000
 		if not engine.playing and not engine.recording and busy == "":
@@ -228,7 +326,7 @@ func _watch_dropouts() -> void:
 		_skips_seen = skips
 		_skip_check_at = now + 2000
 		return
-	if skips > _skips_seen + 2 and engine.target_fill < 4096 and engine.cpu_load < 0.7:
+	if skips > _skips_seen + 2 and int(engine.target_fill) < 4096 and float(engine.cpu_load) < 0.7:
 		engine.target_fill += 256
 		settings["buffer"] = engine.target_fill
 		update_latency()
@@ -247,6 +345,11 @@ func _on_notice(kind: String) -> void:
 		"seq_printed":
 			song["seq_on"] = false
 			toast.emit("The note pattern is on tape now. The live pattern is muted.")
+			changed.emit("pattern")
+		"fam_printed":
+			song["fam_on"] = false
+			song["kick_on"] = false
+			toast.emit("FAM is on tape now. Its live pattern is muted.")
 			changed.emit("pattern")
 		"tape_end":
 			toast.emit("End of tape.")
@@ -306,21 +409,27 @@ func cur_pattern() -> Dictionary:
 	return song["patterns"][int(song["pattern"])]
 
 
+func fam() -> Dictionary:
+	return cur_pattern()["fam"]
+
+
 ## Push the whole project into the audio engine.
 func apply_song() -> void:
 	apply_patch()
 	for d in Cfg.DRUMS:
 		apply_drum(d)
 	apply_patterns()
+	for i in Cfg.PATTERNS:
+		apply_fam(i)
 	apply_mix()
+	apply_rack()
+	engine.set_fx_lane(_floats(song["fx_lane"]))
 	engine.set_tempo(float(song["bpm"]))
 	engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
-	engine.lock.lock()
 	engine.swing = float(song["swing"])
 	engine.metronome = bool(song["metronome"])
 	engine.count_in_beats = 4 if bool(song["count_in"]) else 0
 	engine.rec_track = int(song["track"])
-	engine.lock.unlock()
 	changed.emit("song")
 
 
@@ -333,24 +442,11 @@ static func _floats(a: Array) -> PackedFloat32Array:
 
 func apply_patch() -> void:
 	var s := slot()
-	var idx := Song.engine_index(String(s["engine"]))
-	engine.lock.lock()
-	engine.synth.set_engine(idx)
-	engine.synth.set_sound(_floats(s["k"]))
-	engine.synth.set_env(_floats(s["env"]))
-	engine.synth.set_motion(_floats(s["mot"]))
-	for f in engine.fx:
-		f.set_type(int(s["fx"]))
-		f.set_params(_floats(s["fxp"]))
-	engine.lock.unlock()
+	engine.set_patch(Song.engine_index(String(s["engine"])), _floats(s["k"]), _floats(s["env"]), _floats(s["mot"]), int(s["fx"]), _floats(s["fxp"]))
 
 
 func apply_drum(d: int) -> void:
-	var p := _floats(song["kit"][d])
-	var hit := Drums.render_hit(d, p)
-	engine.lock.lock()
-	engine.drums.set_params(d, p, hit)
-	engine.lock.unlock()
+	engine.set_drum(d, _floats(song["kit"][d]))
 
 
 func apply_patterns() -> void:
@@ -372,26 +468,36 @@ func apply_patterns() -> void:
 					ns.append(int(x))
 				notes.append({"n": ns, "len": float(st.get("len", 1)), "vel": float(st.get("vel", 0.8))})
 		list.append({"drums": rows, "notes": notes})
-	engine.lock.lock()
-	engine.patterns = list
+	engine.set_patterns(list)
 	engine.pattern = int(song["pattern"])
 	engine.drum_on = bool(song["drum_on"])
 	engine.seq_on = bool(song["seq_on"])
-	if not engine.seq_on:
-		engine.synth.all_off(1)
-	engine.lock.unlock()
+	engine.fam_on = bool(song["fam_on"])
+	engine.kick_on = bool(song["kick_on"])
+	if not bool(song["seq_on"]):
+		engine.all_off(1)
+
+
+## Hand FAM's steps and sound in pattern `i` (or the current one) to the engine.
+func apply_fam(i: int = -1) -> void:
+	if i < 0:
+		i = int(song["pattern"])
+	var f: Dictionary = song["patterns"][i]["fam"]
+	engine.set_fam_steps(i, Fam.pack_steps(f, int(song["key"]), String(song["scale"])))
+	engine.set_fam_sound(i, Fam.pack_sound(f))
+
+
+func apply_rack() -> void:
+	engine.set_rack(Rack.pack(song["rack"]))
+	engine.set_finishers(Rack.finisher_bits(song["rack"]))
 
 
 func apply_mix() -> void:
-	engine.lock.lock()
 	for t in Cfg.TRACKS:
-		engine.tape.level[t] = float(song["levels"][t])
-		engine.tape.pan[t] = float(song["pans"][t])
-		engine.tape.mute[t] = int(song["mutes"][t])
+		engine.set_mix(t, float(song["levels"][t]), float(song["pans"][t]), int(song["mutes"][t]) != 0)
 	engine.master = float(song["master"])
 	engine.space = float(song["space"])
-	engine.reverb.size = float(song["room"])
-	engine.lock.unlock()
+	engine.room = float(song["room"])
 
 
 # ================================================================== notes
@@ -414,6 +520,8 @@ func notes_for(note: int) -> PackedInt32Array:
 func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	if _held.has(source):
 		release(source)
+	if mode == "fam":
+		return _press_fam(source, note, vel)
 	var ns := notes_for(clampi(note, 0, 127))
 	_held[source] = ns
 	var fresh := _count.is_empty()
@@ -434,6 +542,12 @@ func release(source: String) -> void:
 		return
 	var ns: PackedInt32Array = _held[source]
 	_held.erase(source)
+	if _held_fam.has(source):
+		_held_fam.erase(source)
+		for n in ns:
+			engine.fam_note_off(n)
+			note_released.emit(n)
+		return
 	for n in ns:
 		var c := int(_count.get(n, 1)) - 1
 		if c <= 0:
@@ -451,10 +565,17 @@ func release(source: String) -> void:
 func release_all() -> void:
 	for source in _held.keys():
 		release(source)
+	if not _fx_held.is_empty() or _fx_latched != 0:
+		_fx_held.clear()
+		_fx_latched = 0
+		_push_fx()
 
 
 func sounding_notes() -> Array:
 	var out := _count.keys()
+	for source in _held_fam:
+		if part == "voice" and _held.has(source):
+			out.append(_held[source][0])
 	out.sort()
 	return out
 
@@ -480,10 +601,7 @@ func ping(note: int, seconds: float = 0.4, vel: float = 0.8) -> void:
 
 
 func scope_snapshot() -> PackedFloat32Array:
-	engine.lock.lock()
-	var s := engine.scope
-	engine.lock.unlock()
-	return s
+	return engine.scope_snapshot()
 
 
 # ========================================================= computer keys
@@ -498,6 +616,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var source := "key%d" % code
 	if not k.pressed:
 		release(source)
+		fx_release(source)
 		return
 	match code:
 		KEY_SPACE:
@@ -529,6 +648,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_UP, KEY_DOWN:
 			var info: Dictionary = knob_info()[sel_knob]
 			var steps := int(info.get("steps", 0))
+			if info.get("off", false):
+				return
 			var d := (1.0 / (steps - 1)) if steps > 1 else 0.02
 			set_knob(sel_knob, float(info["value"]) + (d if code == KEY_UP else -d))
 			return
@@ -538,6 +659,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 	if code >= KEY_1 and code <= KEY_8:
 		select_number(code - KEY_1)
+		return
+	if mode == "fx":
+		var pad := FX_KEYS.find(code)
+		if pad >= 0:
+			fx_pad(source, pad)
 		return
 	var note := key_to_note(code)
 	if note >= 0:
@@ -582,8 +708,11 @@ func select_number(i: int) -> void:
 		"drum":
 			select_drum(i)
 			hit_drum(i)
-		"seq":
+		"seq", "fam":
 			set_pattern(i)
+		"fx":
+			if i < Rack.NAMES.size() - Rack.LIVE:
+				toggle_finisher(i)
 		"tape", "mix":
 			if i < Cfg.TRACKS:
 				set_track(i)
@@ -594,9 +723,11 @@ func select_number(i: int) -> void:
 func set_mode(m: String) -> void:
 	if not MODES.has(m) or m == mode:
 		return
+	release_all()
 	mode = m
 	page = 0
 	sel_step = -1
+	held_steps.clear()
 	_step_open = false
 	changed.emit("mode")
 	changed.emit("knobs")
@@ -611,7 +742,17 @@ func pages() -> PackedStringArray:
 			out.append_array(PackedStringArray(["ENVELOPE", "MOTION", "EFFECT"]))
 			return out
 		"drum":
-			return PackedStringArray(["DRUM", "GROOVE"])
+			return PackedStringArray(["DRUM", "GROOVE", "MAKER"])
+		"fam":
+			var out: PackedStringArray = []
+			for pg in Fam.pages(fam(), part):
+				out.append(pg[0])
+			if part == "voice":
+				out.append_array(PackedStringArray(["CABLE", "EFFECT"]))
+			out.append_array(PackedStringArray(["GROOVE", "MAKER"]))
+			return out
+		"fx":
+			return PackedStringArray([Rack.NAMES[sel_fx].to_upper(), "MASTER"])
 		"seq":
 			return PackedStringArray(["STEP", "GROOVE"])
 		"tape":
@@ -645,7 +786,24 @@ static func _blank() -> Dictionary:
 func knob_info() -> Array:
 	var out: Array = []
 	var pg := page_name()
+	if mode == "fam" and page < Fam.pages(fam(), part).size():
+		return _fam_knobs()
+	if mode == "fam" and pg == "EFFECT":
+		return _fam_effect_knobs()
+	if mode == "fx" and page == 0:
+		return _fx_knobs()
 	match pg:
+		"MAKER":
+			return _maker_knobs()
+		"CABLE":
+			var c: Array = fam()["cables"]["c"][sel_jack]
+			out.append(_knob("Into", sel_jack / 7.0, Fam.JACKS[sel_jack], 8))
+			out.append(_knob("From", int(c[0]) / 7.0, "nothing" if int(c[0]) == 0 else Fam.SOURCES[int(c[0])], 8))
+			if int(c[0]) == 0:
+				out.append(_blank())
+			else:
+				out.append(_knob("Amount", int(c[1]) / 127.0, "%+d" % int(round((int(c[1]) - 64) / 0.63))))
+			out.append(_blank())
 		"SOUND", "MORE":
 			var s := slot()
 			var names: Array = engine_info()["knobs"]
@@ -685,8 +843,17 @@ func knob_info() -> Array:
 			out.append(_knob("Swing", sw / 0.66, Song.pct(sw / 0.66)))
 			var b := float(song["bpm"])
 			out.append(_knob("Tempo", (b - 40.0) / 200.0, "%d bpm" % int(b)))
-			out.append(_blank())
-			out.append(_blank())
+			if mode == "fam":
+				var ln := int(fam_lanes()["len"])
+				out.append(_knob("Steps", (ln - 1) / 15.0, str(ln), 16))
+				if part == "voice":
+					var o := int(fam()["octave"])
+					out.append(_knob("Octave", o / 5.0, "%+d" % (o - 2) if o != 2 else "0", 6))
+				else:
+					out.append(_blank())
+			else:
+				out.append(_blank())
+				out.append(_blank())
 		"STEP":
 			var st = null
 			if sel_step >= 0:
@@ -752,7 +919,36 @@ func set_knob(i: int, value: float) -> void:
 		v = roundf(v * (steps - 1)) / (steps - 1)
 	sel_knob = i
 	var pg := page_name()
+	if mode == "fam" and page < Fam.pages(fam(), part).size():
+		_set_fam_knob(info, v)
+		knob_moved.emit(i, v)
+		changed.emit("knobs")
+		return
+	if mode == "fam" and pg == "EFFECT":
+		_set_fam_effect(i, v)
+		knob_moved.emit(i, v)
+		changed.emit("knobs")
+		return
+	if mode == "fx" and page == 0:
+		var n := Rack.choices(sel_fx, i)
+		song["rack"]["k"][sel_fx][i] = int((roundf(v * (n - 1)) + 0.5) * 128.0 / n) if n > 0 else int(roundf(v * 127.0))
+		apply_rack()
+		knob_moved.emit(i, v)
+		changed.emit("knobs")
+		return
 	match pg:
+		"MAKER":
+			_set_maker_knob(i, v)
+		"CABLE":
+			var c: Array = fam()["cables"]["c"][sel_jack]
+			match i:
+				0:
+					sel_jack = int(roundf(v * 7.0))
+				1:
+					set_cable(sel_jack, int(roundf(v * 7.0)), int(c[1]) if int(c[1]) != 64 else 100)
+				2:
+					set_cable(sel_jack, int(c[0]), int(roundf(v * 127.0)))
+			changed.emit("fam")
 		"SOUND", "MORE":
 			var idx := i + (4 if pg == "MORE" else 0)
 			if steps > 1:
@@ -777,11 +973,15 @@ func set_knob(i: int, value: float) -> void:
 		"GROOVE":
 			if i == 0:
 				song["swing"] = v * 0.66
-				engine.lock.lock()
 				engine.swing = v * 0.66
-				engine.lock.unlock()
 			elif i == 1:
 				set_tempo(40.0 + roundf(v * 200.0))
+			elif i == 2:
+				fam_lanes()["len"] = 1 + int(roundf(v * 15.0))
+				_fam_changed()
+			elif i == 3:
+				fam()["octave"] = int(roundf(v * 5.0))
+				_fam_changed()
 		"STEP":
 			var st = null
 			if sel_step >= 0:
@@ -835,13 +1035,7 @@ static func _snap_pan(v: float) -> float:
 
 func _push_sound() -> void:
 	var s := slot()
-	engine.lock.lock()
-	engine.synth.set_sound(_floats(s["k"]))
-	engine.synth.set_env(_floats(s["env"]))
-	engine.synth.set_motion(_floats(s["mot"]))
-	for f in engine.fx:
-		f.set_params(_floats(s["fxp"]))
-	engine.lock.unlock()
+	engine.set_patch_knobs(_floats(s["k"]), _floats(s["env"]), _floats(s["mot"]), _floats(s["fxp"]))
 
 
 # ============================================================ sound choices
@@ -907,13 +1101,20 @@ func set_octave(o: int) -> void:
 func set_key(k: int) -> void:
 	song["key"] = posmod(k, 12)
 	release_all()
+	for i in Cfg.PATTERNS:
+		apply_fam(i)
 	changed.emit("scale")
 
 
 func set_scale(scale_name: String) -> void:
 	if Theory.SCALES.has(scale_name):
+		var before := String(song["scale"])
 		song["scale"] = scale_name
 		release_all()
+		for i in Cfg.PATTERNS:
+			if before != scale_name:
+				Fam.change_scale(song["patterns"][i]["fam"], before, scale_name)
+			apply_fam(i)
 		changed.emit("scale")
 
 
@@ -942,17 +1143,569 @@ func set_tempo(bpm: float) -> void:
 	changed.emit("knobs")
 
 
+# ===================================================================== FAM
+
+## The lanes of the part being edited: rows of 16 numbers.
+func fam_lanes() -> Dictionary:
+	return fam()["v" if part == "voice" else "k"]
+
+
+func fam_lane_names() -> PackedStringArray:
+	return Fam.VOICE_LANES if part == "voice" else Fam.KICK_LANES
+
+
+## Steps changed: tell the engine and the screen.
+func _fam_changed(pattern: int = -1) -> void:
+	apply_fam(pattern)
+	changed.emit("fam")
+
+
+func set_part(p: String) -> void:
+	if p == part or not Fam.PARTS.has(p):
+		return
+	release_all()
+	part = p
+	held_steps.clear()
+	if not fam_lane_names().has(lane):
+		lane = fam_lane_names()[0]
+	page = 0
+	changed.emit("fam")
+	changed.emit("page")
+	changed.emit("knobs")
+
+
+func set_lane(l: String) -> void:
+	if fam_lane_names().has(l):
+		lane = l
+		surface = "steps"
+		held_steps.clear()
+		changed.emit("fam")
+		changed.emit("layout")
+
+
+func set_surface(which: String) -> void:
+	release_all()
+	surface = which
+	held_steps.clear()
+	changed.emit("fam")
+	changed.emit("layout")
+
+
+## How many different values a lane has (0 means smooth).
+func lane_levels(l: String) -> int:
+	match l:
+		"note": return Fam.top_degree(String(song["scale"])) + 1
+		"pitch": return 25
+		"length": return GATES.size()
+		"repeat": return 4
+		"chance": return Fam.CHANCES.size()
+		"slide": return 3
+	return 0
+
+
+const GATES: Array[float] = [0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 0.0]
+
+
+## A lane's value at a step as 0..1, for drawing.
+func lane_value(l: String, step: int) -> float:
+	var f := fam_lanes()
+	match l:
+		"note": return float(f["deg"][step]) / Fam.top_degree(String(song["scale"]))
+		"pitch": return (int(f["st"][step]) + 12) / 24.0
+		"loud": return float(f["vel"][step])
+		"length":
+			var g := float(f["gate"][step])
+			var best := GATES.size() - 1
+			if g > 0.0:
+				for i in GATES.size() - 1:
+					if absf(GATES[i] - g) < absf(GATES[best] - g) or best == GATES.size() - 1:
+						best = i
+			return best / float(GATES.size() - 1)
+		"repeat": return int(f["rat"][step]) / 3.0
+		"chance": return int(f["cond"][step]) / float(Fam.CHANCES.size() - 1)
+		"slide": return int(f["slide"][step]) / 2.0
+	return 0.0
+
+
+## The same value in words.
+func lane_text(l: String, step: int) -> String:
+	var f := fam_lanes()
+	match l:
+		"note": return Theory.note_name(Fam.degree_to_note(fam(), int(f["deg"][step]), int(song["key"]), String(song["scale"])))
+		"pitch": return "%+d" % int(f["st"][step]) if int(f["st"][step]) != 0 else "0"
+		"loud": return str(int(round(float(f["vel"][step]) * 100.0)))
+		"length": return Fam.gate_text(float(f["gate"][step]))
+		"repeat": return "x%d" % (int(f["rat"][step]) + 1)
+		"chance": return Fam.CHANCES[int(f["cond"][step])]
+		"slide": return ["hit", "slide", "reverse"][int(f["slide"][step])]
+	return ""
+
+
+## Draw a value into a lane. Notes also switch the step on.
+func set_lane_value(l: String, step: int, v: float) -> void:
+	var f := fam_lanes()
+	v = clampf(v, 0.0, 1.0)
+	match l:
+		"note":
+			f["deg"][step] = int(roundf(v * Fam.top_degree(String(song["scale"]))))
+			f["on"][step] = maxi(int(f["on"][step]), 1)
+		"pitch":
+			f["st"][step] = int(roundf(v * 24.0)) - 12
+			f["on"][step] = maxi(int(f["on"][step]), 1)
+		"loud": f["vel"][step] = maxf(v, 0.05)
+		"length": f["gate"][step] = GATES[int(roundf(v * (GATES.size() - 1)))]
+		"repeat": f["rat"][step] = int(roundf(v * 3.0))
+		"chance": f["cond"][step] = int(roundf(v * (Fam.CHANCES.size() - 1)))
+		"slide": f["slide"][step] = int(roundf(v * 2.0))
+	_fam_changed()
+
+
+## Tap a step: off -> on -> accent -> off.
+func toggle_fam_step(step: int) -> void:
+	var on: Array = fam_lanes()["on"]
+	set_fam_step(step, (int(on[step]) + 1) % 3)
+
+
+func set_fam_step(step: int, value: int, which: String = "") -> void:
+	var f: Dictionary = fam_lanes() if which == "" else fam()["v" if which == "voice" else "k"]
+	f["on"][step] = clampi(value, 0, 2)
+	if value == 0:
+		f["locks"][step] = {}
+	fam()["makers"][part if which == "" else which][0] = 0
+	_fam_changed()
+
+
+## A finger (or a right click) holds a step: until it lets go, knobs and keys
+## change that step only.
+func hold_fam_step(step: int, down: bool) -> void:
+	if down:
+		if held_steps.is_empty():
+			_locked_while_held = false
+		held_steps[step] = true
+	else:
+		held_steps.erase(step)
+	changed.emit("knobs")
+
+
+## Did a knob or key change the held steps since they were picked up?
+func held_step_used() -> bool:
+	return _locked_while_held
+
+
+func clear_locks(step: int) -> void:
+	fam_lanes()["locks"][step] = {}
+	_fam_changed()
+	changed.emit("knobs")
+
+
+func _press_fam(source: String, note: int, vel: float) -> PackedInt32Array:
+	var n := clampi(note, 0, 127)
+	var key := int(song["key"])
+	var scale := String(song["scale"])
+	if bool(song["lock"]):
+		n = Theory.snap(n, key, scale)
+	var ns := PackedInt32Array([n])
+	_held[source] = ns
+	if part == "kick":
+		engine.fam_kick(vel, n - 60)
+		kick_played.emit(vel)
+	else:
+		_held_fam[source] = true
+		engine.fam_note_on(n, vel, n - Fam.degree_to_note(fam(), Theory.scale_intervals(scale).size(), key, scale))
+		voice_played.emit(n)
+	if not held_steps.is_empty():
+		for st in held_steps:
+			if part == "voice":
+				fam_lanes()["deg"][st] = Fam.note_to_degree(fam(), n, key, scale)
+			else:
+				fam_lanes()["st"][st] = clampi(n - 60, -12, 12)
+			fam_lanes()["on"][st] = maxi(int(fam_lanes()["on"][st]), 1)
+		_locked_while_held = true
+		_fam_changed()
+	if part == "voice":
+		note_played.emit(n, vel)
+	return ns
+
+
+## Let displays know when FAM's pattern plays something.
+func _tell_fam_step() -> void:
+	if not engine.FULL:
+		return
+	var f := fam()
+	var i: int = engine.fam_step
+	if bool(song["fam_on"]) and i >= 0 and int(f["v"]["on"][i]) > 0:
+		voice_played.emit(Fam.degree_to_note(f, int(f["v"]["deg"][i]), int(song["key"]), String(song["scale"])))
+	i = engine.kick_step
+	if bool(song["kick_on"]) and i >= 0 and int(f["k"]["on"][i]) > 0:
+		kick_played.emit(float(f["k"]["vel"][i]))
+
+
+# ---- sounds
+
+func _fam_knobs() -> Array:
+	var out: Array = []
+	var f := fam()
+	var held := -1
+	for st in held_steps:
+		held = st
+	for spec in Fam.pages(f, part)[page][1]:
+		var id := int(spec[0])
+		if id == -2:
+			out.append(_blank())
+			continue
+		var kind := int(f["kick"]["kind"])
+		if part == "kick" and (id == -1 or (id == 0 and kind != Fam.KIND_FAM)):
+			var info := _knob("Kind", kind / 7.0, Fam.KINDS[kind], 8)
+			info["id"] = -1
+			out.append(info)
+			continue
+		var values: Array = f["voice"]["p"] if part == "voice" else f["kick"]["d" if kind == Fam.KIND_FAM else "k"]
+		var v := float(values[id])
+		var locked := false
+		if held >= 0:
+			var locks: Dictionary = fam_lanes()["locks"][held]
+			if locks.has(str(id)):
+				v = float(locks[str(id)])
+				locked = true
+		var r := Fam.knob_range(f, part, id)
+		var info := _knob(Fam.knob_name(f, part, id, String(spec[1])), (v - r[0]) / float(r[1] - r[0]), Fam.knob_text(f, part, id, v), int(r[2]))
+		info["id"] = id
+		info["locked"] = locked
+		info["holding"] = held >= 0
+		if int(r[2]) > 1 and int(r[1]) == 127:
+			info["value"] = clampi(int(v * int(r[2]) / 128.0), 0, int(r[2]) - 1) / float(int(r[2]) - 1)
+		out.append(info)
+	return out
+
+
+func _set_fam_knob(info: Dictionary, v: float) -> void:
+	var f := fam()
+	var id := int(info["id"])
+	if id == -1:
+		f["kick"]["kind"] = int(roundf(v * 7.0))
+		page = mini(page, pages().size() - 1)
+		_push_fam_sound()
+		changed.emit("page")
+		return
+	var r := Fam.knob_range(f, part, id)
+	var n := int(r[2])
+	var raw := int(roundf(r[0] + v * (r[1] - r[0])))
+	if n > 1 and int(r[1]) == 127:
+		raw = int((roundf(v * (n - 1)) + 0.5) * 128.0 / n)
+	if not held_steps.is_empty():
+		for st in held_steps:
+			var locks: Dictionary = fam_lanes()["locks"][st]
+			if locks.size() < Fam.MAX_LOCKS or locks.has(str(id)):
+				locks[str(id)] = raw
+			fam_lanes()["on"][st] = maxi(int(fam_lanes()["on"][st]), 1)
+		_locked_while_held = true
+		_fam_changed()
+		return
+	var values: Array = f["voice"]["p"] if part == "voice" else f["kick"]["d" if int(f["kick"]["kind"]) == Fam.KIND_FAM else "k"]
+	values[id] = raw
+	_push_fam_sound()
+
+
+func _push_fam_sound() -> void:
+	engine.set_fam_sound(int(song["pattern"]), Fam.pack_sound(fam()))
+
+
+func _fam_effect_knobs() -> Array:
+	var f := fam()
+	var type := int(f["fx"])
+	var out: Array = [_knob("Effect", type / 4.0, Fx.NAMES[type], 5)]
+	for i in 3:
+		var k: int = [0, 1, 3][i]
+		if type == Fx.OFF:
+			out.append(_blank())
+		else:
+			var v := float(f["fxp"][k])
+			out.append(_knob(Fx.KNOBS[type][k], v, Song.fx_text(type, k, v), Fx.ECHO_DIVS.size() if (type == Fx.ECHO and k == 0) else 0))
+	return out
+
+
+func _set_fam_effect(i: int, v: float) -> void:
+	var f := fam()
+	if i == 0:
+		var type := int(roundf(v * 4.0))
+		if type != int(f["fx"]):
+			f["fx"] = type
+			f["fxp"] = (Fx.DEFAULTS[type] as Array).duplicate()
+	else:
+		var k: int = [0, 1, 3][i - 1]
+		if int(f["fx"]) == Fx.ECHO and k == 0:
+			v = (roundf(v * (Fx.ECHO_DIVS.size() - 1)) + 0.5) / Fx.ECHO_DIVS.size()
+		f["fxp"][k] = v
+	_push_fam_sound()
+
+
+## All ready-made sounds for a part, as names.
+func fam_sound_names(which: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	if which == "voice":
+		for x in FamSounds.VOICES:
+			out.append(x["name"])
+	else:
+		for x in FamSounds.KICKS:
+			out.append(x["name"])
+		for x in FamSounds.DRUMS:
+			out.append("FAM " + String(x["name"]) if not String(x["name"]).begins_with("FM") else String(x["name"]))
+	return out
+
+
+func fam_sound_name() -> String:
+	return String(fam()[part]["name"])
+
+
+func set_fam_sound(i: int) -> void:
+	var names := fam_sound_names(part)
+	i = posmod(i, names.size())
+	var f := fam()
+	if part == "voice":
+		f["voice"] = {"name": names[i], "p": (FamSounds.VOICES[i]["p"] as Array).duplicate()}
+	elif i < FamSounds.KICKS.size():
+		f["kick"]["k"] = (FamSounds.KICKS[i]["k"] as Array).duplicate()
+		f["kick"]["kind"] = int(FamSounds.KICKS[i]["k"][0])
+		f["kick"]["name"] = names[i]
+	else:
+		f["kick"]["d"] = (FamSounds.DRUMS[i - FamSounds.KICKS.size()]["d"] as Array).duplicate()
+		f["kick"]["kind"] = Fam.KIND_FAM
+		f["kick"]["name"] = names[i]
+	page = mini(page, pages().size() - 1)
+	_push_fam_sound()
+	changed.emit("fam")
+	changed.emit("page")
+	changed.emit("knobs")
+
+
+func step_fam_sound(dir: int) -> void:
+	var at := fam_sound_names(part).find(fam_sound_name())
+	set_fam_sound(at + dir if at >= 0 else (0 if dir > 0 else -1))
+
+
+# ---- cables
+
+## Plug `source` (see Fam.SOURCES, 0 unplugs) into a jack.
+func set_cable(jack: int, source: int, amount: int = 100) -> void:
+	sel_jack = clampi(jack, 0, 7)
+	var c: Array = fam()["cables"]["c"][sel_jack]
+	c[0] = clampi(source, 0, 7)
+	c[1] = clampi(amount, 0, 127) if source > 0 else 64
+	fam()["cables"]["name"] = "Mine"
+	_push_fam_sound()
+	changed.emit("fam")
+	changed.emit("knobs")
+
+
+# ---- dice and makers
+
+var _fam_undo: Array = []
+var dice := Dice.new()
+
+
+func _remember_fam() -> void:
+	_fam_undo.append([int(song["pattern"]), fam().duplicate(true)])
+	if _fam_undo.size() > 20:
+		_fam_undo.pop_front()
+
+
+func can_undo_dice() -> bool:
+	return not _fam_undo.is_empty()
+
+
+## Take back the last roll of the dice.
+func undo_dice() -> void:
+	if _fam_undo.is_empty():
+		toast.emit("Nothing to take back.")
+		return
+	var last: Array = _fam_undo.pop_back()
+	song["patterns"][last[0]]["fam"] = last[1]
+	page = mini(page, pages().size() - 1)
+	_fam_changed(last[0])
+	changed.emit("page")
+	changed.emit("knobs")
+
+
+## Roll the dice. What changes: "groove" everything, "spread", "answer" and
+## "melody" the steps, "drums" a drummy voice, "voice", "kick" and "cables"
+## only that sound.
+func roll(what: String) -> void:
+	_remember_fam()
+	var f := fam()
+	var scale := String(song["scale"])
+	var to_step := func(semis: int) -> int: return Fam.semis_to_degree(semis, scale)
+	match what:
+		"groove":
+			dice.groove(f["v"], f["k"], to_step)
+			_new_voice(dice.voice())
+			_new_kick()
+		"spread":
+			dice.spread(f["v"], f["k"], to_step)
+		"answer":
+			dice.answer(f["v"], f["k"], to_step)
+		"melody":
+			var size := Theory.scale_intervals(scale).size()
+			dice.melody(f["v"], f["k"], size, size)
+			_new_voice(dice.tune_voice())
+			f["cables"]["c"] = (FamSounds.CABLES[0]["c"] as Array).duplicate(true)
+		"drums":
+			dice.groove(f["v"], f["k"], to_step)
+			_new_voice(dice.drum_voice())
+		"voice":
+			_new_voice(dice.voice())
+		"kick":
+			_new_kick()
+		"cables":
+			f["cables"] = {"name": "Rolled", "c": dice.cables()}
+	f["makers"]["voice"][0] = 0
+	f["makers"]["kick"][0] = 0
+	held_steps.clear()
+	page = mini(page, pages().size() - 1)
+	_fam_changed()
+	changed.emit("page")
+	changed.emit("knobs")
+
+
+func _new_voice(p: Array) -> void:
+	fam()["voice"] = {"name": "Rolled", "p": p}
+
+
+func _new_kick() -> void:
+	var k: Dictionary = fam()["kick"]
+	k["name"] = "Rolled"
+	if randi() % 5 == 0:
+		k["d"] = dice.drum()
+		k["kind"] = Fam.KIND_FAM
+	else:
+		k["k"] = dice.kick()
+		k["kind"] = int(k["k"][0])
+
+
+## The maker (and its knobs) of whatever steps are being edited.
+func maker() -> Array:
+	return cur_pattern()["makers"][sel_drum] if mode == "drum" else fam()["makers"][part]
+
+
+func _maker_length() -> int:
+	return Cfg.STEPS if mode == "drum" else int(fam_lanes()["len"])
+
+
+func _maker_knobs() -> Array:
+	var m := maker()
+	var which := int(m[0])
+	var out: Array = [_knob("Maker", which / 9.0, Makers.NAMES[which], 10)]
+	for i in 3:
+		if which == Makers.HAND:
+			out.append(_blank())
+		else:
+			out.append(_knob(Makers.KNOBS[which][i], int(m[1 + i]) / 127.0, Makers.text(which, i, int(m[1 + i]), _maker_length())))
+	return out
+
+
+func _set_maker_knob(i: int, v: float) -> void:
+	var m := maker()
+	if i == 0:
+		var which := int(roundf(v * 9.0))
+		if which == int(m[0]):
+			return
+		if mode == "fam" and int(m[0]) == 0:
+			_remember_fam()
+		m[0] = which
+		for q in 3:
+			m[1 + q] = Makers.DEFAULTS[which][q]
+	else:
+		m[i] = int(roundf(v * 127.0))
+	if int(m[0]) == Makers.HAND:
+		return
+	var made := Makers.make(int(m[0]), [m[1], m[2], m[3]], _maker_length())
+	if mode == "drum":
+		var row: Array = cur_pattern()["drums"][sel_drum]
+		for q in Cfg.STEPS:
+			row[q] = int(made["on"][q])
+		apply_patterns()
+		changed.emit("steps")
+	else:
+		var f := fam_lanes()
+		for q in _maker_length():
+			f["on"][q] = int(made["on"][q])
+			f["rat"][q] = int(made["rat"][q])
+		_fam_changed()
+
+
+# ================================================================== FX pads
+
+func _fx_knobs() -> Array:
+	var out: Array = []
+	for i in 4:
+		var label: String = Rack.KNOBS[sel_fx][i]
+		if label == "":
+			out.append(_blank())
+			continue
+		var v := float(song["rack"]["k"][sel_fx][i])
+		var n := Rack.choices(sel_fx, i)
+		var shown := clampi(int(v * n / 128.0), 0, n - 1) / float(n - 1) if n > 0 else v / 127.0
+		out.append(_knob(label, shown, Rack.text(sel_fx, i, v), n))
+	return out
+
+
+## A finger goes down on an FX pad (`source` is any unique name for it).
+func fx_pad(source: String, i: int) -> void:
+	sel_fx = clampi(i, 0, Rack.NAMES.size() - 1)
+	if fx_latch:
+		_fx_latched ^= 1 << i
+	else:
+		_fx_held[source] = i
+	_push_fx()
+	changed.emit("page")
+	changed.emit("knobs")
+
+
+func fx_release(source: String) -> void:
+	if _fx_held.has(source):
+		_fx_held.erase(source)
+		_push_fx()
+
+
+func _push_fx() -> void:
+	var bits := _fx_latched
+	for source in _fx_held:
+		bits |= 1 << int(_fx_held[source])
+	engine.fx_hold(bits)
+	changed.emit("fx")
+
+
+func set_fx_latch(on: bool) -> void:
+	fx_latch = on
+	if not on:
+		_fx_latched = 0
+	_push_fx()
+
+
+func select_fx(i: int) -> void:
+	sel_fx = clampi(i, 0, Rack.NAMES.size() - 1)
+	page = 0
+	changed.emit("page")
+	changed.emit("knobs")
+	changed.emit("fx")
+
+
+func toggle_finisher(i: int) -> void:
+	var on: Array = song["rack"]["on"]
+	on[i] = 0 if int(on[i]) != 0 else 1
+	apply_rack()
+	select_fx(Rack.LIVE + i)
+
+
 # ================================================================ patterns
 
 func set_pattern(i: int) -> void:
 	i = clampi(i, 0, Cfg.PATTERNS - 1)
 	song["pattern"] = i
-	engine.lock.lock()
+	held_steps.clear()
 	if engine.playing:
 		engine.queued_pattern = i
 	else:
 		engine.pattern = i
-	engine.lock.unlock()
 	changed.emit("pattern")
 	changed.emit("steps")
 
@@ -969,6 +1722,7 @@ func toggle_drum_step(step: int, d: int = -1) -> void:
 		d = sel_drum
 	var row: Array = cur_pattern()["drums"][d]
 	row[step] = (int(row[step]) + 1) % 3
+	cur_pattern()["makers"][d][0] = 0
 	apply_patterns()
 	changed.emit("steps")
 
@@ -1029,8 +1783,18 @@ func clear_pattern(what: String = "all") -> void:
 	var e := Song.empty_pattern()
 	if what == "all" or what == "drums":
 		pat["drums"] = e["drums"]
+	if what == "all" or what == "drums":
+		pat["makers"] = e["makers"]
 	if what == "all" or what == "notes":
 		pat["notes"] = e["notes"]
+	if what == "all" or what == "fam":
+		_remember_fam()
+		pat["fam"]["v"] = e["fam"]["v"]
+		pat["fam"]["k"] = e["fam"]["k"]
+		pat["fam"]["makers"] = e["fam"]["makers"]
+		held_steps.clear()
+		apply_fam()
+		changed.emit("fam")
 	apply_patterns()
 	changed.emit("steps")
 
@@ -1057,19 +1821,15 @@ func stop() -> void:
 
 
 func toggle_record() -> void:
-	engine.lock.lock()
 	engine.rec_track = int(song["track"])
-	engine.lock.unlock()
 	engine.toggle_record()
 	changed.emit("transport")
 
 
 func set_track(t: int) -> void:
 	song["track"] = clampi(t, 0, Cfg.TRACKS - 1)
-	engine.lock.lock()
 	if not engine.recording:
 		engine.rec_track = int(song["track"])
-	engine.lock.unlock()
 	changed.emit("tape")
 	changed.emit("knobs")
 
@@ -1082,17 +1842,13 @@ func set_loop_on(on: bool) -> void:
 
 func set_metronome(on: bool) -> void:
 	song["metronome"] = on
-	engine.lock.lock()
 	engine.metronome = on
-	engine.lock.unlock()
 	changed.emit("transport")
 
 
 func set_count_in(on: bool) -> void:
 	song["count_in"] = on
-	engine.lock.lock()
 	engine.count_in_beats = 4 if on else 0
-	engine.lock.unlock()
 	changed.emit("transport")
 
 
@@ -1103,26 +1859,27 @@ func toggle_mute(t: int) -> void:
 
 
 func undo_take() -> void:
-	engine.lock.lock()
-	var ok := engine.tape.undo()
-	engine.lock.unlock()
+	var ok: bool = engine.tape_undo()
 	toast.emit("Last take removed." if ok else "Nothing to undo.")
 	changed.emit("tape")
 
 
 func erase_track(t: int) -> void:
-	engine.lock.lock()
-	engine.tape.erase_track(t)
-	engine.lock.unlock()
+	engine.tape_erase(t)
 	toast.emit("Track %d erased. Undo brings it back." % (t + 1))
 	changed.emit("tape")
 
 
 func tape_overview(t: int, from: int, to: int, cols: int) -> PackedFloat32Array:
-	engine.lock.lock()
-	var o := engine.tape.overview(t, from, to, cols)
-	engine.lock.unlock()
-	return o
+	return engine.tape_overview(t, from, to, cols)
+
+
+## Take the recorded FX pads off the tape. Undo brings them back.
+func clear_fx_lane() -> void:
+	engine.clear_fx()
+	toast.emit("The pads on the tape are cleared. Undo brings them back.")
+	changed.emit("tape")
+	changed.emit("fx")
 
 
 # ================================================================= sampler
@@ -1167,17 +1924,12 @@ func set_sample(data: PackedFloat32Array) -> void:
 	var copy := data.duplicate()
 	for i in copy.size():
 		copy[i] *= g
-	engine.lock.lock()
-	engine.synth.set_sample(copy)
-	engine.lock.unlock()
+	engine.set_sample(copy)
 	changed.emit("sample")
 
 
 func sample_snapshot() -> PackedFloat32Array:
-	engine.lock.lock()
-	var s := engine.synth.sample
-	engine.lock.unlock()
-	return s
+	return engine.get_sample()
 
 
 func load_sample_file(path: String) -> bool:
@@ -1264,6 +2016,7 @@ func autosave() -> void:
 	if song.is_empty():
 		return
 	song["name"] = project_name
+	song["fx_lane"] = Array(engine.fx_lane())
 	Files.write_json("user://autosave.json", song)
 	Files.write_float_mono("user://autosave_sample.wav", _sample_without_guard())
 	autosave_tape()
@@ -1273,13 +2026,10 @@ func autosave() -> void:
 ## Write any tape track that has changed since it was last written.
 func autosave_tape() -> void:
 	for t in Cfg.TRACKS:
-		engine.lock.lock()
-		var version := engine.tape.version[t]
-		var changed_now: bool = version != int(_tape_saved[t])
-		var data := engine.tape.track_samples(t) if changed_now else PackedFloat32Array()
-		engine.lock.unlock()
-		if not changed_now:
+		var version: int = engine.tape_version(t)
+		if version == int(_tape_saved[t]):
 			continue
+		var data: PackedFloat32Array = engine.tape_samples(t)
 		_tape_saved[t] = version
 		var path := "user://autosave_track%d.wav" % (t + 1)
 		if data.is_empty():
@@ -1290,10 +2040,7 @@ func autosave_tape() -> void:
 
 
 func _sample_without_guard() -> PackedFloat32Array:
-	engine.lock.lock()
-	var s := engine.synth.sample.slice(0, engine.synth.sample_len)
-	engine.lock.unlock()
-	return s
+	return engine.get_sample()
 
 
 func project_dir(project: String) -> String:
@@ -1319,12 +2066,11 @@ func save_project(project: String) -> bool:
 	progress = 0.0
 	await get_tree().process_frame
 	song["name"] = project_name
+	song["fx_lane"] = Array(engine.fx_lane())
 	var ok := Files.write_json(dir + "/song.json", song) == OK
 	Files.write_float_mono(dir + "/sample.wav", _sample_without_guard())
 	for t in Cfg.TRACKS:
-		engine.lock.lock()
-		var data := engine.tape.track_samples(t)
-		engine.lock.unlock()
+		var data: PackedFloat32Array = engine.tape_samples(t)
 		var path := "%s/track%d.wav" % [dir, t + 1]
 		if data.is_empty():
 			if FileAccess.file_exists(path):
@@ -1358,9 +2104,7 @@ func load_project(project: String) -> bool:
 		set_sample(smp)
 	for t in Cfg.TRACKS:
 		var samples := Files.read_float_mono("%s/track%d.wav" % [dir, t + 1])
-		engine.lock.lock()
-		engine.tape.set_track_samples(t, samples)
-		engine.lock.unlock()
+		engine.set_tape_samples(t, samples)
 		progress = (t + 1) / float(Cfg.TRACKS)
 		await get_tree().process_frame
 	mode = "synth"
@@ -1379,10 +2123,8 @@ func load_project(project: String) -> bool:
 func new_project() -> void:
 	engine.stop_transport()
 	release_all()
-	engine.lock.lock()
-	engine.tape.clear_all()
-	engine.synth.set_sample(make_default_sample())
-	engine.lock.unlock()
+	engine.tape_clear()
+	engine.set_sample(make_default_sample())
 	song = Song.new_song()
 	project_name = "untitled"
 	mode = "synth"
@@ -1396,12 +2138,15 @@ func new_project() -> void:
 	toast.emit("New project.")
 
 
+## Where finished songs go. On a phone that is a private folder: from there
+## the share sheet or "save a copy" takes them anywhere.
 func export_folder() -> String:
-	var base := OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)
-	if base != "":
-		var dir := base.path_join(Cfg.APP_NAME)
-		if DirAccess.make_dir_recursive_absolute(dir) == OK:
-			return dir
+	if not Phone.on_phone():
+		var base := OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)
+		if base != "":
+			var dir := base.path_join(Cfg.APP_NAME)
+			if DirAccess.make_dir_recursive_absolute(dir) == OK:
+				return dir
 	DirAccess.make_dir_recursive_absolute("user://exports")
 	return ProjectSettings.globalize_path("user://exports")
 
@@ -1410,9 +2155,7 @@ func export_folder() -> String:
 func export_length(laps: int) -> int:
 	if bool(song["loop_on"]):
 		return (engine.loop_b - engine.loop_a) * maxi(laps, 1)
-	engine.lock.lock()
-	var end_pos := engine.tape.end_sample()
-	engine.lock.unlock()
+	var end_pos: int = engine.tape_end()
 	if end_pos <= 0:
 		end_pos = int(engine.samples_per_step() * Cfg.STEPS * 4.0)
 	return end_pos
@@ -1438,23 +2181,21 @@ func export_wav(path: String = "", laps: int = 4) -> String:
 	@warning_ignore("integer_division")
 	var body_blocks := body / n
 	var pcm := PackedByteArray()
-	pcm.resize(blocks * n * 4)
 	engine.export_begin(engine.loop_a if use_loop else 0, use_loop)
-	var o := 0
+	var chunk := 344 if engine.FULL else 8       # about a second at a time
+	var done := 0
 	var started := Time.get_ticks_msec()
-	for b in blocks:
-		if b == body_blocks:
+	while done < blocks:
+		var count := mini(chunk, blocks - done)
+		if done < body_blocks:
+			count = mini(count, body_blocks - done)
+		elif done == body_blocks:
 			# the song is over: stop the transport but let echoes and reverb ring out
-			engine.playing = false
-			engine.synth.all_off(-1)
-		var frames := engine.export_block()
-		for i in n:
-			var v := frames[i]
-			pcm.encode_s16(o, int(clampf(v.x, -1.0, 1.0) * 32767.0))
-			pcm.encode_s16(o + 2, int(clampf(v.y, -1.0, 1.0) * 32767.0))
-			o += 4
+			engine.export_song_over()
+		pcm.append_array(engine.export_pcm(count))
+		done += count
 		if Time.get_ticks_msec() - started > 30:
-			progress = float(b) / blocks
+			progress = float(done) / blocks
 			await get_tree().process_frame
 			started = Time.get_ticks_msec()
 	engine.export_end()

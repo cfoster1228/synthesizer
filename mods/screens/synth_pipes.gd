@@ -52,7 +52,7 @@ func draw(c: CanvasItem) -> void:
 		var top := floor_y - (120.0 - i * 18.0) - float(p["y"])
 		c.draw_circle(Vector2(x, top), 3.0 + (1.0 - float(p["life"])) * 5.0, Color(col(keys_c[i]), float(p["life"]) * 0.5), true, -1.0, true)
 	# the blended wave
-	var table: PackedFloat32Array = app.engine.synth._pipes_table
+	var table: PackedFloat32Array = app.engine.pipes_table()
 	var x0 := 300.0
 	var ww := w - x0 - 16.0
 	var mid := h * 0.52

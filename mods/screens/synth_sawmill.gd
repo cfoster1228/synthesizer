@@ -21,13 +21,12 @@ func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
 	var k: Array = s["k"]
 	header(c, String(s["name"]), "SAW MILL")
-	var tables = app.engine.tables
 	# --- the wave, built from the very tables the synth plays
 	var x := clampf(float(k[0]), 0.0, 1.0) * 3.0
 	var seg := mini(int(x), 2)
 	var mix := x - seg
-	var ta: PackedFloat32Array = tables.sets[NAMES[seg]][3]
-	var tb: PackedFloat32Array = tables.sets[NAMES[seg + 1]][3]
+	var ta: PackedFloat32Array = app.engine.wave_table(seg, 3)
+	var tb: PackedFloat32Array = app.engine.wave_table(seg + 1, 3)
 	var left := Rect2(14, 44, w * 0.5 - 24, h - 92)
 	var mid := left.position.y + left.size.y * 0.5
 	c.draw_line(Vector2(left.position.x, mid), Vector2(left.end.x, mid), Color(col("dim"), 0.4), 1.0)

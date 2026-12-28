@@ -144,6 +144,220 @@ static func _make_click(freq: float) -> PackedFloat32Array:
 	return c
 
 
+# ------------------------------------------ the same words the fast engine uses
+# (core/audio/native_engine.gd). FAM and the FX rack only exist there.
+
+const FULL := false
+var fam_on := false
+var kick_on := false
+var fam_step := -1
+var kick_step := -1
+var room: float:
+	get: return reverb.size
+	set(v): reverb.size = v
+var sample_len: int:
+	get: return synth.sample_len
+var drum_flash: PackedFloat32Array:
+	get: return drums.flash
+	set(v): drums.flash = v
+var tape_peak: PackedFloat32Array:
+	get: return tape.peak
+	set(v): tape.peak = v
+
+
+func refresh() -> void:
+	pass
+
+
+func take_notices() -> PackedStringArray:
+	if notices.is_empty():
+		return PackedStringArray()
+	lock.lock()
+	var list := PackedStringArray(notices)
+	notices.clear()
+	lock.unlock()
+	return list
+
+
+func all_off(origin: int = -1) -> void:
+	lock.lock()
+	synth.all_off(origin)
+	lock.unlock()
+
+
+func set_patch(e: int, k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, type: int, fxp: PackedFloat32Array) -> void:
+	lock.lock()
+	synth.set_engine(e)
+	for f in fx:
+		f.set_type(type)
+	lock.unlock()
+	set_patch_knobs(k, env, mot, fxp)
+
+
+func set_patch_knobs(k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, fxp: PackedFloat32Array) -> void:
+	lock.lock()
+	synth.set_sound(k)
+	synth.set_env(env)
+	synth.set_motion(mot)
+	for f in fx:
+		f.set_params(fxp)
+	lock.unlock()
+
+
+func set_drum(d: int, p: PackedFloat32Array) -> void:
+	var hit := Drums.render_hit(d, p)
+	lock.lock()
+	drums.set_params(d, p, hit)
+	lock.unlock()
+
+
+func set_sample(data: PackedFloat32Array) -> void:
+	lock.lock()
+	synth.set_sample(data)
+	lock.unlock()
+
+
+func get_sample() -> PackedFloat32Array:
+	lock.lock()
+	var s := synth.sample.slice(0, synth.sample_len)
+	lock.unlock()
+	return s
+
+
+func set_mix(t: int, level: float, pan: float, mute: bool) -> void:
+	lock.lock()
+	tape.level[t] = level
+	tape.pan[t] = pan
+	tape.mute[t] = int(mute)
+	lock.unlock()
+
+
+func set_patterns(list: Array) -> void:
+	lock.lock()
+	patterns = list
+	lock.unlock()
+
+
+func tape_version(t: int) -> int:
+	return tape.version[t]
+
+
+func tape_has(t: int) -> bool:
+	lock.lock()
+	var yes := tape.has_audio(t)
+	lock.unlock()
+	return yes
+
+
+func tape_end() -> int:
+	lock.lock()
+	var at := tape.end_sample()
+	lock.unlock()
+	return at
+
+
+func tape_samples(t: int) -> PackedFloat32Array:
+	lock.lock()
+	var data := tape.track_samples(t)
+	lock.unlock()
+	return data
+
+
+func set_tape_samples(t: int, data: PackedFloat32Array) -> void:
+	lock.lock()
+	tape.set_track_samples(t, data)
+	lock.unlock()
+
+
+func tape_overview(t: int, from: int, to: int, cols: int) -> PackedFloat32Array:
+	lock.lock()
+	var o := tape.overview(t, from, to, cols)
+	lock.unlock()
+	return o
+
+
+func tape_undo() -> bool:
+	lock.lock()
+	var ok := tape.undo()
+	lock.unlock()
+	return ok
+
+
+func tape_erase(t: int) -> void:
+	lock.lock()
+	tape.erase_track(t)
+	lock.unlock()
+
+
+func tape_clear() -> void:
+	lock.lock()
+	tape.clear_all()
+	lock.unlock()
+
+
+func scope_snapshot() -> PackedFloat32Array:
+	lock.lock()
+	var s := scope
+	lock.unlock()
+	return s
+
+
+func wave_table(which: int, band: int = 0) -> PackedFloat32Array:
+	if which >= 4:
+		return tables.sine
+	return tables.sets[["tri", "saw", "square", "pulse"][which]][band]
+
+
+func pipes_table() -> PackedFloat32Array:
+	lock.lock()
+	var t := synth._pipes_table
+	lock.unlock()
+	return t
+
+
+func export_song_over() -> void:
+	playing = false
+	synth.all_off(-1)
+
+
+func export_pcm(blocks: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(blocks * N * 4)
+	var o := 0
+	for b in blocks:
+		for v in export_block():
+			out.encode_s16(o, int(clampf(v.x, -1.0, 1.0) * 32767.0))
+			out.encode_s16(o + 2, int(clampf(v.y, -1.0, 1.0) * 32767.0))
+			o += 4
+	return out
+
+
+# nothing to do here without the fast engine
+func fam_note_on(_n: int, _v: float, _u: float) -> void: pass
+func fam_note_off(_n: int) -> void: pass
+func fam_kick(_v: float, _s: float, _a: bool = false) -> void: pass
+func fx_hold(_bits: int) -> void: pass
+func set_fam_steps(_i: int, _numbers: PackedFloat32Array) -> void: pass
+func set_fam_sound(_i: int, _numbers: PackedFloat32Array) -> void: pass
+func set_rack(_knobs: PackedFloat32Array) -> void: pass
+func set_finishers(_bits: int) -> void: pass
+func set_fx_lane(_pairs: PackedFloat32Array) -> void: pass
+func clear_fx() -> void: pass
+func fx_now() -> int: return 0
+func fx_used() -> bool: return false
+func fx_version() -> int: return 0
+func fx_view(_from: int, _to: int, cols: int) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	o.resize(cols)
+	return o
+func fx_lane() -> PackedFloat32Array: return PackedFloat32Array()
+func fam_wave(_t: int, n: int) -> PackedFloat32Array: return fx_view(0, 0, n)
+func kick_picture(_i: int, n: int) -> PackedFloat32Array: return fx_view(0, 0, n)
+func open_fast_output() -> bool: return false
+func close_fast_output() -> void: pass
+func fast_output_info(_what: int) -> float: return 0.0
+
+
 # ------------------------------------------------------------- real time
 
 func start(playback: AudioStreamGeneratorPlayback, use_thread: bool) -> void:

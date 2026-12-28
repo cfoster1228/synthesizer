@@ -14,7 +14,7 @@ func kind() -> String:
 
 
 func update(dt: float) -> void:
-	var peaks: PackedFloat32Array = app.engine.tape.peak
+	var peaks: PackedFloat32Array = app.engine.tape_peak
 	for t in 4:
 		_meters[t] = maxf(_meters[t] - dt * 1.5, minf(peaks[t], 1.2))
 		peaks[t] *= 0.8

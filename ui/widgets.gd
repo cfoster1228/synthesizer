@@ -446,12 +446,12 @@ class Pads extends Widget:
 				App.hit_drum(d, vel)
 
 	func _process(_dt: float) -> void:
-		var flash := App.engine.drums.flash
+		var flash: PackedFloat32Array = App.engine.drum_flash
 		var dirty := false
 		for d in Cfg.DRUMS:
 			if flash[d] > 0.0:
 				_glow[d] = 1.0
-				flash[d] = 0.0
+				App.engine.drum_flash[d] = 0.0
 			if _glow[d] > 0.01:
 				_glow[d] *= 0.86
 				dirty = true

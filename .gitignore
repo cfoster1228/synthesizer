@@ -6,3 +6,5 @@
 /build/
 /export/
 *.pck
+
+/addons/sprocket_engine/*.android.*.so

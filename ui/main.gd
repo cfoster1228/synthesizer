@@ -130,6 +130,8 @@ func _ready() -> void:
 			helper = "res://tests/tour.gd"
 		elif a.begins_with("--solve"):
 			helper = "res://tests/lesson_solver.gd"
+		elif a.begins_with("--selftest"):
+			helper = "res://tests/selftest.gd"
 		if helper != "":
 			var node: Node = load(helper).new()
 			node.set("main", self)
@@ -396,7 +398,7 @@ func _refresh_context() -> void:
 
 func _process(_dt: float) -> void:
 	# things the audio thread changes on its own
-	var e := App.engine
+	var e = App.engine
 	var rec := 2 if e.recording else (1 if e.count_in_left > 0 else 0)
 	if rec == 1:
 		rec = 1 + (int(Time.get_ticks_msec() / 250.0) % 2) * 10

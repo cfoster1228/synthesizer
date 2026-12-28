@@ -24,7 +24,7 @@ func update(dt: float) -> void:
 		return
 	_check = 0.4
 	var data: PackedFloat32Array = app.sample_snapshot()
-	var n: int = app.engine.synth.sample_len
+	var n: int = app.engine.sample_len
 	var stamp := n * 31 + (int(data[n >> 1] * 100000.0) if n > 2 else 0)
 	if stamp == _stamp:
 		return
@@ -57,7 +57,7 @@ func draw(c: CanvasItem) -> void:
 		c.draw_line(Vector2(x0 + x, mid - hh), Vector2(x0 + x, mid + hh), col("b") if inside else Color(col("dim"), 0.7), 1.0)
 	c.draw_line(Vector2(x0 + ww * begin, 38), Vector2(x0 + ww * begin, h - 44), col("a"), 2.0)
 	c.draw_line(Vector2(x0 + ww * finish, 38), Vector2(x0 + ww * finish, h - 44), col("c"), 2.0)
-	var seconds: float = app.engine.synth.sample_len / float(app.engine.SR)
+	var seconds: float = app.engine.sample_len / float(44100)
 	var loop_word := "loops" if float(k[3]) > 0.5 else "plays once"
 	text(c, Vector2(x0, h - 26), "%.1f s   %s" % [seconds, loop_word], 11, col("ink"))
 	if app.mic_recording:

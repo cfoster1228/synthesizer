@@ -382,7 +382,7 @@ func _build_file() -> void:
 	_body.add_child(_heading("Sampler sound"))
 	var smp := _row()
 	_body.add_child(smp)
-	var seconds: float = App.engine.synth.sample_len / float(Cfg.SR)
+	var seconds: float = App.engine.sample_len / float(Cfg.SR)
 	var smp_info := _label("Current sample: %.1f seconds. Pick the Sampler engine to play it." % seconds, true, 14)
 	smp_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	smp.add_child(smp_info)

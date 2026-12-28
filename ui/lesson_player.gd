@@ -449,9 +449,7 @@ func _check() -> bool:
 			"take":
 				ok = bool(_s["take"])
 			"track_audio":
-				App.engine.lock.lock()
-				ok = App.engine.tape.has_audio(int(v))
-				App.engine.lock.unlock()
+				ok = App.engine.tape_has(int(v))
 			"knob":
 				ok = _check_knob(int(v), w)
 			"above", "below", "moved":
@@ -465,9 +463,7 @@ func _check() -> bool:
 			"track":
 				ok = int(App.song["track"]) == int(v)
 			"track_empty":
-				App.engine.lock.lock()
-				ok = not App.engine.tape.has_audio(int(v))
-				App.engine.lock.unlock()
+				ok = not App.engine.tape_has(int(v))
 			"drum_steps":
 				ok = _check_drum_steps(v, 1)
 			"drum_accents":

@@ -37,7 +37,7 @@ func update(dt: float) -> void:
 		return
 	_wait = 0.2
 	var win := _window()
-	var stamp := "%d|%d|%s" % [win[0], win[1], str(e.tape.version)]
+	var stamp := "%d|%d|%s" % [win[0], win[1], "%d %d %d %d" % [e.tape_version(0), e.tape_version(1), e.tape_version(2), e.tape_version(3)]]
 	if stamp == _stamp:
 		return
 	_stamp = stamp
