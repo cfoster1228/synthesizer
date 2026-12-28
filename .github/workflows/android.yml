@@ -39,11 +39,21 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: sprocket
         run: |
           mkdir -p build
-          godot --headless --path . --import 2>&1 | tail -20
-          godot --headless --path . --export-release Android build/sprocket.apk 2>&1 | tail -40
-          ls -la build
+          godot --headless --path . --import > build/import.txt 2>&1 || true
+          grep -E "ERROR|WARN" build/import.txt || true
+          godot --headless --path . --export-release Android build/sprocket.apk > build/export.txt 2>&1 || true
+          grep -vE "^\s*$|%|DONE" build/export.txt | tail -40
+          ls -la build/sprocket.apk
+          unzip -l build/sprocket.apk | grep -E "lib/|assets/.*(godot|binary|pck)" | head -20
       - uses: actions/upload-artifact@v4
         with:
           name: sprocket-apk
           path: build/sprocket.apk
           if-no-files-found: error
+      - name: Try it on a virtual phone
+        run: android/try_on_emulator.sh build/sprocket.apk pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
