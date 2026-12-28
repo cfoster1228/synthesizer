@@ -4,6 +4,7 @@ extends "res://tests/hands.gd"
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
+##                                       (input, exercise, files, speed, shots)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Song = preload("res://core/song.gd")
@@ -39,6 +40,8 @@ func _run() -> void:
 	if parts.has("files"):
 		await _file_tests()
 		await _mod_tests()
+	if parts.has("speed"):
+		await _speed()
 	RenderingServer.render_loop_enabled = true
 	if parts.has("shots"):
 		await _shots()
@@ -241,6 +244,29 @@ func _file_tests() -> void:
 	App.delete_project("tour-test")
 	App.delete_project("tour-test-2")
 	expect("deleted projects are gone", not App.list_projects().has("tour-test"))
+
+
+## How much time the scripts need for one picture, in every mode, playing.
+func _speed() -> void:
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
+	App.toggle_play()
+	for m in App.MODES:
+		App.set_mode(m)
+		await wait(0.3)
+		# nothing is drawn now, so frames follow each other as fast as the scripts allow
+		var n := 0
+		var worst := 0
+		var from := Time.get_ticks_usec()
+		var last := from
+		while last - from < 1500000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			worst = maxi(worst, now - last)
+			last = now
+			n += 1
+		print("  %-6s %.2f ms of scripts per picture, at worst %.1f ms" % [m, (last - from) / 1000.0 / n, worst / 1000.0])
+	App.stop()
 
 
 ## Screens written on the device itself.

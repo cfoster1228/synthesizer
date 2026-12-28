@@ -34,6 +34,8 @@ done
 say "phone is up: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), runs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 sleep 5
 adb shell settings put global window_animation_scale 0
+adb shell settings put secure immersive_mode_confirmations confirmed    # "Viewing full screen, got it?"
+adb shell settings put secure show_ime_with_hard_keyboard 1
 # a camera hole in the middle of the short edge, like a Pixel's
 adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole; sleep 3
 
@@ -58,11 +60,19 @@ adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 6
 adb exec-out screencap -p > "$OUT/selftest_start.png"
-if waiting_for 200 "NOW SHOWING permission"; then
-  sleep 2; adb exec-out screencap -p > "$OUT/window_permission.png"
+window() {          # <name>: wait for the app to show this window, take its picture
+  waiting_for "${2:-60}" "NOW SHOWING $1" || return 1
+  sleep 3; adb exec-out screencap -p > "$OUT/window_$1.png"
+}
+if window permission 240; then
   tap_text "While using the app|Allow|Only this time"
-  waiting_for 40 "NOW SHOWING share" && sleep 2 && adb exec-out screencap -p > "$OUT/window_share.png" && adb shell input keyevent KEYCODE_BACK
-  waiting_for 40 "NOW SHOWING picker" && sleep 2 && adb exec-out screencap -p > "$OUT/window_picker.png" && adb shell input keyevent KEYCODE_BACK
+  window keyboard
+  # put the project it has just packed where a person would have received one
+  adb shell "run-as $PKG cat files/exports/tour-test.sprocket" > /tmp/received.sprocket
+  adb push /tmp/received.sprocket /sdcard/Download/received.sprocket | tail -1
+  window share && adb shell input keyevent KEYCODE_BACK
+  window picker && { tap_text "received.sprocket" || { adb exec-out screencap -p > "$OUT/window_picker2.png"; adb shell input keyevent KEYCODE_BACK; }; }
+  window save && tap_text "Save"
 fi
 wait_for_exit 60 && say "self-test finished" || say "self-test still running after 5 minutes"
 adb logcat -d > "$OUT/selftest_log.txt"
@@ -70,6 +80,7 @@ said | tail -90
 mkdir -p "$OUT/shots"
 adb shell "run-as $PKG sh -c 'cd files && tar c selftest 2>/dev/null'" > "$OUT/shots.tar" && tar xf "$OUT/shots.tar" -C "$OUT/shots" 2>/dev/null; rm -f "$OUT/shots.tar"
 ls "$OUT/shots" "$OUT/shots/selftest" 2>/dev/null | head -60
+adb shell find /sdcard -name "saved-by-sprocket*" 2>/dev/null | head -3
 adb uninstall $PKG | tail -1
 
 say "=== the real app"

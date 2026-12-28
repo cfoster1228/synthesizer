@@ -1433,6 +1433,10 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
             memcpy(out, h->buf, (size_t)h->len * sizeof(float));
         return h->len;
     }
+    case GET_LOUDNESS:                  /* pattern, 0 voice or 1 kick, note */
+        if (out)
+            fam_measure(&e->fpat[clampi(a, 0, PATTERNS - 1)], b, (float)c, out);
+        return 4;
     default:
         return 0;
     }

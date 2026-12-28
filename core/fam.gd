@@ -96,11 +96,11 @@ static func _locks() -> Array:
 ## An empty FAM pattern with a plain bass and a round kick.
 static func fresh() -> Dictionary:
 	return {
-		"voice": {"name": Sounds.VOICES[0]["name"], "p": (Sounds.VOICES[0]["p"] as Array).duplicate()},
+		"voice": {"name": Sounds.VOICES[0]["name"], "p": (Sounds.VOICES[0]["p"] as Array).duplicate(), "trim": 0.98},
 		"cables": {"name": Sounds.CABLES[0]["name"], "c": (Sounds.CABLES[0]["c"] as Array).duplicate(true)},
 		"kick": {
 			"name": Sounds.KICKS[0]["name"], "kind": 0, "k": (Sounds.KICKS[0]["k"] as Array).duplicate(),
-			"d": (Sounds.DRUMS[0]["d"] as Array).duplicate(),
+			"d": (Sounds.DRUMS[0]["d"] as Array).duplicate(), "trim": 0.72,
 		},
 		"fx": 0, "fxp": [0.0, 0.0, 0.0, 0.0], "octave": 2,
 		"v": {
@@ -236,8 +236,8 @@ static func pack_sound(f: Dictionary) -> PackedFloat32Array:
 		out.append(float(x))
 	for x in f["kick"]["k"]:
 		out.append(float(x))
-	out.append(1.0)
-	out.append(1.0)
+	out.append(float(f["voice"].get("trim", 1.0)))
+	out.append(float(f["kick"].get("trim", 1.0)))
 	out.append(float(f["fx"]))
 	for x in f["fxp"]:
 		out.append(float(x))

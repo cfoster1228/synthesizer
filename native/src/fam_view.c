@@ -22,6 +22,7 @@
 #undef SR
 #include "sprocket.h"
 #include "../amo/fm-kick/dsp.h"
+#include <math.h>
 #include <string.h>
 
 float fam_wave(int type, float ph) { return view_dsp_wave((uint32_t)clampi(type, 0, 15), ph); }
@@ -58,4 +59,78 @@ void fam_kick_picture(const fpat_t *p, float semis, float *out, int n)
                 big = buf[j];
         out[i] = big;
     }
+}
+
+/* One hit of the voice (a quarter second long) or of the kick, listened to for
+ * 0.55 s. out: highest peak; loudness (RMS) of the loudest 100 ms, of the first
+ * half second, and of the 100 ms around the half-second mark. */
+void fam_measure(const fpat_t *p, int kick, float note, float out[4])
+{
+    enum { PART = 441, PARTS = 55 };        /* 10 ms each */
+    static kick_t k;
+    static kparm_t eff;
+    float power[PARTS], buf[PART], src[NSRC] = {0}, sum = 0.0f, best = 0.0f;
+    int i, j;
+    if (!kick) {
+        view_dsp_panic();
+        memcpy(view_syn_eff, p->voice, NSYN);
+        memcpy(view_patch_src, p->src, NPATCH);
+        memcpy(view_patch_amt, p->amt, NPATCH);
+        view_dsp_syn_trig(note, 0.8f, 0, 0.0f, 0.0f);
+    } else if (p->kind == KIND_FAM) {
+        memcpy(view_kick_p, p->drum, NKICK);
+        view_dsp_kick_hit(1.0f, 0, 0.0f, 1.0f);
+    } else {
+        kdsp_init(&k, 7u);
+        memcpy(eff.p, p->kick, sizeof eff.p);
+        for (i = 0; i < KP_N; i++)
+            eff.p[i] = clampf(eff.p[i], (float)kp_lo(i), (float)kp_hi(i));
+        kdsp_hit(&k, &eff, 0.0f, 1.0f, 0);
+    }
+    out[0] = 0.0f;
+    for (i = 0; i < PARTS; i++) {
+        if (kick && p->kind != KIND_FAM)
+            kdsp_render(&k, &eff, buf, PART);
+        if (!kick && i == 25) {
+            sy.rel = 1;
+            sy.atk = 0;
+        }
+        power[i] = 0.0f;
+        for (j = 0; j < PART; j++) {
+            float x;
+            if (!kick) {
+                noise_next();
+                src[S_SEQV] = sy.vel;
+                src[S_NSE] = sy.sh;
+                src[S_VEG] = sy.veg;
+                src[S_FEG] = sy.feg;
+                src[S_AEG] = sy.aeg;
+                x = sy.silent ? 0.0f : synth_sample(src) * VOICE_LEVEL;
+            } else if (p->kind == KIND_FAM) {
+                noise_next();
+                x = kick_sample() * DRUM_LEVEL;
+            } else {
+                x = buf[j] * KICK_LEVEL;
+            }
+            if (fm_fabsf(x) > out[0])
+                out[0] = fm_fabsf(x);
+            power[i] += x * x * (1.0f / PART);
+        }
+    }
+    for (i = 0; i < 50; i++)
+        sum += power[i];
+    for (i = 0; i + 10 <= PARTS; i++) {
+        float w = 0.0f;
+        for (j = 0; j < 10; j++)
+            w += power[i + j];
+        if (w > best)
+            best = w;
+    }
+    out[1] = sqrtf(best * 0.1f);
+    out[2] = sqrtf(sum * 0.02f);
+    for (sum = 0.0f, i = 45; i < 55; i++)
+        sum += power[i];
+    out[3] = sqrtf(sum * 0.1f);
+    if (!kick)
+        view_dsp_panic();
 }

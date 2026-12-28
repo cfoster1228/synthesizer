@@ -637,7 +637,10 @@ class Tabs extends Widget:
 			var tw := maxf(font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 18.0, 54.0)
 			out.append(tw)
 			total += tw
-		if total < size.x and names.size() > 0:      # room to spare: make them wider
+		if total > size.x and total * 0.88 <= size.x:       # nearly fits: squeeze a little
+			for i in out.size():
+				out[i] *= (size.x - 1.0) / total
+		elif total < size.x and names.size() > 0:    # room to spare: make them wider
 			var extra := minf((size.x - total) / names.size(), 46.0)
 			for i in out.size():
 				out[i] += extra

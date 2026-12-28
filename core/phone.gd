@@ -94,6 +94,13 @@ static func hide_keyboard() -> void:
 		DisplayServer.virtual_keyboard_hide()
 
 
+## The part of the screen's height the on-screen keyboard covers, 0 to 1.
+static func keyboard_height() -> float:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
+	return DisplayServer.virtual_keyboard_get_height() / maxf(DisplayServer.window_get_size().y, 1.0)
+
+
 ## A short, light tap you can feel. `strength` runs from 0 to 1.
 static func buzz(strength: float = 0.35) -> void:
 	if on_phone():

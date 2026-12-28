@@ -234,6 +234,10 @@ typedef struct { uint64_t at; uint8_t kind, step, accent; float vel, gate; } fpe
 #define FPEND 24
 typedef struct fam fam_t;       /* the running voices; see fam.c */
 
+#define VOICE_LEVEL 0.55f       /* brings his levels in line with Sprocket's other sounds */
+#define DRUM_LEVEL 0.62f
+#define KICK_LEVEL 1.2f
+
 fam_t *fam_new(void);
 void fam_free(fam_t *f);
 void fam_panic(fam_t *f);
@@ -245,6 +249,7 @@ void fam_live_knobs(fam_t *f, const fpat_t *p);           /* a knob moved: the s
 int fam_render(fam_t *f, const fpat_t *p, float *voice0, float *voice1, float *kick0, float *kick1, int n);
 float fam_wave(int type, float ph);
 void fam_kick_picture(const fpat_t *p, float semis, float *out, int n);
+void fam_measure(const fpat_t *p, int kick, float note, float out[4]);
 float kick_range(int knob, int hi);
 extern const float KICK_SAFE[KICK_KNOBS];
 
@@ -380,5 +385,5 @@ enum {
 };
 enum {
     GET_SCOPE = 1, GET_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
-    GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT,
+    GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
 };

@@ -1,19 +1,27 @@
 # Modding guide
 
 Sprocket is meant to be taken apart. There are three easy things to add
-without touching the rest of the project, and everything else is plain
-GDScript you can read and change.
+without touching the rest of the project, and everything else can be read and
+changed too.
 
 | You want to... | Write a... | Put it in |
 |---|---|---|
 | Draw your own screen | `.gd` script | `mods/screens/` |
-| Recolour the device | `.json` theme | `mods/themes/` |
+| Recolor the device | `.json` theme | `mods/themes/` |
 | Teach something | `.json` lesson | `mods/lessons/` |
 
-## Where your mods live
+## Right on the device
 
-Your mods folder is separate from the project, so updating the project never
-overwrites your work. Open **MODS** and press **Open folder**. It is:
+Open **MENU, Mods**. Under *Your own files* you can start a new screen or a
+new set of colors, tap a file to edit it, and press **Save and run**. If there
+is a mistake, Sprocket says so and keeps the old screen running. **Send**
+passes a file to somebody else; **Add a file** takes one in. (A screen is a
+program. Only add ones from people you trust.)
+
+## From a computer
+
+Your mods folder is separate from the project, so updating never overwrites
+your work. **Open folder** in MENU, Mods shows it:
 
 | System | Path |
 |---|---|
@@ -21,14 +29,14 @@ overwrites your work. Open **MODS** and press **Open folder**. It is:
 | macOS | `~/Library/Application Support/Godot/app_userdata/Sprocket/mods` |
 | Linux | `~/.local/share/godot/app_userdata/Sprocket/mods` |
 
-After changing a file, press **Reload mods** in the MODS panel. You do not
-need to restart, and you do not need the Godot editor open; any text editor
-will do. (Running from the Godot editor is handy while you are learning,
-because mistakes are listed in its Output panel with line numbers.)
+After changing a file, press **Reload all** in MENU, Mods. You do not need to
+restart, and any text editor will do. Running from the Godot editor is handy
+while you are learning, because mistakes are listed in its Output panel with
+line numbers. To move a screen to a phone, send the file there any way you
+like and use **Add a file**.
 
 The built-in screens, themes and lessons are in the project's own `mods/` and
-`lessons/` folders. They are the best examples: copy one into your mods
-folder and change it.
+`lessons/` folders. They are the best examples: copy one and change it.
 
 ---
 
@@ -66,8 +74,8 @@ func draw(c: CanvasItem) -> void:
 		c.draw_circle(Vector2(d["x"], d["y"]), d["size"], col("c"))
 ```
 
-It appears in the MODS panel as "My First Screen". Tap the device's screen to
-show the chosen visual.
+It appears in MENU, Mods as "My First Screen". Tap the device's screen to show
+the chosen visual.
 
 ### What a screen can do
 
@@ -81,6 +89,8 @@ Override any of these. All are optional.
 | `note_on(note, vel)` | A note started. `note` is a MIDI number (60 is middle C), `vel` is 0 to 1 |
 | `note_off(note)` | A note ended |
 | `drum(index)` | A drum hit: 0 kick, 1 snare, 2 hat, 3 open hat, 4 clap, 5 tom, 6 tick, 7 bell |
+| `kick(vel)` | FAM's kick hit, by hand or by its pattern |
+| `voice(note)` | FAM's voice played a note |
 | `beat(step)` | The sequencer reached step 0 to 15 |
 | `update(dt)` | Every frame; `dt` is seconds since the last one |
 | `draw(c)` | Every frame; paint here |
@@ -90,12 +100,13 @@ Things you can read:
 
 | Name | What |
 |---|---|
-| `w`, `h` | Width and height of the screen (480 by 240) |
+| `w`, `h` | Width and height of the screen. About 480 by 240 on a computer, 400 by 180 on a phone, and less tall during a lesson, so measure from these instead of using fixed numbers |
 | `time` | Seconds since the screen appeared |
 | `wave()` | The latest sound wave: about 1000 numbers from -1 to 1 |
 | `level()` | How loud the output is, 0 to 1 |
 | `notes()` | MIDI numbers of the notes sounding now |
 | `bpm()`, `is_playing()` | Tempo and whether the transport is running |
+| `pads_held()` | The FX pads sounding now, as a list of numbers from 0 to 11 |
 | `app` | The whole instrument: `app.song` is the project, `app.engine` the audio engine |
 
 Drawing helpers:
@@ -123,7 +134,7 @@ list. Return one of these instead and your script takes over that job:
 
 ```
 "synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"
-"drum"  "seq"  "tape"  "mix"
+"drum"  "fam"  "seq"  "tape"  "fx"  "mix"
 ```
 
 ```gdscript
@@ -139,8 +150,8 @@ tape position and the track pictures.
 
 - The first line must be exactly `extends "res://core/screen_mod.gd"`.
 - GDScript indents with tabs.
-- The MODS panel lists files it could not load. The reason and line number
-  are in Godot's Output panel.
+- MENU, Mods lists files it could not load. The reason and line number are in
+  Godot's Output panel.
 - A mistake inside `draw()` or `update()` prints an error there each frame
   and the rest of that function is skipped; the instrument keeps running.
 
@@ -181,7 +192,7 @@ You only need to list the colors you want to change.
 ## 3. Lessons
 
 A lesson is a JSON file with a list of steps. Put your own in the mods
-folder's `lessons/`; they appear at the end of the LEARN list.
+folder's `lessons/`; they appear at the end of the lesson list.
 
 ```json
 {
@@ -208,7 +219,8 @@ Each step can have:
 
 | Field | Meaning |
 |---|---|
-| `say` | The text shown. Keep it under about 300 characters |
+| `say` | The text shown. Keep it under about 230 characters, so it stays readable on a phone |
+| `say_phone` | Other words to use on a phone, for steps that mention a mouse or keyboard |
 | `wait` | What must happen before moving on (table below). Leave it out for a NEXT button |
 | `do` | Set-up instructions carried out when the step starts (table below) |
 | `demo` | Notes the instrument plays: `[note, seconds]`, `[[notes], seconds]` for a chord, `[null, seconds]` for a rest |
@@ -216,7 +228,8 @@ Each step can have:
 | `keys` | Keys to light up (MIDI numbers). Filled in automatically from `wait` |
 | `hide_keys` | `true` to not light the answer |
 | `pads`, `steps` | Drum pads (0 to 7) and step buttons (0 to 15) to light up |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `mode_synth` (and `_drum`, `_seq`, `_tape`, `_mix`), `page_SOUND` (any page name), `engine`, `slot1`..`slot8`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `learn`, `mods`, `file` |
+| `fx` | FX pads (0 to 11) to light up |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen` |
 
 ### `wait` conditions
 
@@ -248,6 +261,15 @@ Several can be combined; all must be true.
 | `{"track": 1}` | Track 2 is selected (tracks count from 0) |
 | `{"track_audio": 0}` / `{"track_empty": 0}` | Track 1 has / has no audio |
 | `{"loop": true}`, `{"drum_on": true}`, `{"seq_on": true}` | Loop and pattern switches |
+| `{"part": "kick"}`, `{"lane": "loud"}`, `{"surface": "cables"}` | What FAM mode is showing |
+| `{"voice_steps": [0, 4]}`, `{"voice_accents": [0]}`, `{"kick_steps": [0, 8]}` | Those FAM steps are on (or accented) |
+| `{"fam_steps": 12}`, `{"kick_hits": 3}`, `{"tune": 4}` | At least 12 voice steps on; exactly 3 kicks; at least 4 different notes |
+| `{"lane_used": "chance"}`, `{"rules": 2}`, `{"locks": 1}` | Some lit step uses that lane; so many steps have a rule; so many have knobs of their own |
+| `{"new_sound": true}`, `{"roll": "groove"}` | FAM's sound has changed; that die was rolled |
+| `{"maker": 1}`, `{"length": 12}` | A rhythm maker is chosen (1 is Euclid); FAM's pattern is that long |
+| `{"cable": [3, 6]}`, `{"unplugged": true}` | Input 3 (Cutoff) is fed by source 6 (Random); a cable was pulled out |
+| `{"pads_tried": [9, 2]}`, `{"pads_together": 2}`, `{"select_fx": 9}` | FX pads were held, at some time or at once; the knobs show that effect |
+| `{"finisher": 1}`, `{"latch": true}`, `{"fx_on_tape": true}` | A finisher (0 to 4) is on; STAY ON is on; pads are on the tape |
 | `{"visual": true}` | The screen is showing a visual |
 | `{"export": true}` | A file has been exported |
 
@@ -257,9 +279,16 @@ Each is a small list: `["mode", "drum"]`.
 
 `mode`, `page`, `slot`, `engine`, `reset_slot`, `fx`, `knob` (index, value),
 `lock`, `chord`, `key`, `scale`, `octave`, `tempo`, `metronome`, `pattern`,
-`clear` (`"all"`, `"drums"` or `"notes"`), `drum_step` (drum, step, 0/1/2),
+`clear` (`"all"`, `"drums"`, `"notes"` or `"fam"`), `drum_step` (drum, step, 0/1/2),
 `set_step` (step, [notes], length), `select_drum`, `drum_on`, `seq_on`,
 `loop` (on, start bar, bars), `track`, `play`, `stop`, `rewind`, `visual`.
+
+For FAM and the effects: `part`, `lane`, `surface`, `fam_on`, `kick_on`,
+`fam_sound` (`"voice"` or `"kick"`, number), `fam_steps` (`"voice"` or
+`"kick"`, sixteen numbers 0/1/2), `fam_notes` (sixteen scale steps),
+`fam_len` (`"voice"` or `"kick"`, steps), `cable` (input 0 to 7, source 0 to 7,
+amount 0 to 127 with 64 in the middle),
+`unplug`, `dice_seed`, `select_fx`, `fx_latch`, `clear_fx`, `finishers_off`.
 
 The built-in lessons in `lessons/` use all of these.
 
@@ -267,26 +296,30 @@ The built-in lessons in `lessons/` use all of these.
 
 ## 4. Going further
 
-The rest of the project is ordinary Godot. Good places to start reading:
+The rest of the project is ordinary Godot, plus a sound engine in C. Good
+places to start reading:
 
 | File | What you can change there |
 |---|---|
-| `core/song.gd` | The eight factory sounds (`PRESETS`) and the engine list |
-| `core/audio/drums.gd` | How each drum is made. Every drum is about fifteen lines of sines and noise |
-| `core/audio/synth.gd` | The sound engines. Each `_render_...` function is one engine's inner loop |
-| `core/audio/fx.gd` | The effects |
+| `core/song.gd` | The eight factory sounds (`PRESETS`) and the list of ways to make a sound |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
+| `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |
+| `core/amo/` | David Amo's factory sounds, dice and rhythm makers |
 | `core/app.gd` | Keyboard layout (`PIANO_KEYS`), default colors, everything the buttons do |
-| `ui/main.gd` | Where every control sits |
+| `ui/main.gd` | Where every control sits (`arrange()`) |
+| `native/src/synth.c`, `drums.c`, `effects.c` | How each sound, drum and effect is made |
 
-Two things to know before editing the audio code:
+To change the sound itself, edit `native/src/` and run `native/build.sh linux`
+(or `mac`, `windows`, `android`; see the top of that file for what it needs).
+`native/build.sh test` measures the result. The rules in there are the usual
+ones for sound code: no waiting, no allocating memory and no printing in
+anything that runs per block.
 
-- It runs on its own thread, one block of 128 samples at a time. Anything
-  the rest of the program changes in the engine is wrapped in
-  `engine.lock.lock()` / `engine.lock.unlock()`.
-- The loops that run once per sample are deliberately plain (local
-  variables, no function calls) because GDScript has to run them 44,100
-  times a second per voice.
+`core/audio/` still holds the original engine, entirely in GDScript. It is a
+readable version of the same synth, drums, effects and tape, and it is what
+plays when the compiled one can't be loaded. To hear it, start Sprocket with
+`-- --old-engine`.
 
-After changing audio code, run the checks described in
-[DESIGN.md](DESIGN.md#what-has-been-tested).
+David Amo's files keep his license, the Mozilla Public License 2.0. If you
+pass on a changed version of any file in `native/amo/` or `core/amo/`, the
+source of that file has to come with it.

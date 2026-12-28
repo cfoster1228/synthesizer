@@ -20,10 +20,14 @@ func _check() -> void:
 	main.panels.close()
 	_describe()
 	await _shot_live("start")
+	# a virtual phone draws two pictures a second; these checks need none
+	RenderingServer.render_loop_enabled = false
 	await _sound()
 	await check_input()
 	await _file_tests()
 	await _mod_tests()
+	await _speed()
+	RenderingServer.render_loop_enabled = true
 	await _pictures()
 	if OS.get_name() == "Android":
 		await _phone_windows()
@@ -107,6 +111,16 @@ func _phone_windows() -> void:
 	expect("the microphone delivers sound (%d samples)" % heard, heard > 1000)
 	App.mic_stop()
 	await wait(0.5)
+	main.panels._new_file("screens", "typing_test", ".gd", App.mods.STARTER)
+	main.panels._editor.grab_focus()
+	DisplayServer.virtual_keyboard_show("", Rect2(), DisplayServer.KEYBOARD_TYPE_MULTILINE)
+	await wait(3.0)
+	say("keyboard covers %.0f%% of the screen, editor is %.0f units tall and ends at %.0f of %.0f" % [Phone.keyboard_height() * 100.0, main.panels._editor.size.y, main.panels._editor.get_global_rect().end.y, main.size.y])
+	say("NOW SHOWING keyboard")
+	await wait(6.0)
+	main.panels.close()
+	DirAccess.remove_absolute(App.mods.USER_DIR + "/screens/typing_test.gd")
+	await wait(1.0)
 	App.send_project()
 	await wait(1.0)
 	say("NOW SHOWING share")
@@ -116,5 +130,19 @@ func _phone_windows() -> void:
 	expect("the file picker opens", opened)
 	await wait(1.0)
 	say("NOW SHOWING picker")
-	await wait(9.0)
+	var limit := Time.get_ticks_msec() + 40000
+	while picked[0] == "" and Time.get_ticks_msec() < limit:
+		await wait(0.2)
 	say("picked: %s" % picked[0])
+	expect("a file was chosen in it", picked[0] != "")
+	if picked[0] != "":
+		await wait(1.0)
+		var got: bool = await App.open_project_file(picked[0])
+		expect("and the project in it opens", got and App.project_name.begins_with("tour-test"))
+	say("NOW SHOWING save")
+	var saved := [0]
+	Phone.save_copy(dir + "/export.wav", "saved-by-sprocket.wav", PackedStringArray(["*.wav;WAV audio;audio/x-wav"]), func(ok: bool): saved[0] = 1 if ok else -1)
+	limit = Time.get_ticks_msec() + 40000
+	while saved[0] == 0 and Time.get_ticks_msec() < limit:
+		await wait(0.2)
+	expect("a copy is saved where the person chose", saved[0] == 1)

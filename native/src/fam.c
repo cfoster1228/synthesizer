@@ -14,9 +14,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define VOICE_LEVEL 0.55f       /* brings his levels in line with Sprocket's other sounds */
-#define DRUM_LEVEL 0.62f
-#define KICK_LEVEL 1.2f
 #define GHOST 530               /* a cut-off hit fades out over 12 ms, so it never clicks */
 
 typedef struct {

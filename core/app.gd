@@ -740,6 +740,8 @@ func set_mode(m: String) -> void:
 	_step_open = false
 	changed.emit("mode")
 	changed.emit("knobs")
+	if m in ["fam", "fx"] and not engine.FULL:
+		toast.emit("%s needs the fast sound engine, which could not be loaded on this computer." % MODE_TITLES[m])
 
 
 func pages() -> PackedStringArray:
@@ -1393,7 +1395,7 @@ func _set_fam_knob(info: Dictionary, v: float) -> void:
 	if id == -1:
 		f["kick"]["kind"] = int(roundf(v * 7.0))
 		page = mini(page, pages().size() - 1)
-		_push_fam_sound()
+		_even_out("kick")
 		changed.emit("page")
 		return
 	var r := Fam.knob_range(f, part, id)
@@ -1471,7 +1473,7 @@ func set_fam_sound(i: int) -> void:
 	i = posmod(i, names.size())
 	var f := fam()
 	if part == "voice":
-		f["voice"] = {"name": names[i], "p": (FamSounds.VOICES[i]["p"] as Array).duplicate()}
+		f["voice"] = {"name": names[i], "p": (FamSounds.VOICES[i]["p"] as Array).duplicate(), "trim": 1.0}
 	elif i < FamSounds.KICKS.size():
 		f["kick"]["k"] = (FamSounds.KICKS[i]["k"] as Array).duplicate()
 		f["kick"]["kind"] = int(FamSounds.KICKS[i]["k"][0])
@@ -1481,10 +1483,25 @@ func set_fam_sound(i: int) -> void:
 		f["kick"]["kind"] = Fam.KIND_FAM
 		f["kick"]["name"] = names[i]
 	page = mini(page, pages().size() - 1)
-	_push_fam_sound()
+	_even_out(part)
 	changed.emit("fam")
 	changed.emit("page")
 	changed.emit("knobs")
+
+
+## How loud FAM's two parts should be, in decibels.
+const LOUDNESS := {"voice": -19.0, "kick": -14.0}
+
+
+## Sounds differ enormously in loudness, by thirty decibels and more. Listen
+## to the new one and set its level so that neither part buries the other.
+func _even_out(which: String) -> void:
+	_push_fam_sound()
+	var m: PackedFloat32Array = engine.loudness(int(song["pattern"]), which == "kick")
+	var now := (linear_to_db(maxf(m[1], 0.00001)) + linear_to_db(maxf(m[2], 0.00001))) * 0.5
+	var gain := db_to_linear(clampf((float(LOUDNESS[which]) - now) * 0.8, -12.0, 9.0))
+	fam()[which]["trim"] = snappedf(minf(gain, (0.85 if which == "kick" else 0.7) / maxf(m[0], 0.01)), 0.001)
+	_push_fam_sound()
 
 
 func step_fam_sound(dir: int) -> void:
@@ -1577,18 +1594,30 @@ func roll(what: String) -> void:
 
 
 func _new_voice(p: Array) -> void:
-	fam()["voice"] = {"name": "Rolled", "p": p}
+	fam()["voice"] = {"name": "Rolled", "p": p, "trim": 1.0}
+	_even_out("voice")
 
 
 func _new_kick() -> void:
 	var k: Dictionary = fam()["kick"]
 	k["name"] = "Rolled"
-	if randi() % 5 == 0:
+	if dice.one_in(5):
 		k["d"] = dice.drum()
 		k["kind"] = Fam.KIND_FAM
 	else:
 		k["k"] = dice.kick()
 		k["kind"] = int(k["k"][0])
+	# a kick that drones on would bury everything: shorten it until it ends
+	var fam_drum: bool = k["kind"] == Fam.KIND_FAM
+	var values: Array = k["d" if fam_drum else "k"]
+	for i in 8:
+		_push_fam_sound()
+		var m: PackedFloat32Array = engine.loudness(int(song["pattern"]), true)
+		if m[3] < m[1] * 0.2:
+			break
+		for id: int in ([3] if fam_drum else [2, 12, 17, 26, 30]):
+			values[id] = int(float(values[id]) * 0.75)
+	_even_out("kick")
 
 
 ## The maker (and its knobs) of whatever steps are being edited.

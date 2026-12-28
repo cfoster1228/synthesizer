@@ -1,53 +1,56 @@
 # Sprocket manual
 
-If you are new to all of this, do the lessons first (press **LEARN**). This
+If you are new to all of this, do the lessons first (**MENU**, Lessons). This
 manual is the reference for when you want to look something up.
 
 ## The layout
 
 ```
-┌──────────────────────────────────────────────────────────────────────┐
-│ top bar: names the notes and chords you play / the lesson teacher     │
-├───────────────────────┬──────────────────────────────────────────────┤
-│                       │   knob 1     knob 2     knob 3     knob 4     │
-│        screen         │                                              │
-│  (tap it for visuals) │   [page] [page] [page] [page] [page]          │
-├───────────────────────┴──────────────────────────────────────────────┤
-│ SYNTH DRUM SEQ TAPE MIX │ ● ▶ ■ loop click │ tempo │ LEARN MODS FILE  │
-│ a row of controls that changes with the mode                          │
-├──────────────────────────────────────────────────────────────────────┤
-│                 piano keys   (drum pads in DRUM mode)                 │
-└──────────────────────────────────────────────────────────────────────┘
+┌───────┬──────────────────────────────────────────────────────┬───────┐
+│ SYNTH │  notes strip: what you play, or the lesson teacher   │  REC  │
+│ DRUM  ├───────────────────────┬──────────────────────────────┤  PLAY │
+│ FAM   │        screen         │   page  page  page  page     │  STOP │
+│ SEQ   │ (tap it for visuals)  │   knob  knob  knob  knob     │  LOOP │
+│ TAPE  ├───────────────────────┴──────────────────────────────┤ CLICK │
+│ FX    │  a row of controls that changes with the mode        │ tempo │
+│ MIX   ├──────────────────────────────────────────────────────┤  MENU │
+│       │  piano keys, drum pads, FAM's steps or the FX pads   │       │
+└───────┴──────────────────────────────────────────────────────┴───────┘
 ```
 
-- **Knobs**: drag up and down, or scroll over them. Hold Shift for fine
-  moves. Each knob has its own color and its own shape in the middle.
-- **Pages**: the buttons under the knobs choose what the four knobs control.
+- **Knobs**: drag up and down. With a mouse you can also scroll over them,
+  and hold Shift for fine moves. Each knob has its own color and shape.
+- **Pages**: the tabs above the knobs choose what the four knobs control.
+  When there are more than fit, slide them sideways.
+- **Boxes with two arrows** step through choices. On SOUND, a tap on the
+  name opens the whole list.
+- **Tempo**: drag the number up or down, or tap its upper or lower half.
 - **Screen**: shows what the current mode is doing. Tap it to switch to a
   visual; tap again to come back.
 
-## The five modes
+On a phone the layout fills the screen, keeps clear of the camera hole, and
+shows ten white keys. MENU, Set-up makes them wider or narrower. The phone's
+back gesture closes whatever is open; going back twice leaves the app.
+
+## The seven modes
 
 ### SYNTH: play and shape sounds
 
 | Control | What it does |
 |---|---|
-| ENGINE | Chooses how the sound is made (see below) |
-| 1 to 8 | Eight sounds per project. Each remembers its engine, knobs and effect |
+| SOUND | Eight sounds per project. Tap the name for the list, and to change how the sound is made |
 | EFFECT | Off, Echo, Chorus, Crush, Sweep |
 | OCTAVE | Slides the keys lower or higher |
 | LOCK | Scale lock: keys outside the scale play the nearest scale note |
-| KEY, SCALE | The home note and the scale used by LOCK and CHORD |
+| KEY, SCALE | The home note and scale. LOCK, CHORD, and all of FAM follow them |
 | CHORD | Off, three-note chords, four-note chords from one key |
 
-Knob pages: **SOUND** (and **MORE** on Saw Mill) are the engine's own knobs.
+Knob pages: **SOUND** (and **MORE** on Saw Mill) are the sound's own knobs.
 **ENVELOPE** is Attack, Decay, Sustain, Release. **MOTION** is Speed (of the
 wobble), Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide
 (sliding between notes). **EFFECT** holds the knobs of the chosen effect.
 
-#### Engines
-
-| Engine | Knobs | Good for |
+| How the sound is made | Knobs | Good for |
 |---|---|---|
 | **Saw Mill** | Shape, Fat, Cutoff, Reso; MORE: Snap, Sub, Noise, Drive | Basses, leads, pads, most classic synth sounds |
 | **Glass** | Ratio, Depth, Fade, Shimmer | Bells, chimes, electric pianos |
@@ -60,25 +63,97 @@ wobble), Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide
 - *Ratio* in Glass is how fast the wobbling wave runs compared to the one you
   hear: whole numbers sound sweet, the in-between ones sound like metal.
 - *Twin* adds a second string tuned very slightly sharp.
-- The Sampler's sound is set under **FILE**: record from the microphone or
-  load a WAV file. Middle C plays it as recorded.
+- **MENU, Sampler** records from the microphone or loads a WAV file. Middle C
+  plays it as recorded.
 
 ### DRUM: pads and patterns
 
-The keys are replaced by eight pads: Kick, Snare, Hat, Open Hat (bottom row),
-Clap, Tom, Tick, Bell (top row). Hitting a pad lower down is louder.
+Eight pads: Kick, Snare, Hat, Open Hat (bottom row), Clap, Tom, Tick, Bell
+(top row). Hitting a pad lower down is louder.
 
 - Tap a pad to select that drum. The 16 step buttons then show its part.
 - Tap a step: off, on, accent (yellow), off.
-- **PATTERN** switches between eight patterns. While playing, the switch
-  happens at the next bar.
+- **PATTERN** (top right) switches between eight patterns. While playing, the
+  switch happens at the next bar.
 - **RUN** mutes or unmutes the drum pattern. **CLEAR** empties it.
-- Knobs: **DRUM** page is Tune, Decay, Tone, Level for the selected drum.
-  **GROOVE** page is Swing and Tempo.
+- Knobs: **DRUM** is Tune, Decay, Tone, Level for the selected drum.
+  **GROOVE** is Swing and Tempo. **MAKER** writes a rhythm for the selected
+  drum (see [Makers](#makers)).
+
+### FAM: David Amo's voice and kick
+
+FAM is a second instrument inside this one, built from the sound engines of
+two instruments by David Amo: [MY-FAM](https://github.com/davidamomusic/my-fam)
+and [FM-KICK](https://github.com/davidamomusic/fm-kick). It has a **VOICE**
+(two oscillators, one note at a time) and a **KICK**, each with its own
+sound and its own steps in every pattern. It keeps Sprocket's tempo, swing,
+key and scale, and records to tape like everything else.
+
+**The steps.** The lamps along the top switch steps on; a second tap makes an
+accent, a third switches off. Slide along them to switch on several. Under
+them is one *lane*, chosen in the row above; draw in it with a finger:
+
+| Lane | Drawing higher means |
+|---|---|
+| NOTE (voice) | A higher note. Only notes of the key are there |
+| PITCH (kick) | Tuned up or down, 12 half steps either way |
+| LOUD | Louder |
+| LENGTH (voice) | A longer note. At the very top it rings out by itself |
+| REPEAT | The step splits into 2, 3 or 4 quick hits |
+| CHANCE | Rules: 1st of 2, 2nd of 2 and so on up to 4th of 4 say in which rounds the step plays. At the very top, a coin toss |
+| SLIDE (kick) | Slide into this step instead of hitting it, or play it backwards |
+
+**Hold a lit lamp and turn a knob**, and only that step gets the new value.
+A dot marks it. Up to four knobs per step.
+
+**KEYS** plays the voice (or the tuned kick) by hand. **CABLES** is a small
+patch bay: drag from a source above to a socket below, and set how strongly it
+pulls with AMOUNT. Drag the plug away to pull it out.
+
+**DICE** makes new things that fit your key and scale:
+
+| Die | Rolls |
+|---|---|
+| GROOVE | A new voice, kick, tune and rhythm |
+| SPREAD | Both rhythms, with their hits evenly spread |
+| ANSWER | A phrase and its answer |
+| MELODY | Only the tune |
+| DRUMMY | A voice that behaves like a drum |
+| VOICE, KICK, CABLES | Only that |
+
+UNDO steps back through the last rolls.
+
+Knob pages, VOICE: **OSC A**, **OSC B** (pitch, wave, level, and how far the
+pitch sweep bends it), **BLEND** (FM, sync, noise), **FILTER**, **SHAPE**
+(attack, decay), **DIRT** (drive, accent, glide), **CABLE**, **EFFECT**,
+**GROOVE**, **MAKER**. On GROOVE, *Steps* sets how long this part's pattern
+is; the voice and the kick can differ, and then slide past each other.
+
+Knob pages, KICK: *Kind* chooses between seven ways of making a kick (808,
+909, 606, Analog, FM, Shaper, Thunder) and FAM's own drum. The pages after it
+are **TONE** (different for each kind), **BEND** (the pitch drop), **CLICK**,
+**PUNCH**, **DIRT**, **FILTER**, **SUB**, **NOISE**, **EQ** and **EXTRA**.
+
+#### Makers
+
+A maker fills the steps with a rhythm from a simple recipe. Turn the first
+knob on the MAKER page to choose one; the other three shape it.
+
+| Maker | Recipe |
+|---|---|
+| Euclid | Spreads its hits as evenly as it can |
+| Poly | Two pulses of different lengths, laid over each other |
+| Metric | Strong beats are more likely than weak ones |
+| Syncopate | Pushes beats a little early |
+| Bounce | A bouncing ball: the gaps get shorter and shorter |
+| Mirror | A random idea, then the same idea backwards |
+| Fractal | Patterns that repeat inside themselves |
+| Bits | Counts in binary: every number is a rhythm |
+| Rolls | A steady beat with a drum roll in it |
 
 ### SEQ: note patterns
 
-The same 16 steps, but for notes played by the current sound.
+The same 16 steps, for notes played by the current sound.
 
 - Tap a step to select it, then play a note or chord: it is written into the
   step and the selection moves on. Tap the selected step again to deselect.
@@ -86,46 +161,56 @@ The same 16 steps, but for notes played by the current sound.
   selected step.
 - **ERASE STEP** clears the selected step. With nothing selected the button
   reads **CLEAR** and empties the note pattern.
-- **RUN** mutes or unmutes the note pattern.
 
-Scale lock and chord mode apply while you write, so a locked scale makes it
-hard to write a wrong note.
+Scale lock and chord mode apply while you write.
 
 ### TAPE: record and layer
 
 Four mono tracks. What goes onto a track is everything you hear *live*: your
-playing, the drum pattern, the note pattern. Tape tracks that are already
-playing are not re-recorded.
+playing, the drums, FAM, the note pattern. Tracks that are already playing
+are not re-recorded.
 
 | Control | What it does |
 |---|---|
-| TRACK 1 to 4 | Chooses the track that RECORD writes to |
+| TRACK 1 to 4 | Chooses the track that REC writes to |
 | MUTE | Silences the selected track |
-| UNDO TAKE | Removes the most recent recording (or brings back an erased track) |
+| UNDO | Removes the most recent recording (or brings back an erased track) |
 | ERASE | Empties the selected track |
 | COUNT-IN | Four clicks before recording starts from stopped |
 | rewind | Back to the start (of the loop, when LOOP is on) |
-| EXPORT WAV | Writes the song to an audio file |
+| EXPORT | Makes an audio file |
 
-Knobs: **TRACK** page is Level and Pan for the selected track. **LOOP** page
-is the loop's Start bar and Length in bars.
+Knobs: **TRACK** is Level and Pan for the selected track. **LOOP** is the
+loop's Start bar and Length in bars.
 
-How recording behaves:
-
-- **With LOOP on** the tape circles the loop. RECORD captures **one lap**,
-  counted from the moment recording starts, and then stops recording by
-  itself while playback carries on. If a pattern was
-  playing into that take, it is now on tape, so the live pattern is muted for
-  you (press RUN in DRUM or SEQ mode to bring it back).
-- **With LOOP off** the tape runs straight on for up to eight minutes and
-  RECORD keeps going until you stop.
+- **With LOOP on**, REC captures **one lap** of the loop, counted from the
+  moment recording starts, and stops by itself while playback carries on. A
+  pattern that was playing into that take is on tape now, so its live version
+  is muted for you (press RUN to bring it back).
+- **With LOOP off** the tape runs straight on for up to eight minutes and REC
+  keeps going until you stop.
 - Recording **adds** to whatever is on the track (overdubbing).
 - Things you play by hand are shifted slightly earlier on tape to cancel the
-  delay between pressing a key and hearing it. If your takes land early or
-  late, adjust *Recording nudge* under FILE.
+  delay between touching and hearing. If your takes still land early or late,
+  see [Set-up](#menu).
 
-A typical song sketch: program a beat, record it to track 1; bass on track 2;
-chords on track 3; melody on track 4; balance in MIX; export.
+A typical sketch: a beat on track 1; bass on track 2; chords on track 3;
+melody on track 4; balance in MIX; perform the FX; export.
+
+### FX: play the whole mix
+
+Twelve effects from FM-KICK, on pads. Each works on everything you hear, for
+as long as you hold it. Hold several at once.
+
+- The knobs belong to the last pad you touched.
+- **STAY ON** keeps pads down after you lift your finger; tap one again to
+  let it go.
+- **SNAP, SQUASH, TONE, DRIVE, LIMIT** are finishers. They stay on until you
+  switch them off, and are part of the project.
+- **The tape remembers your pads.** While REC is on, they are written along
+  with the sound and play themselves back every time round. Record them on
+  their own over finished tracks if you like. **CLEAR TAPE** removes only the
+  pads; UNDO brings them back.
 
 ### MIX: balance
 
@@ -133,16 +218,24 @@ Pages: **LEVELS** (four track levels), **PAN** (left to right), **MASTER**
 (Volume, Space, Room, Tempo). *Space* is the amount of reverb and *Room* is
 how large the imaginary room is.
 
-## Transport
+## MENU
 
-| Button | Keyboard | |
-|---|---|---|
-| ● | Enter | Record (see TAPE) |
-| ▶ | Space | Play / stop |
-| ■ | Backspace | Stop. Press again to rewind |
-| loop | | Loop on / off |
-| click | | Metronome on / off |
-| TEMPO | | 40 to 240 beats per minute |
+| Page | |
+|---|---|
+| **Lessons** | The course. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
+| **Export** | A finished stereo WAV of the loop (as many rounds as you choose) or, with LOOP off, of the whole tape. On a phone, **Share** passes it to any other app |
+| **Sampler** | Record from the microphone or load a WAV file |
+| **Mods** | Visuals, colors, and your own screens: write and change them right there. See the [modding guide](MODDING.md) |
+| **Set-up** | Width of the keys, buzzing, the sound delay, and a nudge for recordings that land off the beat |
+| **About** | Credits and licenses |
+
+Whatever you were working on, tape included, is remembered automatically and
+comes back next time. Saving is for keeping a named copy.
+
+A project is a folder of ordinary files, and a `.sprocket` file is an
+ordinary zip of that folder: rename it to `.zip` on a computer and you can
+open each tape track in any audio editor.
 
 ## Computer keyboard
 
@@ -155,48 +248,36 @@ how large the imaginary room is.
 | Key | |
 |---|---|
 | Z / X | Octave down / up |
-| 1 to 8 | Sound (SYNTH), drum (DRUM), pattern (SEQ), track (TAPE, MIX) |
+| 1 to 8 | Sound (SYNTH), drum (DRUM), pattern (SEQ, FAM), track (TAPE, MIX), finisher (FX) |
 | A S D F G H J K | The eight pads, in DRUM mode |
+| Q W E R T Y, A S D F G H | The twelve pads, in FX mode |
+| Space / Enter / Backspace | Play or stop / record / stop, twice to rewind |
 | Tab | Next knob page |
 | Left / Right | Choose a knob. Up / Down turns it |
 | Esc | Silence everything |
 | F11 | Full screen |
 
-## Files
-
-**FILE** has everything to do with saving.
-
-- **Save** stores the project (sounds, patterns, mixer, the tape and the
-  sampler sound) under the name you type. **Open** lists saved projects.
-- Whatever you were working on, tape included, is remembered automatically
-  and comes back the next time you start. **Save** is for keeping a named
-  copy; **New** starts over (it asks twice, because it wipes the tape).
-- **Export** writes a 16-bit stereo WAV into a `Sprocket` folder inside your
-  Music folder. With LOOP on it exports the loop several times (choose the
-  number of laps); with LOOP off it exports everything recorded on the tape.
-- Projects are folders. Each tape track inside is an ordinary WAV file, so
-  you can open individual tracks in any audio editor.
-
 ## Troubleshooting
 
-**Crackling or stuttering sound.** Open FILE and press *Audio buffer* to
-choose a larger size. Sprocket also raises it by itself when it notices
-drop-outs. A larger buffer makes keys respond a little later.
+**Notes feel late.** Bluetooth headphones and speakers add a delay of their
+own, often a fifth of a second, that no app can remove. Play over the phone's
+speaker or a cable. MENU, Set-up shows the delay Sprocket itself adds.
 
-**Notes feel late when I press a key.** Choose a smaller audio buffer. If it
-then crackles, your computer needs the larger one.
+**Recordings are off the beat.** MENU, Set-up has a nudge: *earlier* if your
+takes land late, *later* if they land early.
 
-**My recordings are slightly off the beat.** Change *Recording nudge* under
-FILE: positive values move hand-played takes earlier.
+**The microphone records silence.** The app has to be allowed to use it. On a
+phone: Settings, Apps, Sprocket, Permissions. Loading a WAV file always works.
 
-**The microphone records silence.** Your system has to allow Godot (or the
-exported app) to use the microphone, and a microphone has to be the default
-input device. Loading a WAV file always works.
+**No sound after a phone call or another app.** Leave Sprocket and come back,
+or press PLAY; it takes the sound back when the other app lets go.
 
-**A mod doesn't show up.** Press RELOAD MODS in the MODS panel and read the
-message there. The exact line with the mistake is printed in Godot's Output
-panel.
+**A mod doesn't show up.** MENU, Mods, *Reload all*, and read the message
+there. The editor checks a screen before running it and says if something is
+wrong.
 
-**It is slow on an old computer.** Play fewer notes at once, turn Fat, Twin
-and Shimmer down (each doubles the work for that sound), and set Space to
-zero.
+**"The fast sound engine could not be loaded"** (in Set-up, on a computer).
+Sprocket then plays through its original engine, written in GDScript, which
+has everything except FAM and the FX pads. See
+[DESIGN.md](DESIGN.md#the-two-sound-engines) for which systems have a
+compiled one.

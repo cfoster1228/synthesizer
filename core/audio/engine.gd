@@ -341,6 +341,7 @@ func set_fam_steps(_i: int, _numbers: PackedFloat32Array) -> void: pass
 func set_fam_sound(_i: int, _numbers: PackedFloat32Array) -> void: pass
 func set_rack(_knobs: PackedFloat32Array) -> void: pass
 func set_finishers(_bits: int) -> void: pass
+func loudness(_i: int, _kick: bool, _note: int = 48) -> PackedFloat32Array: return PackedFloat32Array([0.5, 0.2, 0.1, 0.0])
 func set_fx_lane(_pairs: PackedFloat32Array) -> void: pass
 func clear_fx() -> void: pass
 func fx_now() -> int: return 0

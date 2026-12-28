@@ -1,7 +1,7 @@
 # Music theory handbook
 
 A reference to go with the lessons. Every idea here can be tried on the
-instrument straight away, and the top bar will name what you play.
+instrument straight away, and the strip along the top will name what you play.
 
 Theory is a set of names for things that already sound good. Nothing here is
 a rule you must follow.
@@ -237,7 +237,43 @@ Half-time (slow and heavy)
   Kick           X . . . . . . . . . x . . . . .
 ```
 
-## 10. Melody
+## 10. Rhythms that make themselves
+
+**Spreading hits evenly.** Take a number of steps and a number of hits, and
+place the hits as far from each other as they will go. When the steps divide
+evenly you get a plain pulse. When they don't, the rhythm has to lean, and
+that lean is what makes people move:
+
+| Hits in steps | Pattern | Known as |
+|---|---|---|
+| 4 in 16 | `x...x...x...x...` | Four on the floor |
+| 3 in 8 | `x..x..x.` | Tresillo: Cuban son, reggaeton, a great deal of pop |
+| 5 in 8 | `x.x.xx.x` | A turn of the cinquillo, also Cuban |
+| 2 in 5 | `x..x.` | The pulse of Dave Brubeck's *Take Five* |
+| 5 in 16 | `x...x..x..x..x..` | A turn of the bossa nova rhythm |
+
+These are called *Euclidean* rhythms: in 2005 the computer scientist Godfried
+Toussaint showed that a method in Euclid's *Elements* (about 300 BC) for
+dividing numbers produces a long list of traditional rhythms from around the
+world. Drummers had found them by ear long before. The Euclid maker (DRUM and
+FAM, MAKER page) does this: *Hits* is how many, *Turn* is where to begin.
+
+**Two lengths at once.** Loop a pattern of 12 steps over one of 16 and they
+drift apart, meeting again only after 48 steps, three bars later. That is
+*polymeter*. Nothing in it is random, yet it takes a long time to repeat, so
+it stays interesting. To find when two loops meet, take the smallest number
+both lengths divide into.
+
+**Rules and luck.** "Play this note only every second time round" turns a
+one-bar loop into a two-bar one; two such rules of 2 and 3 make six bars.
+Chance goes further. The usual advice is to keep the skeleton fixed (kick,
+first beat, root notes) and leave chance to the decorations.
+
+**Effects as punctuation.** A stutter, a closing filter or an echo works like
+a comma or a full stop: it belongs at the end of a phrase, usually the last
+beat or two of every fourth bar, and it makes the next bar land harder.
+
+## 11. Melody
 
 - Most melodies move by **step** (to the neighboring scale note) with the
   occasional **leap**. After a leap, stepping back the other way sounds
@@ -252,7 +288,7 @@ Half-time (slow and heavy)
   on note 2, 5 or 7) and an **answer** that ends on home.
 - Leave gaps. A melody needs to breathe.
 
-## 11. Putting a song together
+## 12. Putting a song together
 
 A song is usually built from a few repeating sections:
 
@@ -275,7 +311,7 @@ A quick way to write a first song: choose a key and lock it; program a beat;
 choose a four-chord progression; record the roots as a bass line; record the
 chords; improvise a melody in the pentatonic scale over the top.
 
-## 12. Shaping sound
+## 13. Shaping sound
 
 | Word | Meaning |
 |---|---|
@@ -305,7 +341,7 @@ Common envelope shapes:
 | Organ | zero | any | full | short |
 | Pad | slow | medium | high | long |
 
-## 13. Glossary
+## 14. Glossary
 
 **Accent** A hit played louder than the rest.
 **Arpeggio** The notes of a chord played one after another.
@@ -315,6 +351,7 @@ Common envelope shapes:
 **Consonance / dissonance** Smooth / rough-sounding combinations.
 **Degree** A note's number within its scale.
 **Dominant** Chord V, the one that pulls home.
+**Euclidean rhythm** Hits spread as evenly as possible over the steps.
 **Flat** A half step lower.
 **Interval** The distance between two notes.
 **Key** The scale and home note a piece is built on.
@@ -322,9 +359,11 @@ Common envelope shapes:
 **Motif** A short musical idea.
 **Octave** Twelve half steps; "the same note, higher".
 **Overdub** Recording a new part on top of existing ones.
+**Polymeter** Loops of different lengths running together.
 **Root** The note a chord or scale is named after.
 **Sharp** A half step higher.
 **Syncopation** Emphasis off the beat.
 **Tempo** The speed of the beat.
 **Tonic** The home note; chord I.
+**Tresillo** Three hits in eight steps: long, long, short.
 **Triad** A three-note chord built from stacked thirds.

@@ -24,7 +24,7 @@ enum {
 }
 enum {
 	GET_SCOPE = 1, GET_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
-	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT,
+	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
 }
 const NOTICE_NAMES: PackedStringArray = ["", "take_done", "drums_printed", "seq_printed", "fam_printed", "tape_end", "pattern_changed"]
 const MAX_CHORD := 12
@@ -397,6 +397,12 @@ func fam_wave(type: int, points: int) -> PackedFloat32Array:
 ## What a pattern's kick looks like: one point for every 32 samples.
 func kick_picture(i: int, points: int) -> PackedFloat32Array:
 	return core.fetch(GET_KICK_WAVE, i, points, 0, 0)
+
+
+## How loud one hit of a pattern's FAM voice or kick is: [peak, loudest 100 ms,
+## first half second, the 100 ms around the half-second mark].
+func loudness(i: int, kick: bool, note: int = 48) -> PackedFloat32Array:
+	return core.fetch(GET_LOUDNESS, i, 1 if kick else 0, note, 0)
 
 
 # ------------------------------------------------------------------ output

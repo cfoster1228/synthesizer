@@ -46,6 +46,10 @@ var _picked := ""
 var _edit_path := ""
 var _editor: TextEdit
 var _file_dialog: FileDialog
+var _head: HBoxContainer
+var _area := Rect2()
+## How much of the screen the phone's keyboard covers, in our units.
+var _keyboard := 0.0
 
 
 func _ready() -> void:
@@ -70,6 +74,7 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
 	var head := HBoxContainer.new()
+	_head = head
 	right.add_child(head)
 	_title = Label.new()
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,10 +103,18 @@ func _new_scroll() -> ScrollContainer:
 ## Called by the layout with the room there is.
 func place(area: Rect2, compact: bool) -> void:
 	_compact = compact
+	_area = area
 	var r := area
 	if not compact:
 		var want := Vector2(minf(area.size.x - 80.0, 980.0), minf(area.size.y - 40.0, 640.0))
 		r = Rect2(area.get_center() - want * 0.5, want)
+	# while typing, everything moves up above the phone's keyboard
+	var typing := _keyboard > 20.0
+	if typing:
+		r.size.y = maxf(minf(r.end.y, size.y - _keyboard - 4.0) - r.position.y, 120.0)
+	_head.visible = not (typing and _editor != null)
+	if _editor != null:
+		_editor.custom_minimum_size.y = 60.0 if typing else 230.0
 	_panel.position = r.position
 	_panel.size = r.size
 	_side_scroll.custom_minimum_size.x = 104.0 if compact else 150.0
@@ -123,6 +136,15 @@ func _draw() -> void:
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed:
 		close()
+
+
+func _process(_dt: float) -> void:
+	if not visible or not Phone.on_phone():
+		return
+	var now := Phone.keyboard_height() * size.y
+	if absf(now - _keyboard) > 1.0:
+		_keyboard = now
+		place(_area, _compact)
 
 
 func is_open() -> bool:
@@ -183,6 +205,7 @@ func open(which: String) -> void:
 		"famsound": _build_fam_sounds()
 		"edit": _build_editor()
 	visible = true
+	place(_area, _compact)
 	if same:
 		_scroll.set_deferred("scroll_vertical", at)
 	else:

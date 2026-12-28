@@ -28,6 +28,11 @@ func _n(below: int) -> int:
 	return _r.randi() % below
 
 
+## True once in `n` times.
+func one_in(n: int) -> bool:
+	return _n(n) == 0
+
+
 func _range(lo: int, hi: int) -> int:
 	return lo + _n(hi - lo + 1)
 

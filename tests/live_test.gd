@@ -23,6 +23,8 @@ func _process(_dt: float) -> bool:
 		if app == null:
 			return frames > 10
 		print("engine: ", "fast" if app.engine.FULL else "original", "   fast phone output: ", app.fast_output, "   driver: ", AudioServer.get_driver_name(), " at ", AudioServer.get_mix_rate(), " Hz   delay: %.0f ms" % (app.sound_delay() * 1000.0))
+		if not app.engine.FULL:
+			app.engine.target_fill = 6000    # the silent test driver takes sound in big gulps
 		app.press("t1", 60)
 		app.press("t2", 64)
 		app.press("t3", 67)
