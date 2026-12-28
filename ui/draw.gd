@@ -5,6 +5,8 @@ extends RefCounted
 const Shapes = preload("res://core/shapes.gd")
 
 static var _boxes: Dictionary = {}
+## Words that had to be cut short somewhere, so that the tests can complain.
+static var trimmed: Dictionary = {}
 
 
 static func box(ci: CanvasItem, rect: Rect2, color: Color, radius: float = 8.0, border: float = 0.0, border_color: Color = Color.TRANSPARENT) -> void:
@@ -59,4 +61,6 @@ static func fit(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color
 	while tw > width and t.length() > 2:
 		t = t.left(-1)
 		tw = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	if t.length() < s.length():
+		trimmed[s] = t
 	ci.draw_string(font, Vector2(pos.x - tw * 0.5 if align == 1 else pos.x, pos.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)

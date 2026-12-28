@@ -201,6 +201,8 @@ func check_input() -> void:
 	expect("touching Close shuts the panel", not main.panels.is_open())
 	await tap(at(main.btn_menu))
 	expect("MENU opens the panels", main.panels.is_open())
+	App.toast.emit("a message")
+	expect("a message shows in the open panel", main.panels._notice.text == "a message" and main.panels._notice.is_visible_in_tree())
 	main._go_back()
 	expect("the back gesture closes them", not main.panels.is_open())
 	# tapping the screen flips to the visual and back
@@ -208,6 +210,22 @@ func check_input() -> void:
 	expect("tapping the screen shows a visual", App.view_visual)
 	main._go_back()
 	expect("the back gesture returns from it", not App.view_visual)
+	# the first lesson asks for middle C: a wrong key, then the right one
+	await main.lessons.start("01_hello")
+	main.lessons.next()
+	await tap(key(62))
+	expect("a wrong key gets a hint", main.lessons.index == 1 and String(main.info.lesson_plan()["note"]).begins_with("That was D4."))
+	await tap(key(60))
+	await frames(3)
+	expect("the right key gets its remark", main.lessons.solved and main.info.lesson_plan()["words"] == main.lessons.step()["after"])
+	await wait(3.4)
+	expect("and the lesson moves on by itself", main.lessons.index == 2)
+	# one accidental back gesture only says so, and two leave the lesson
+	main._leave_at = 0
+	main._go_back()
+	expect("one back gesture stays in the lesson and says so", main.lessons.active() and main.info.lesson_plan()["note"].begins_with("Go back once more"))
+	main._go_back()
+	expect("a second one leaves the lesson, not the app", not main.lessons.active() and main._leave_at == 0)
 	print("INPUT OK" if fails == before_all else "INPUT FAILED (%d)" % (fails - before_all))
 
 
@@ -288,3 +306,72 @@ func _check_fx() -> void:
 	expect("lifting one leaves the other", App.held_fx_bits() == 1 << 1)
 	await touch(1, b, false)
 	expect("lifting both lets go", App.held_fx_bits() == 0)
+
+
+## Every step of every lesson, with every remark the teacher can make about it:
+## nothing cut off, nothing under a button, letters big enough to read.
+func check_strip() -> void:
+	var font := ThemeDB.fallback_font
+	var lp: Node = main.lessons
+	var strip: Control = main.info
+	var least := 13 if main.compact else 14
+	var bad: PackedStringArray = []
+	var sizes := {}
+	var tight := 0
+	for l: Dictionary in lp.lessons:
+		if lp.current != l:
+			await lp.start(String(l["id"]))
+		for i in (l["steps"] as Array).size():
+			if i > 0:
+				lp._enter(i)
+			await get_tree().process_frame
+			var st: Dictionary = lp.step()
+			var where := "%s step %d" % [l["id"], i + 1]
+			var said: Array = [["", true]]
+			var w: Dictionary = lp._wait()
+			if w.has("note"):
+				said.append(["That was A#4. Look for the glowing key.", false])
+			if w.has("seq"):
+				said.append(["That was A#. Next is G#.", false])
+			if st.has("after"):
+				said.append([String(st["after"]), true])
+			said.append(["Go back once more to leave the lesson.", null])
+			for s: Array in said:
+				strip._toast_until = 0
+				lp.feedback = ""
+				lp.solved = false
+				if s[1] == null:
+					strip.show_toast(s[0])
+				else:
+					lp.feedback = s[0]
+					lp.feedback_good = s[1]
+					lp.solved = s[1] and s[0] != ""
+				strip._layout()
+				var plan: Dictionary = strip.lesson_plan()
+				var fs: int = absi(plan["size"])
+				sizes[fs] = int(sizes.get(fs, 0)) + 1
+				var box: Vector2 = font.get_multiline_string_size(plan["words"], HORIZONTAL_ALIGNMENT_LEFT, plan["room"], fs)
+				var left := strip.size.x
+				for b: Control in [strip._close, strip._next, strip._back, strip._hear]:
+					if b.visible:
+						left = minf(left, b.position.x)
+				if fs < least or box.y > strip.size.y - 6.0:
+					bad.append("%s: letters of %d for %d characters" % [where, fs, String(plan["words"]).length()])
+				if 10.0 + box.x > left - 2.0:
+					bad.append("%s: the words reach under a button" % where)
+				if plan["size"] < 0:
+					tight += 1
+				if plan["remark"]:
+					var text := String(plan["note"])
+					var room: float = plan["note_room"]
+					if plan["size"] < 0:
+						room = strip.size.x - 8.0 - strip._words_end
+						text = text.get_slice(". ", 0) + "."
+					if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > room:
+						bad.append("%s: no room for \"%s\"" % [where, text])
+	strip._toast_until = 0
+	lp.stop()
+	print("  letter sizes over all steps and remarks: %s, %d without a line above" % [sizes, tight])
+	for b in bad:
+		print("    ", b)
+	expect("every lesson text can be read whole, clear of the buttons", bad.is_empty())

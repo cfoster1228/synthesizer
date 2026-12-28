@@ -37,6 +37,8 @@ var _panel: PanelContainer
 var _side: VBoxContainer
 var _side_scroll: ScrollContainer
 var _title: Label
+var _notice: Label
+var _notice_until := 0
 var _scroll: ScrollContainer
 var _body: VBoxContainer
 var _which := ""
@@ -77,9 +79,18 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	_head = head
 	right.add_child(head)
+	head.add_theme_constant_override("separation", 14)
 	_title = Label.new()
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
+	# messages appear here while the panel covers the strip that usually has them
+	_notice = Label.new()
+	_notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_notice.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice.max_lines_visible = 2
+	_notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	head.add_child(_notice)
 	var close_btn := _button("Close", close)
 	close_btn.custom_minimum_size.x = 84
 	head.add_child(close_btn)
@@ -92,6 +103,20 @@ func _ready() -> void:
 	_body.add_theme_constant_override("separation", 8)
 	_scroll.add_child(_body)
 	App.changed.connect(_on_changed)
+	App.toast.connect(_on_message)
+
+
+func _on_message(text: String) -> void:
+	_notice.text = text
+	_notice.add_theme_color_override("font_color", App.color("screen_b"))
+	_notice_until = Time.get_ticks_msec() + 4500
+
+
+## Something to put right: it stays until the next attempt.
+func _on_problem(text: String) -> void:
+	_on_message(text)
+	_notice.add_theme_color_override("font_color", App.color("hint"))
+	_notice_until = 0
 
 
 func _new_scroll() -> ScrollContainer:
@@ -120,6 +145,7 @@ func place(area: Rect2, compact: bool) -> void:
 	_panel.size = r.size
 	_side_scroll.custom_minimum_size.x = 104.0 if compact else 150.0
 	_title.add_theme_font_size_override("font_size", 18 if compact else 24)
+	_notice.add_theme_font_size_override("font_size", 13 if compact else 15)
 
 
 func _on_changed(what: String) -> void:
@@ -140,6 +166,9 @@ func _gui_input(ev: InputEvent) -> void:
 
 
 func _process(_dt: float) -> void:
+	if _notice_until > 0 and Time.get_ticks_msec() > _notice_until:
+		_on_message("")
+		_notice_until = 0
 	if not visible or not Phone.on_phone():
 		return
 	var now := Phone.keyboard_height() * size.y
@@ -174,6 +203,8 @@ func open(which: String) -> void:
 		which = _last
 	var same := which == _which
 	var at := _scroll.scroll_vertical
+	if not same and _notice_until == 0:
+		_notice.text = ""
 	_which = which
 	_editor = null
 	for box: Control in [_body, _side]:
@@ -687,14 +718,14 @@ func _save_and_run() -> void:
 	Phone.hide_keyboard()
 	_keep_edit()
 	var text := _editor.text
+	_on_message("")
 	if _edit_path.ends_with(".gd"):
 		var problem: String = Mods.check_script(text)
 		if problem != "":
-			App.toast.emit(problem)
-			_title.text = problem
+			_on_problem(problem)
 			return
 	elif not (JSON.parse_string(text) is Dictionary):
-		_title.text = "This is not valid JSON yet. Look for a missing comma or quote."
+		_on_problem("This is not valid JSON yet. Look for a missing comma or quote.")
 		return
 	App.mods.scan()
 	lessons.load_all()

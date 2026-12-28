@@ -568,17 +568,22 @@ func _notification(what: int) -> void:
 		_go_back()
 
 
-## The phone's back gesture: close what is open, and leave only on purpose.
+## The phone's back gesture: close what is open. It is easily made by accident
+## while playing near the edge, so leaving takes two.
 func _go_back() -> void:
 	if panels.is_open():
 		panels.back()
 	elif screen.show_visual:
 		screen.set_visual(false)
 	elif Time.get_ticks_msec() < _leave_at:
-		App.shutdown()
+		_leave_at = 0
+		if lessons.active():
+			lessons.stop()
+		else:
+			App.shutdown()
 	else:
 		_leave_at = Time.get_ticks_msec() + 2500
-		App.toast.emit("Go back once more to leave. Everything is saved.")
+		App.toast.emit("Go back once more to leave %s" % ("the lesson." if lessons.active() else "Sprocket. Everything is saved."))
 
 
 func _unhandled_input(ev: InputEvent) -> void:

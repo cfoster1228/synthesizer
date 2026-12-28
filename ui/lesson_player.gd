@@ -21,6 +21,7 @@ var solved := false
 ## A short reaction to the last thing played ("Yes!", "That was D ...").
 var feedback := ""
 var feedback_good := true
+var said_at := 0                 # when the last remark was made
 var completed := false
 
 var _s: Dictionary = {}
@@ -413,6 +414,7 @@ func has_demo() -> bool:
 func _say(text: String, good: bool) -> void:
 	feedback = text
 	feedback_good = good
+	said_at = Time.get_ticks_msec()
 	updated.emit()
 
 
@@ -492,9 +494,11 @@ func _process(_dt: float) -> void:
 	if _check():
 		solved = true
 		var praise: PackedStringArray = ["Yes.", "That's it.", "Nice.", "Got it.", "Exactly."]
-		_say(String(step().get("after", praise[index % praise.size()])), true)
+		var word := String(step().get("after", praise[index % praise.size()]))
+		_say(word, true)
 		App.hint = {}
-		_advance_at = Time.get_ticks_msec() + (1700 if step().has("after") else 900)
+		# leave time to read what there is to say; NEXT is there for the impatient
+		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 50, 900, 4600)
 
 
 ## Is the current step's task done?

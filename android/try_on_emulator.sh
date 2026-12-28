@@ -37,7 +37,12 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global hide_error_dialogs 1      # "System UI isn't responding" would cover everything
 adb shell settings put secure immersive_mode_confirmations confirmed    # "Viewing full screen, got it?"
-adb shell settings put secure show_ime_with_hard_keyboard 1
+# A virtual phone says it has a real keyboard, and then the one on the screen
+# never comes up. This kind of image lets us unplug it.
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell 'for e in /sys/class/input/event*; do n=$(cat $e/device/name); case "$n" in *eyboard*|*qwerty*) echo "unplugging $n"; rm /dev/input/$(basename $e);; esac; done'
+adb unroot > /dev/null 2>&1; sleep 3; adb wait-for-device
+say "keyboard: $(adb shell am get-config | grep -oE 'nokeys|qwerty|12key' | head -1)"
 # a camera hole in the middle of the short edge, like a Pixel's
 adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole
 # the whole system reloads after that, and restarts any window that opens meanwhile
@@ -116,6 +121,12 @@ say "closing and coming back"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
 adb exec-out screencap -p > "$OUT/app_back.png"
+say "leaving by the back gesture: two for the lesson, two more for the app"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 4
+adb exec-out screencap -p > "$OUT/app_left_lesson.png"
+[ -n "$(adb shell pidof $PKG | tr -d '\r')" ] && say "the app is still there" || say "PROBLEM: that closed the app"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK
+wait_for_exit 10 && say "and now it has closed" || say "PROBLEM: the app does not close"
 adb logcat -d > "$OUT/app_log.txt"
 said | tail -40
 adb emu kill > /dev/null 2>&1; sleep 2; kill $EMU 2>/dev/null

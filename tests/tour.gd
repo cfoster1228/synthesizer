@@ -4,16 +4,17 @@ extends "res://tests/hands.gd"
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, exercise, files, speed, shots)
+##                                       (input, strip, exercise, files, speed, shots)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Song = preload("res://core/song.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Phone = preload("res://core/phone.gd")
+const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "strip", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -35,6 +36,8 @@ func _run() -> void:
 	if parts.has("input"):
 		App.new_project()
 		await check_input()
+	if parts.has("strip"):
+		await check_strip()
 	if parts.has("exercise"):
 		await _exercise()
 	if parts.has("files"):
@@ -45,6 +48,8 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = true
 	if parts.has("shots"):
 		await _shots()
+	for s in Draw.trimmed:
+		print("  cut short: \"%s\" to \"%s\"" % [s, Draw.trimmed[s]])
 	print("TOUR OK" if fails == 0 else "TOUR FAILED (%d)" % fails)
 	App.new_project()
 	App.shutdown(0 if fails == 0 else 1)
@@ -440,21 +445,26 @@ func _fam_shots() -> void:
 
 
 func _lesson_shots() -> void:
-	# how small do the letters get? (count the room as if every button were there)
+	# the teacher's remarks, and messages while a panel is open
 	main.lessons.start("01_hello")
 	await wait(0.2)
-	var sizes := {}
-	for l: Dictionary in main.lessons.lessons:
-		for i in (l["steps"] as Array).size():
-			var st: Dictionary = l["steps"][i]
-			var text := String(st.get("say_phone", st["say"]) if Phone.on_phone() else st["say"])
-			var buttons := 120.0 + (73.0 if st.has("demo") else 0.0) + (39.0 if i > 0 else 0.0)
-			var fs: int = absi(main.info.lesson_font_size(text, main.info.size.x - buttons - 18.0))
-			sizes[fs] = int(sizes.get(fs, 0)) + 1
-			if fs < 13:
-				print("  small letters (%d): %s step %d, %d letters" % [fs, l["id"], i + 1, text.length()])
-	print("  letter sizes over all lesson steps: ", sizes)
+	main.lessons._enter(1)
+	main.lessons._say("That was F#4. Look for the glowing key.", false)
+	await _shot("19_remark_hint")
+	main.lessons.solved = true
+	main.lessons._say(String(main.lessons.step()["after"]), true)
+	await _shot("19_remark_after")
 	main.lessons.stop()
+	main.panels.open("sampler")
+	App.toast.emit("Without the microphone the Sampler can still load WAV files.")
+	await _shot("19_message")
+	main.panels._new_file("screens", "broken", ".gd", "extends Node\nfunc x(:\n")
+	main.panels._save_and_run()
+	await _shot("19_problem")
+	DirAccess.remove_absolute(main.panels._edit_path)
+	main.panels._editor = null
+	main.panels.close()
+	main.info._toast_until = 0
 	for i in main.lessons.lessons.size():
 		var l: Dictionary = main.lessons.lessons[i]
 		main.lessons.start(String(l["id"]))

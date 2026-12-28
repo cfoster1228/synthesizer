@@ -32,7 +32,8 @@ manual is the reference for when you want to look something up.
 
 On a phone the layout fills the screen, keeps clear of the camera hole, and
 shows ten white keys. MENU, Set-up makes them wider or narrower. The phone's
-back gesture closes whatever is open; going back twice leaves the app.
+back gesture closes whatever is open. Going back twice leaves a lesson, and
+twice more leaves the app, so an accidental swipe while playing does nothing.
 
 ## The seven modes
 

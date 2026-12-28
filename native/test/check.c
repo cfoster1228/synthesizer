@@ -114,6 +114,35 @@ static void test_fam(void)
     }
 }
 
+/* the loudness meter: every kind of sound, then wild ones, never anything but sensible numbers */
+static void test_loudness(void)
+{
+    engine_t *e = engine_new();
+    enum { SOUND = FAM_SYN + 2 * FAM_JACKS + 1 + FAM_DRUM + KICK_KNOBS + 7 };
+    float m[4], f[SOUND];
+    int i, j, bad = 0;
+    printf("Loudness meter: loudest 100 ms, first half second\n");
+    for (i = 0; i < 24; i++) {
+        sound(e, 1, VOICES16[i & 15], i < 16 ? 0 : i - 16, 60);
+        engine_fetch(e, GET_LOUDNESS, 1, i >= 16, 48, 0, m);
+        printf("  %.3f %.3f%s", m[1], m[2], i % 8 == 7 ? "\n" : "");
+        want(m[0] > 0.01f && m[0] < 2.0f && m[1] <= m[0] && m[2] <= m[1] * 1.01f && m[1] > 0.001f, "loudness of a sound");
+    }
+    srand(7);
+    for (i = 0; i < 300; i++) {
+        for (j = 0; j < SOUND; j++)
+            f[j] = (float)(rand() % 128);
+        engine_put(e, PUT_FAM_SOUND, 1, f, SOUND);
+        for (j = 0; j < 2; j++) {
+            engine_fetch(e, GET_LOUDNESS, 1, j, rand() % 128, 0, m);
+            bad += !(m[0] >= 0.0f && m[0] < 8.0f && m[1] >= 0.0f && m[2] >= 0.0f && m[3] >= 0.0f && m[1] < 8.0f);
+        }
+    }
+    printf("  300 random sounds: %d bad readings\n", bad);
+    want(bad == 0, "loudness of random sounds");
+    engine_free(e);
+}
+
 static void test_timing(void)
 {
     engine_t *e = engine_new();
@@ -334,6 +363,7 @@ static void test_resample(void)
 int main(void)
 {
     test_fam();
+    test_loudness();
     test_timing();
     test_conditions();
     test_rack();

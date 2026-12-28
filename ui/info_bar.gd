@@ -20,6 +20,7 @@ var _pattern: W.Selector
 var _run: W.Btn
 var _clear: W.Btn
 var _last_sig := ""
+var _words_end := 0.0           # a lesson's words stay left of this, clear of the buttons
 
 
 func _ready() -> void:
@@ -111,11 +112,14 @@ func _layout() -> void:
 	_next.visible = on
 	_hear.visible = on and lessons.has_demo()
 	_back.visible = on and lessons.index > 0 and not lessons.completed
-	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_hear, 68.0], [_back, 34.0]]:
-		x -= float(it[1])
-		it[0].position = Vector2(x, y)
-		it[0].size = Vector2(it[1], bh)
-		x -= 5.0
+	# from the edge inwards; a button that is not needed leaves no gap
+	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_back, 34.0], [_hear, 68.0]]:
+		if it[0].visible:
+			x -= float(it[1])
+			it[0].position = Vector2(x, y)
+			it[0].size = Vector2(it[1], bh)
+			x -= 5.0
+	_words_end = x - 3.0
 	_next.set_text("NEXT LESSON" if lessons.completed and lessons.next_lesson_id() != "" else ("DONE" if lessons.completed else ("NEXT" if lessons.solved else "SKIP")))
 	_next.set_lit(lessons.solved)
 	var tools: bool = not on and App.mode in ["drum", "seq", "fam"]
@@ -247,7 +251,7 @@ func _draw_status() -> void:
 		Draw.fit(self, Vector2(x, cy + 19.0), words[1], 13, dim, right - x, 0)
 
 
-## How big the lesson's letters can be. Long texts first push out the heading
+## How big the lesson's letters can be. Long texts first push out the line above
 ## (the result is then negative), and only then get smaller letters.
 func lesson_font_size(text: String, room: float) -> int:
 	var font := ThemeDB.fallback_font
@@ -259,43 +263,76 @@ func lesson_font_size(text: String, room: float) -> int:
 	return -fs
 
 
+## What the teacher shows right now. "words" is the task, or, once it is done,
+## what there is to say about it. "note" is the line above: a remark on what was
+## just played or a message, and otherwise the lesson's name.
+func lesson_plan() -> Dictionary:
+	var ink := App.color("label")
+	var good := App.color("screen_b")
+	var cur: Dictionary = lessons.current
+	var plan := {
+		"words": lessons.words(), "color": ink, "room": _words_end - 10.0,
+		"note": ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper(),
+		"note_color": App.color("hint"), "note_size": 10, "remark": false,
+	}
+	if lessons.completed or lessons.feedback == "":
+		pass
+	elif lessons.solved and lessons.step().has("after"):
+		plan["words"] = lessons.feedback
+		plan["color"] = good
+	else:
+		plan["note"] = lessons.feedback
+		plan["note_color"] = good if lessons.feedback_good else App.color("hint")
+		plan["remark"] = true
+	var name_line: String = plan["note"]
+	var message: bool = Time.get_ticks_msec() < _toast_until and (lessons.feedback == "" or _toast_at > lessons.said_at)
+	if message:
+		plan["note"] = _toast
+		plan["note_color"] = good
+		plan["remark"] = true
+	plan["size"] = lesson_font_size(plan["words"], plan["room"])
+	if message and plan["size"] < 0:               # no line to spare: it takes the place of the words for a moment
+		plan["words"] = _toast
+		plan["color"] = good
+		plan["note"] = name_line
+		plan["note_color"] = App.color("hint")
+		plan["remark"] = false
+		plan["size"] = lesson_font_size(_toast, plan["room"])
+	if plan["remark"]:
+		plan["note_size"] = 13
+	plan["dot"] = minf(11.0, 150.0 / maxi(lessons.step_count(), 1))
+	plan["note_room"] = size.x - 8.0 - plan["dot"] * lessons.step_count() - 26.0
+	return plan
+
+
 func _draw_lesson() -> void:
 	var font := ThemeDB.fallback_font
 	var ink := App.color("label")
-	var gold := App.color("hint")
-	var cur: Dictionary = lessons.current
-	var tight := size.y < 74.0
-	var heading := true
-	var buttons := 74.0 + 34.0 + 12.0
-	if _hear.visible:
-		buttons += 73.0
-	if _back.visible:
-		buttons += 39.0
+	var plan := lesson_plan()
+	var fs: int = absi(plan["size"])
+	var above: bool = plan["size"] > 0 or lessons.completed
 	if lessons.completed:
 		Draw.label(self, Vector2(10, 36), "Lesson complete.", 19, ink)
 		var nid: String = lessons.next_lesson_id()
 		var tail := "That was the last one. Go make something." if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
 		Draw.label(self, Vector2(10, 56), tail, 13, App.color("label_dim"))
 	else:
-		var text: String = lessons.words()
-		var room := size.x - buttons - 18.0
-		var fs := lesson_font_size(text, room)
-		heading = fs > 0
-		fs = absi(fs)
 		var top := 17.0
-		if not heading:
-			top = (size.y - font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, fs).y) * 0.5
-		draw_multiline_string(font, Vector2(10, top + font.get_ascent(fs)), text, HORIZONTAL_ALIGNMENT_LEFT, room, fs, -1, ink)
-	if heading:
-		Draw.label(self, Vector2(10, 13), ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper(), 10, gold)
-	# progress dots, and a word about what you just played
+		if not above:
+			top = (size.y - font.get_multiline_string_size(plan["words"], HORIZONTAL_ALIGNMENT_LEFT, plan["room"], fs).y) * 0.5
+		draw_multiline_string(font, Vector2(10, top + font.get_ascent(fs)), plan["words"], HORIZONTAL_ALIGNMENT_LEFT, plan["room"], fs, -1, plan["color"])
+	if above:
+		Draw.fit(self, Vector2(10, 13), plan["note"], plan["note_size"], plan["note_color"], plan["note_room"], 0)
+	elif plan["remark"]:                           # no line to spare: above the buttons then
+		var text := String(plan["note"])
+		var wide := size.x - 8.0 - _words_end
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > wide:
+			text = text.get_slice(". ", 0) + "."
+		Draw.fit(self, Vector2(_words_end, size.y - (42.0 if size.y < 74.0 else 44.0)), text, 12, plan["note_color"], wide, 0)
+	# one dot for every step
 	var n: int = lessons.step_count()
-	var rx := size.x - 8.0
-	var dot := minf(11.0, 150.0 / maxi(n, 1))
+	var dot: float = plan["dot"]
 	for i in n:
-		var p := Vector2(rx - (n - i) * dot + dot * 0.5, 10)
+		var p := Vector2(size.x - 8.0 - (n - i) * dot + dot * 0.5, 10)
 		var done: bool = i < lessons.index or lessons.completed
-		Draw.disc(self, p, 3.0, gold if done else (ink if i == lessons.index else App.color("button")))
-	if lessons.feedback != "" and not lessons.completed:
-		var col := App.color("screen_b") if lessons.feedback_good else gold
-		Draw.fit(self, Vector2(rx - minf(buttons, 260.0), size.y - (42.0 if tight else 44.0)), lessons.feedback, 12, col, minf(buttons, 260.0) + 2.0, 0)
+		Draw.disc(self, p, 3.0, App.color("hint") if done else (ink if i == lessons.index else App.color("button")))
