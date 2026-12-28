@@ -11,6 +11,7 @@ const Theory = preload("res://core/music/theory.gd")
 const Cfg = preload("res://core/config.gd")
 const Phone = preload("res://core/phone.gd")
 const Clips = preload("res://core/clips.gd")
+const Songs = preload("res://core/songs.gd")
 
 signal updated
 
@@ -33,6 +34,7 @@ var _demo_run := 0
 var side := 0
 var _order: Array = [0, 1]
 var _ease := {}                  # tape track -> the level it is gliding to
+var _on_tape := ""               # which song from lessons/songs.json the tape holds
 
 
 func _ready() -> void:
@@ -46,6 +48,8 @@ func _ready() -> void:
 	App.dice_rolled.connect(func(what: String):
 		_s["roll"] = what)
 	App.changed.connect(func(what: String):
+		if what == "song" and active() and not App.in_lesson_project():
+			stop()                               # another project was opened: hands off it
 		if what == "fx" and active():
 			var bits: int = App.held_fx_bits()
 			_s["pads_held"] = int(_s.get("pads_held", 0)) | bits
@@ -106,7 +110,8 @@ func next_lesson_id() -> String:
 	return ""
 
 
-## The lessons of one course: "play" (the instrument) or "sound" (talking about it).
+## The lessons of one course: "play" (the instrument), "sound" (talking about it)
+## or "genres" (how a style's songs are put together).
 func in_course(course: String) -> Array:
 	return lessons.filter(func(l: Dictionary) -> bool: return l["course"] == course)
 
@@ -155,10 +160,14 @@ func keys_needed() -> int:
 	return (top / 12) * 7 + [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7][top % 12]
 
 
-## The lessons on sound fill the tape and move the mixer. Whatever comes next
+## The listening lessons fill the tape and move the mixer. Whatever comes next
 ## starts with both as they were.
 func _put_clips_away() -> void:
 	_ease.clear()
+	_on_tape = ""
+	Clips.forget()
+	if not App.song_map.is_empty():
+		App.show_map({})
 	if not App.song.has("track_names"):
 		return
 	App.stop()
@@ -176,9 +185,14 @@ func _put_clips_away() -> void:
 
 
 func stop() -> void:
+	if not App.song_map.is_empty():
+		if App.in_lesson_project():              # a whole song is a lot of tape; the short loops may stay
+			_put_clips_away()
+		else:                                    # it was saved as a project: only the map goes
+			App.show_map({})
 	if App.song.has("track_names"):
 		App.stop()
-		Clips.forget()
+	Clips.forget()
 	current = {}
 	index = -1
 	completed = false
@@ -228,7 +242,8 @@ func _enter(i: int) -> void:
 	_advance_at = 0
 	_demo_run += 1
 	var st := step()
-	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.last_export, "knob0": {}}
+	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.last_export, "knob0": {}, "tapped": {}, "leafed": {}}
+	App.song_map.erase("mark")
 	for action in st.get("do", []):
 		_do(action)
 	_s["sound0"] = App.fam_sound_name()
@@ -396,15 +411,36 @@ func _do(action) -> void:
 			App.set_scale(String(v))
 		"octave":
 			App.set_octave(int(v))
-		"tempo":
-			App.set_tempo(Clips.TEMPO if v is String else float(v))
+		"tempo":                # a number, or "clips" for the one the racer's loops need
+			App.set_tempo(Clips.tempo() if v is String else float(v))
 		"tape":                 # ["tape", track, [[clip, bar, bars, from bar], ...]]
 			App.engine.set_tape_samples(int(v), Clips.compose(a[2]))
 			App.changed.emit("tape")
 		"names":                # what is on each track; also empties the tape
+			_on_tape = ""
+			if not App.song_map.is_empty():
+				App.show_map({})
 			App.engine.tape_clear()
 			App.song["track_names"] = v
 			App.changed.emit("tape")
+		"song":                 # ["song", name]: a song from lessons/songs.json, on tape and as a map
+			_put_song(String(v))
+		"excerpt":              # ["excerpt", name, first bar, bars]: only these, looped, and no map
+			if not App.song_map.is_empty():
+				App.show_map({})
+			_put_excerpt(String(v), int(a[2]), int(a[3]))
+		"map":                  # ["map", name, [names to leaf through]]: only the map
+			_put_map(String(v), a[2] if a.size() > 2 else [])
+		"stay":                 # ["stay", first bar, bars]: loop these bars of the song
+			_stay(int(v), int(a[2]))
+		"run":                  # ["run", bar]: play on from here to the end
+			_run_from(float(v))
+		"mark":                 # ["mark", first bar, bars] points at them, ["mark"] stops
+			if v == null:
+				App.song_map.erase("mark")
+			else:
+				App.song_map["mark"] = [float(v), float(a[2])]
+			App.changed.emit("map")
 		"level":                # glides, so that switching never clicks
 			_ease[int(v)] = float(a[2])
 			if not App.engine.playing:
@@ -504,6 +540,217 @@ func _do(action) -> void:
 			App.dice = App.Dice.new(int(v))
 		"select_fx":
 			App.select_fx(int(v))
+
+
+# ------------------------------------------------------------ songs and maps
+
+## Put a whole song on the tape and show its map. Twice the same one is quick.
+func _put_song(id: String) -> void:
+	if _on_tape == id and App.song_map.get("id", "") == id:
+		return
+	var m := Songs.find(id)
+	if m.is_empty():
+		push_error("There is no song called %s" % id)
+		return
+	App.stop()
+	var names: Array = []
+	for r: Dictionary in m["rows"]:
+		names.append(r["name"])
+	App.engine.tape_clear()
+	Clips.forget()
+	_plain_mix()
+	App.set_tempo(Clips.tempo(int(m["bar"])))
+	App.set_loop_on(false)
+	App.song["track_names"] = names
+	_on_tape = id
+	App.show_map(m)
+	if m["kind"] == "build":
+		for t in names.size():
+			_lay_row(t)
+	else:
+		for t in names.size():
+			App.engine.set_tape_samples(t, Clips.compose(m["rows"][t]["parts"], int(m["bar"])))
+	App.engine.seek(0)
+	App.changed.emit("tape")
+
+
+## Every track heard, equally loud and in the middle.
+func _plain_mix() -> void:
+	_ease.clear()
+	for t in Cfg.TRACKS:
+		App.song["levels"][t] = 0.8
+		App.song["pans"][t] = 0.0
+		App.song["mutes"][t] = 0
+	App.apply_mix()
+
+
+## Some bars of a song, moved to the start of the tape and looped there.
+func _put_excerpt(id: String, from: int, bars: int) -> void:
+	var here := "%s %d %d" % [id, from, bars]
+	App.engine.rewind()
+	if _on_tape == here:
+		return
+	var m := Songs.find(id)
+	if m.is_empty():
+		push_error("There is no song called %s" % id)
+		return
+	App.stop()
+	App.engine.tape_clear()
+	_plain_mix()
+	App.set_tempo(Clips.tempo(int(m["bar"])))
+	# the names of the layers would give away which style this is
+	App.song["track_names"] = ["DRUMS", "BASS", "PADS", "MORE"].slice(0, (m["rows"] as Array).size())
+	for t in (m["rows"] as Array).size():
+		var pieces: Array = []
+		for p: Array in m["rows"][t]["parts"]:
+			var a := maxi(int(p[1]), from)
+			var b := mini(int(p[1]) + int(p[2]), from + bars)
+			if b > a:
+				pieces.append([p[0], a - from, b - a, (int(p[3]) + a - int(p[1])) % Clips.BARS])
+		App.engine.set_tape_samples(t, Clips.compose(pieces, int(m["bar"])))
+	_on_tape = here
+	App.song["loop_start"] = 0
+	App.song["loop_bars"] = bars
+	App.set_loop_on(true)
+	App.engine.rewind()
+
+
+## Only a map. The sound comes from somewhere else, or there is none.
+func _put_map(id: String, list: Array) -> void:
+	var m := Songs.find(id)
+	if m.is_empty():
+		push_error("There is no map called %s" % id)
+		return
+	if not list.is_empty():
+		m["list"] = list
+	App.stop()
+	_on_tape = ""
+	App.engine.tape_clear()
+	_plain_mix()
+	if not App.song.has("track_names"):
+		App.song["track_names"] = []
+	App.set_loop_on(false)
+	if m["kind"] == "real":
+		App.set_tempo(Songs.bpm(m))
+	App.engine.seek(0)
+	App.show_map(m)
+
+
+func _stay(from: int, bars: int) -> void:
+	if App.engine.loop_on and int(App.song["loop_start"]) == from and int(App.song["loop_bars"]) == bars:
+		return                                   # already there: let it play on
+	App.song["loop_start"] = from
+	App.song["loop_bars"] = clampi(bars, 1, 64)
+	App.set_loop_on(true)
+	App.map_go(from)
+	App.changed.emit("map")
+
+
+func _run_from(bar: float) -> void:
+	App.set_loop_on(false)
+	App.map_go(bar)
+	App.changed.emit("map")
+
+
+## A section of the map was tapped: go there and play.
+func map_section(i: int) -> void:
+	var m: Dictionary = App.song_map
+	var bar := Songs.start_of(m, i)
+	App.song["loop_start"] = int(bar)            # what the LOOP button would then repeat
+	App.song["loop_bars"] = clampi(int(m["sections"][i][1]), 1, 64)
+	_run_from(bar)
+	if not App.engine.playing:
+		App.toggle_play()
+	_tapped(i)
+
+
+func _tapped(i: int) -> void:
+	if not active() or solved:
+		return
+	(_s["tapped"] as Dictionary)[i] = true
+	_s["last_tap"] = i
+	if _wait().has("section") and not _ints(_wait()["section"]).has(i):
+		_say(String(step().get("wrong", "Not that one.")), false)
+
+
+## The name of a layer: mute it, or on a chart play its example.
+func map_row(i: int) -> void:
+	var m: Dictionary = App.song_map
+	if m["kind"] == "chart":
+		var play: Array = m["rows"][i].get("play", [])
+		if play.is_empty():
+			return
+		m["playing"] = i
+		_put_excerpt(play[0], int(play[1]), int(play[2]))
+		if not App.engine.playing:
+			App.toggle_play()
+		App.show_map(m)
+		_tapped(i)
+	elif m["kind"] != "real" and i < Cfg.TRACKS:
+		App.toggle_mute(i)
+		App.changed.emit("map")
+
+
+## Leaf through the maps.
+func map_flip(dir: int) -> void:
+	var list: Array = App.song_map.get("list", [])
+	if list.is_empty():
+		return
+	_put_map(list[posmod(list.find(App.song_map["id"]) + dir, list.size())], list)
+	(_s["leafed"] as Dictionary)[App.song_map["id"]] = true
+
+
+## A square of an empty map: this layer on or off for this column.
+func map_cell(row: int, column: int, on: int) -> void:
+	var m: Dictionary = App.song_map
+	m["rows"][row]["on"][column] = on
+	_lay_row(row)
+	App.changed.emit("map")
+
+
+## Turn the squares of one layer into tape. The last bar before the layer
+## stops is played by its "fill" clip, if it has one.
+func _lay_row(t: int) -> void:
+	var m: Dictionary = App.song_map
+	var row: Dictionary = m["rows"][t]
+	var on := _ints(row["on"])
+	var pieces: Array = []
+	var blocks: Array = []
+	var at := 0
+	for j in on.size():
+		var n := int(m["sections"][j][1])
+		if on[j] != 0:
+			var last: bool = row.has("fill") and j + 1 < on.size() and on[j + 1] == 0
+			pieces.append([row["clip"], at, n - (1 if last else 0), 0])
+			if last:
+				pieces.append([row["fill"][0], at + n - 1, 1, int(row["fill"][1])])
+			blocks.append([at, n, ""])
+		at += n
+	row["blocks"] = blocks
+	App.engine.set_tape_samples(t, Clips.compose(pieces, int(m["bar"])))
+	App.changed.emit("tape")
+
+
+## The map as a sentence, for whoever makes the music.
+func map_words() -> String:
+	var m: Dictionary = App.song_map
+	var lines: PackedStringArray = []
+	for row: Dictionary in m["rows"]:
+		var spans: Array = []
+		for b: Array in row["blocks"]:
+			if not spans.is_empty() and spans[-1][1] == int(b[0]):
+				spans[-1][1] += int(b[1])
+			else:
+				spans.append([int(b[0]), int(b[0]) + int(b[1])])
+		var words := ", ".join(spans.map(func(s: Array) -> String: return "%d-%d" % [s[0] + 1, s[1]]))
+		lines.append("%s: %s" % [row["name"], "bars " + words if words != "" else "never"])
+	return "My map, %d bars at %d bpm. %s." % [roundi(Songs.length(m)), roundi(Songs.bpm(m)), "; ".join(lines)]
+
+
+func map_copy() -> void:
+	DisplayServer.clipboard_set(map_words())
+	_s["copied"] = true
+	App.toast.emit("Copied. Paste it into a chat with Claude.")
 
 
 func _play_demo(demo, delay: float) -> void:
@@ -610,6 +857,10 @@ func _on_step(step_i: int) -> void:
 
 func _process(dt: float) -> void:
 	_glide(dt)
+	if App.engine.playing and not App.engine.loop_on and not App.song_map.is_empty() and App.song_map["kind"] != "chart":
+		if App.map_bar() >= Songs.length(App.song_map):
+			App.stop()                           # the song is over
+			App.engine.seek(0)
 	if not active() or completed:
 		return
 	if solved:
@@ -628,7 +879,7 @@ func _process(dt: float) -> void:
 		if has_ab():                           # stay, to listen again now that the answer is known
 			return
 		# leave time to read what there is to say; NEXT is there for the impatient
-		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 50, 900, 4600)
+		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 60, 900, 12000)
 
 
 ## Is the current step's task done?
@@ -728,6 +979,27 @@ func _check() -> bool:
 				ok = true
 				for t in Cfg.TRACKS:
 					ok = ok and (int(App.song["mutes"][t]) != 0) == _ints(v).has(t)
+			"reach":                     # the music has come to this bar of the map
+				ok = App.engine.playing and App.map_bar() >= float(v)
+			"section":                   # one of these sections was tapped
+				ok = _ints(v).has(int(_s.get("last_tap", -1)))
+			"tried":                     # this many different sections or names were tapped, or all of these
+				if v is Array:
+					ok = _ints(v).all(func(i: int) -> bool: return (_s["tapped"] as Dictionary).has(i))
+				else:
+					ok = (_s["tapped"] as Dictionary).size() >= int(v)
+			"leafed":                    # this many other maps were looked at
+				ok = (_s["leafed"] as Dictionary).size() >= int(v)
+			"shown":                     # one of these maps is on show
+				ok = (v as Array).has(App.song_map.get("id", ""))
+			"cells":                     # squares of an empty map: 1 on, 0 off, null either
+				ok = true
+				for r: String in v:
+					var on: Array = App.song_map["rows"][int(r)]["on"]
+					for j in (v[r] as Array).size():
+						ok = ok and (v[r][j] == null or int(v[r][j]) == int(on[j]))
+			"copied":
+				ok = bool(_s.get("copied", false))
 			"loop":
 				ok = bool(App.song["loop_on"]) == bool(v)
 			"fx":

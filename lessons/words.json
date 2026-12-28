@@ -82,6 +82,18 @@
 			{"word": "Cut", "means": "A switch with no overlap.", "opposite": "crossfade", "lesson": "sound_12_changes"},
 			{"word": "Crossfade", "means": "One fades out as the next fades in.", "opposite": "cut", "lesson": "sound_12_changes"},
 			{"word": "Seam", "means": "The join between two parts.", "lesson": "sound_12_changes"}
+		]},
+		{"name": "Songs and styles", "words": [
+			{"word": "Section", "means": "A stretch with the same layers, usually 8 bars or a multiple of 8.", "lesson": "genre_01_map"},
+			{"word": "Arrangement, map", "means": "Which layers play in which bars.", "lesson": "genre_01_map"},
+			{"word": "Intro, outro", "means": "The way in and the way out. Often the bed alone.", "lesson": "genre_03_lengths"},
+			{"word": "Doorway", "means": "The bar or two where one section turns into the next.", "lesson": "genre_04_doorways"},
+			{"word": "Breakbeat, break", "means": "A drum loop cut from a recording of a drummer. \"Break\" can also mean the breakdown.", "lesson": "genre_07_jungle"},
+			{"word": "Four on the floor", "means": "A kick on every beat.", "opposite": "half-time", "lesson": "genre_11_wave"},
+			{"word": "Trap hats", "means": "Fast hi-hats that stumble into rolls.", "lesson": "genre_11_wave"},
+			{"word": "808", "means": "A bass drum with a long, tuned tail.", "lesson": "genre_12_phonk"},
+			{"word": "Stab", "means": "One short chord, hit once. Often into an echo.", "opposite": "pad", "lesson": "genre_07_jungle"},
+			{"word": "Supersaw", "means": "Many slightly detuned saw waves at once. Wide and bright.", "lesson": "genre_11_wave"}
 		]}
 	]
 }

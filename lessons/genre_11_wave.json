@@ -1,0 +1,98 @@
+{
+	"id": "genre_11_wave",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Wave and hardwave",
+	"minutes": 5,
+	"summary": "One mood, two kinds of drums: brooding or charging.",
+	"steps": [
+		{
+			"say": "Wave: a small scene that grew up online in the 2010s. Dark, wide and sad, on the drums of trap. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "wave"],
+				["mutes", []],
+				["stay", 16, 16]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "The drums are half-time again, but the hats are busy and stumble into fast rolls. That's trap, a branch of hip-hop.",
+			"wait": "next",
+			"do": [
+				["song", "wave"],
+				["mutes", [1, 2, 3]],
+				["stay", 16, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The bass is a reese: a few saw waves, slightly out of tune with each other, so that a single held note churns.",
+			"wait": "next",
+			"do": [
+				["song", "wave"],
+				["mutes", [0, 2, 3]],
+				["stay", 16, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Above it: pads, a cut-up voice, glassy plucks. A lot of what you hear is reverb.",
+			"wait": "next",
+			"do": [
+				["song", "wave"],
+				["mutes", [0, 1]],
+				["stay", 28, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "HARDWAVE is that mood in a stadium: a hard kick on every beat, and the big detuned chords of trance. Tap it.",
+			"wait": {"section": [3]},
+			"do": [
+				["song", "wave"],
+				["mutes", []],
+				["stay", 28, 8],
+				["play"]
+			],
+			"controls": ["map"],
+			"wrong": "HARDWAVE is the fourth box.",
+			"after": "Same tempo, same chords. Wave broods, hardwave charges."
+		},
+		{
+			"say": "I found nobody who counts its bars, so this map is my guess. What people do describe: an intro like a film, a build, a drop, and a breakdown that goes back to space and feeling.",
+			"wait": "next",
+			"do": [
+				["song", "wave"],
+				["mutes", []],
+				["run", 44],
+				["play"]
+			]
+		},
+		{
+			"say": "Shared with yours: the pads, the loneliness, the voice from far away. The difference: these drums never break up.",
+			"wait": "next",
+			"do": [
+				["song", "wave"],
+				["mutes", []],
+				["stay", 28, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "Names to look for: Skeler, Klimeks, Kareful. For the racer, hardwave's kick is plain forward motion. A last lap, maybe. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

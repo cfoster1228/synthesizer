@@ -1,0 +1,188 @@
+{
+	"id": "genre_14_borrow",
+	"course": "genres",
+	"unit": "C · Putting it to use",
+	"title": "Borrowing from the neighbors",
+	"minutes": 5,
+	"summary": "One track, several styles, and no seam between them.",
+	"steps": [
+		{
+			"say": "Same tempo, same key, same bed. But every eight bars the drums, and once the bass, come from a neighbor. Press PLAY and follow the line to bar 17.",
+			"wait": {"playing": true, "reach": 18},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "mix"],
+				["mutes", []],
+				["run", 0]
+			],
+			"controls": ["play"],
+			"after": "Three styles so far, and it never sounded like the next track."
+		},
+		{
+			"say": "One at a time. Your own two-step against half-time, borrowed from dubstep and wave. Same tempo, half the hurry.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["pan", 0, 0.0],
+				["tape", 1, [["drums_half"]]],
+				["level", 1, 0],
+				["pan", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["pan", 2, 0.0],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Two-step", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Half-time", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "Your two-step against a jungle roll: more snares, in stranger places.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["pan", 0, 0.0],
+				["tape", 1, [["drums_roll"]]],
+				["level", 1, 0],
+				["pan", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["pan", 2, 0.0],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Two-step", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Rolling", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "And against breakcore's shredder.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["pan", 0, 0.0],
+				["tape", 1, [["drums_shred"]]],
+				["level", 1, 0],
+				["pan", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["pan", 2, 0.0],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Two-step", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Shredded", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "The bass swaps just as easily. Held notes, or a wobble from dubstep.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS", "BASS 1", "BASS 2", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_half"]]],
+				["level", 0, 0.8],
+				["pan", 0, 0.0],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["pan", 1, 0.0],
+				["tape", 2, [["bass_wub"]]],
+				["level", 2, 0],
+				["pan", 2, 0.0],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Held", "do": [["level", 1, 0.8], ["level", 2, 0.0]]},
+				{"name": "Wobble", "do": [["level", 1, 0.0], ["level", 2, 0.8]]}
+			]
+		},
+		{
+			"say": "The racer comes out into something enormous and should feel tiny, without slowing down. Which drums?",
+			"wait": {"pick": 0},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_half"]]],
+				["level", 0, 0.8],
+				["pan", 0, 0.0],
+				["tape", 1, [["drums_roll"]]],
+				["level", 1, 0],
+				["pan", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["pan", 2, 0.0],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Half-time", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Rolling", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			],
+			"wrong": "That one pushes you along. Which one leaves room around you?",
+			"after": "I'd say so too. Half the hits, so everything around them gets bigger."
+		},
+		{
+			"say": "What makes it work is what never changes: tempo, key and bed. This is how the game can move between moods while you drive, one layer at a time, on a bar line.",
+			"wait": "next",
+			"do": [
+				["song", "mix"],
+				["mutes", []],
+				["run", 0],
+				["play"]
+			]
+		},
+		{
+			"say": "Now your side of it. Which neighbors may the race use, and for what? \"Half-time in the big empty places, a roll for a chase\" is all I need. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

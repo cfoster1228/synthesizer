@@ -1,0 +1,59 @@
+{
+	"id": "genre_06_family",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "The family",
+	"minutes": 5,
+	"summary": "Six styles around yours: how fast they are, how old, and who took what.",
+	"steps": [
+		{
+			"say": "The styles next door, by speed. Tap a name to hear a sketch of it. I made these from descriptions of each style, not from anyone's track. Try three.",
+			"wait": {"tried": 3},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["map", "tempos"]
+			],
+			"controls": ["map"],
+			"after": "All sketches, all synthetic. Each has its own lesson further down."
+		},
+		{
+			"say": "There are two camps. The top three sit around 140, and their drums step at half that speed. The lower four mostly run at 160 and up, on drums that began as a recorded break.",
+			"wait": "next",
+			"do": [["map", "tempos"]]
+		},
+		{
+			"say": "Listen for it. Tap DUBSTEP, then JUNGLE.",
+			"wait": {"tried": [2, 3]},
+			"do": [["map", "tempos"]],
+			"controls": ["map"],
+			"after": "Nod along: dubstep moves at a walk, jungle at a run. The clocks are only 25 beats a minute apart."
+		},
+		{
+			"say": "The same styles by age, roughly. Jungle came first, in Britain in the early nineties: funk drum breaks sped up, over the bass of Jamaican dub.",
+			"wait": "next",
+			"do": [["map", "years"]]
+		},
+		{
+			"say": "Breakcore took jungle's drums apart. Atmospheric drum and bass left them whole and laid them under long chords. Yours takes the cuts from one and the bed from the other.",
+			"wait": "next",
+			"do": [["map", "years"]]
+		},
+		{
+			"say": "Dubstep, wave and phonk are more like cousins: other drums, the same deep bass and dark rooms. Your long list of 88 has traces of all three.",
+			"wait": "next"
+		},
+		{
+			"say": "So for any track, ask three things. How fast? Is the snare on two and four, or only on three? And who leads: drums, bass or chords? The next lessons answer that for each style.",
+			"wait": "next"
+		}
+	]
+}

@@ -1,0 +1,87 @@
+{
+	"id": "genre_03_lengths",
+	"course": "genres",
+	"unit": "A · Your genre",
+	"title": "How long things last",
+	"minutes": 5,
+	"summary": "Intros, drum runs, breaks and outros, in bars and in seconds.",
+	"steps": [
+		{
+			"say": "A bar lasts 1.4 seconds at this speed, and eight bars about eleven. Nearly everything is built from eights. Press PLAY and sit through eight of them: the intro.",
+			"wait": {"playing": true, "reach": 8},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "atmos"],
+				["mutes", []],
+				["run", 0]
+			],
+			"controls": ["play"],
+			"after": "In your fifteen the middle one takes 8 bars to get to the drums. They run from none at all to 32."
+		},
+		{
+			"say": "Once the drums are in, they stay. Here for 48 bars, 67 seconds. The longest stretch without a break is somewhere from 32 to 192 bars in each of your fifteen.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["run", 8],
+				["mark", 8, 48],
+				["play"]
+			]
+		},
+		{
+			"say": "192 bars looks like this. It's Killsho, measured from your file: four and a half minutes of drums, no break at all.",
+			"wait": "next",
+			"do": [["map", "m08"]]
+		},
+		{
+			"say": "And this is tokyona, with three breaks: 4 bars, 21 and 15. The red row has thin gaps too. Those are drop-outs, a few beats long, and not breaks.",
+			"wait": "next",
+			"do": [["map", "m13"]]
+		},
+		{
+			"say": "Breaks come in two sizes. A breath: two to four bars, over before you miss the drums. Or a real one: seven bars and more. Your fifteen have ten of the first kind and seven of the second.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["run", 52],
+				["mark", 56, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "Back on our map. Tap a section that lasts about a minute.",
+			"wait": {"section": [1, 3]},
+			"do": [["song", "atmos"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "That one is eight bars, eleven seconds.",
+			"after": "40 bars is 56 seconds, 48 bars is 67. A minute of drums feels short as long as something small keeps changing."
+		},
+		{
+			"say": "The outro is the intro backwards: the drums leave, the bed stays, and about nine bars later it's over.",
+			"wait": "next",
+			"do": [
+				["song", "atmos"],
+				["mutes", []],
+				["run", 96],
+				["mark", 104, 8],
+				["play"]
+			]
+		},
+		{
+			"say": "Worth knowing by heart, at 172: 4 bars is 6 seconds, 8 is 11, 16 is 22, 32 is 45. \"Let the break breathe for 16\" is a note I can build right away. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

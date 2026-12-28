@@ -13,7 +13,7 @@ const Files = preload("res://core/files.gd")
 
 const BUILTIN_SCREENS: PackedStringArray = [
 	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
-	"drum", "fam", "seq", "tape", "fx", "mix",
+	"drum", "fam", "seq", "tape", "fx", "mix", "map",
 	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden",
 ]
 const BUILTIN_THEMES: PackedStringArray = ["dusk", "daylight", "terminal"]
@@ -29,6 +29,12 @@ const SOUND_LESSONS: PackedStringArray = [
 	"sound_01_layers", "sound_02_clocks", "sound_03_two_step", "sound_04_loose", "sound_05_roots",
 	"sound_06_color", "sound_07_bright", "sound_08_near_far", "sound_09_punch", "sound_10_bass",
 	"sound_11_width", "sound_12_changes", "sound_13_notes",
+]
+## The third course: how a style's songs are put together.
+const GENRE_LESSONS: PackedStringArray = [
+	"genre_01_map", "genre_02_stack", "genre_03_lengths", "genre_04_doorways", "genre_05_fifteen",
+	"genre_06_family", "genre_07_jungle", "genre_08_atmospheric", "genre_09_breakcore", "genre_10_dubstep",
+	"genre_11_wave", "genre_12_phonk", "genre_13_which", "genre_14_borrow", "genre_15_build",
 ]
 const USER_DIR := "user://mods"
 
@@ -193,7 +199,7 @@ func lesson_paths() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id in BUILTIN_LESSONS:
 		out.append("res://lessons/%s.json" % id)
-	for id in SOUND_LESSONS:
+	for id in SOUND_LESSONS + GENRE_LESSONS:
 		out.append("res://lessons/%s.json" % id)
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)

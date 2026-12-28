@@ -232,6 +232,37 @@ func _solve(lp: Node) -> void:
 				push_error("a wrong pick was accepted")
 			lp.hear(lp._order.find(int(w["pick"])))
 			lp.pick()
+	if w.has("section"):
+		for i in (App.song_map["sections"] as Array).size():       # a wrong one first
+			if not w["section"].has(float(i)):
+				lp.map_section(i)
+				if lp._check():
+					push_error("a tap on the wrong section was accepted")
+				break
+		lp.map_section(int(w["section"][0]))
+	if w.has("tried"):
+		for i in (w["tried"] if w["tried"] is Array else range(int(w["tried"]))):
+			lp.map_row(int(i))
+			await _frames(2)
+	if w.has("leafed"):
+		for i in int(w["leafed"]):
+			lp.map_flip(1)
+			await _frames(2)
+	if w.has("shown"):
+		for i in 20:
+			if w["shown"].has(App.song_map["id"]):
+				break
+			lp.map_flip(1)
+	if w.has("cells"):
+		for r: String in w["cells"]:
+			var want: Array = w["cells"][r]
+			for j in want.size():
+				if want[j] != null and int(App.song_map["rows"][int(r)]["on"][j]) != int(want[j]):
+					lp.map_cell(int(r), j, int(want[j]))
+	if w.has("copied"):
+		lp.map_copy()
+	if w.has("reach") and App.map_bar() < float(w["reach"]) - 1.0:
+		App.map_go(float(w["reach"]) - 0.5)
 	if w.has("muted"):
 		for t in 4:
 			if (int(App.song["mutes"][t]) != 0) != w["muted"].has(float(t)):

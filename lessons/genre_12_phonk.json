@@ -1,0 +1,93 @@
+{
+	"id": "genre_12_phonk",
+	"course": "genres",
+	"unit": "B · The neighbors",
+	"title": "Drift phonk",
+	"minutes": 4,
+	"summary": "A cowbell, a growling 808, and no patience at all.",
+	"steps": [
+		{
+			"say": "Drift phonk grew up in Russia in the late 2010s, out of old Memphis rap tapes, and spread with videos of drifting cars. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["space", 0.0],
+				["song", "phonk"],
+				["mutes", []],
+				["stay", 8, 16]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "The tune is on a cowbell: the one from an eighties drum machine, tuned to notes and overdriven. Two bars, round and round.",
+			"wait": "next",
+			"do": [
+				["song", "phonk"],
+				["mutes", [0, 1, 3]],
+				["stay", 8, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "Under it is an 808: a bass drum with a long tail, tuned, and pushed until it growls. Kick and bass are nearly one sound.",
+			"wait": "next",
+			"do": [
+				["song", "phonk"],
+				["mutes", [2, 3]],
+				["stay", 8, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "All of it is too loud on purpose. The dirt is the style.",
+			"wait": "next",
+			"do": [
+				["song", "phonk"],
+				["mutes", []],
+				["stay", 8, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The map is short and simple. The cowbell behind a closed filter, as if from the next room, and then everything at once. Tap INTRO and wait.",
+			"wait": {"section": [0], "reach": 9},
+			"do": [["song", "phonk"], ["mutes", []], ["play"]],
+			"controls": ["map"],
+			"wrong": "INTRO is the first box.",
+			"after": "No build. After eight bars the door just opened."
+		},
+		{
+			"say": "A short break, a second drop, and out. This one is two and a half minutes, and I left out the rap: a few words from an old tape, looped and buried in the mix.",
+			"wait": "next",
+			"do": [
+				["song", "phonk"],
+				["mutes", []],
+				["run", 36],
+				["play"]
+			]
+		},
+		{
+			"say": "Shared with yours: not much, apart from cars. Number 12 on your long list, interlewd, leans this way.",
+			"wait": "next",
+			"do": [
+				["song", "phonk"],
+				["mutes", []],
+				["stay", 8, 16],
+				["play"]
+			]
+		},
+		{
+			"say": "The real thing: Kaito Shoma, Scary Garry. Kordhell, Murder in My Mind. For the racer, it's the sound of showing off. A rival's theme? Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

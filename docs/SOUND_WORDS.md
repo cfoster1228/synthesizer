@@ -148,3 +148,20 @@ These complaints sound alike and need different fixes:
 | Cut | A switch with no overlap. | crossfade | drums, bass and effects do this |
 | Crossfade | One fades out as the next fades in. | cut | `bed_crossfade_beats` |
 | Seam | The join between two parts. |  | bar lines, what stays constant |
+
+## Songs and styles
+
+From the third course, [Know the genres](GENRES.md).
+
+| Word | Means | Opposite | In the racer's kit |
+|---|---|---|---|
+| Section | A stretch with the same layers, usually 8 bars or a multiple of 8. |  | 8-bar loops |
+| Arrangement, map | Which layers play in which bars. |  | the path through the states |
+| Intro, outro | The way in and the way out. Often the bed alone. |  | `BED_ONLY` |
+| Doorway | The bar or two where one section turns into the next. |  | `auto_riser`, `auto_impact`, `drums_fills` |
+| Breakbeat, break | A drum loop cut from a recording of a drummer. "Break" can also mean the breakdown. |  | a new stem |
+| Four on the floor | A kick on every beat. | half-time | a new stem |
+| Trap hats | Fast hi-hats that stumble into rolls. |  | a new stem |
+| 808 | A bass drum with a long, tuned tail. |  | a new stem |
+| Stab | One short chord, hit once. Often into an echo. | pad | a new stem |
+| Supersaw | Many slightly detuned saw waves at once. Wide and bright. |  | a new stem |

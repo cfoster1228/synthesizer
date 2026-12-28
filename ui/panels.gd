@@ -412,16 +412,20 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	_body.add_child(_choices(["Play the instrument", "Talk about sound"], 2, 1 if _course == "sound" else 0, func(i: int):
-		_course = ["play", "sound"][i]
+	var courses: PackedStringArray = ["play", "sound", "genres"]
+	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres"], 3, courses.find(_course), func(i: int):
+		_course = courses[i]
 		_picked = ""
 		open("learn")
 		_scroll.set_deferred("scroll_vertical", 0)))
-	if _course == "sound":
-		_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
-		_body.add_child(_button("Word list", open.bind("words")))
-	else:
-		_body.add_child(_label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14))
+	match _course:
+		"sound":
+			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
+			_body.add_child(_button("Word list", open.bind("words")))
+		"genres":
+			_body.add_child(_label("How the racer's kind of music is put together: which layers, for how many bars, and what happens in between. Then the styles next door. You get a map of each song and can tap it. Use headphones.", true, 14))
+		_:
+			_body.add_child(_label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14))
 	var shown: Array = lessons.in_course(_course)
 	var suggested: String = lessons.suggested(_course)
 	if _picked == "" or not shown.any(func(l: Dictionary) -> bool: return l["id"] == _picked):
