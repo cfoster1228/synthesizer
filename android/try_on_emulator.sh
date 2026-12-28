@@ -5,7 +5,7 @@
 set -u
 APKS=$1; OUT=$2; API=${API:-34}
 PKG=io.github.cfoster1228.sprocket
-IMAGE="system-images;android-$API;google_apis;x86_64"
+IMAGE="system-images;android-$API;default;x86_64"    # plain Android: Google's services swamp a small machine
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
 mkdir -p "$OUT" "$ANDROID_AVD_HOME"
@@ -34,6 +34,8 @@ done
 say "phone is up: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), runs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 sleep 10
 adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global hide_error_dialogs 1      # "System UI isn't responding" would cover everything
 adb shell settings put secure immersive_mode_confirmations confirmed    # "Viewing full screen, got it?"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 # a camera hole in the middle of the short edge, like a Pixel's

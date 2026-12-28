@@ -58,6 +58,8 @@ var _play_state := -1
 var _tray := Rect2()
 var _bezel := Rect2()
 var _leave_at := 0
+var _touched_at := 0
+var _awake := true
 var _ctx_part := ""
 
 
@@ -548,8 +550,17 @@ func _process(_dt: float) -> void:
 		var now := Time.get_ticks_msec()
 		if now > _look_again:
 			_look_again = now + 700
+			# music keeps the screen on; a phone put down goes to sleep as usual
+			var busy: bool = playing or e.recording or App.mic_recording or App.busy != "" or now - _touched_at < 180000
+			if busy != _awake:
+				_awake = busy
+				DisplayServer.screen_set_keep_on(busy)
 			if DisplayServer.get_display_safe_area() != _safe:
 				fit()
+
+
+func _input(_ev: InputEvent) -> void:
+	_touched_at = Time.get_ticks_msec()
 
 
 func _notification(what: int) -> void:
