@@ -63,7 +63,7 @@ waiting_for() {     # <seconds> <words>: until the app has said them
 open_app() {        # start it, and once more if Android threw it out while starting
   for try in 1 2; do
     adb logcat -c
-    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+    adb shell monkey -p $PKG --pct-syskeys 0 -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
     waiting_for 75 "OnGodotMainLoopStarted" && return 0
   done; return 1
 }
@@ -76,7 +76,7 @@ tap_text() {        # press the button that has these words on it
 
 say "=== self-test"
 adb install -r "$APKS/sprocket-selftest.apk" 2>&1 | tail -1
-open_app
+open_app || fail "the app does not start"
 window() {          # <name>: wait for the app to show this window, take its picture
   waiting_for "${2:-60}" "NOW SHOWING $1" || return 1
   sleep 3; adb exec-out screencap -p > "$OUT/window_$1.png"
@@ -103,7 +103,8 @@ adb uninstall $PKG | tail -1
 
 say "=== the real app (the same as sprocket.apk, but for this computer's kind of processor)"
 adb install -r "$APKS/sprocket-try.apk" 2>&1 | tail -1
-open_app; sleep 8
+open_app || fail "the app does not start"
+sleep 8
 adb exec-out screencap -p > "$OUT/app_start.png"
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
 say "first minutes of a new player: start the first lesson, play middle C, look through the list"
@@ -119,7 +120,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 3          # closes the menu
 adb exec-out screencap -p > "$OUT/app_after_back.png"
 say "closing and coming back"
 adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
+adb shell monkey -p $PKG --pct-syskeys 0 -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
 adb exec-out screencap -p > "$OUT/app_back.png"
 say "leaving by the back gesture: two for the lesson, two more for the app"
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 4
