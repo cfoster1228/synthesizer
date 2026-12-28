@@ -1,9 +1,13 @@
 extends SceneTree
-## Runs the real-time engine for a few seconds and reports whether it kept up.
+## Plays for a few seconds through the real output and reports whether the
+## engine kept up.
+##   godot --headless --path . --script res://tests/live_test.gd
+## Add "-- --old-engine" to try the original engine.
 
 var app: Node
 var frames := 0
 var t_start := 0
+var _done := false
 
 
 func _initialize() -> void:
@@ -12,31 +16,29 @@ func _initialize() -> void:
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	if frames < 0:
+	if _done:
 		return false
 	if app == null:
 		app = root.get_node_or_null("App")
 		if app == null:
-			if frames > 10:
-				print("NO APP AUTOLOAD")
-				return true
-			return false
-		print("threaded=", app.engine.is_threaded(), " capacity=", app.engine._capacity, " comp=", app.engine.comp, " driver=", AudioServer.get_driver_name(), " mix_rate=", AudioServer.get_mix_rate(), " latency=", AudioServer.get_output_latency())
-		app.engine.target_fill = 6000
+			return frames > 10
+		print("engine: ", "fast" if app.engine.FULL else "original", "   fast phone output: ", app.fast_output, "   driver: ", AudioServer.get_driver_name(), " at ", AudioServer.get_mix_rate(), " Hz   delay: %.0f ms" % (app.sound_delay() * 1000.0))
+		if not app.engine.FULL:
+			app.engine.target_fill = 6000    # the silent test driver takes sound in big gulps
 		app.press("t1", 60)
 		app.press("t2", 64)
 		app.press("t3", 67)
+		app.roll("groove")
 		app.toggle_play()
 	var ms := Time.get_ticks_msec() - t_start
 	if ms > 1500 and ms < 1600:
 		app.set_mode("drum")
 		app.hit_drum(0)
 	if ms > 4000:
-		var pb = app._player.get_stream_playback()
-		print("skips=", pb.get_skips(), " queued=", app.engine.queued_frames(), " cpu_load=", "%.3f" % app.engine.cpu_load, " pos=", app.engine.pos, " peak=", "%.3f" % app.engine.out_peak, " step=", app.engine.cur_step, " frames=", frames)
+		var played: float = app.engine.pos / 44100.0
+		print("played %.2f s of sound in %.2f s   load %.1f%%   peak %.2f   step %d   frames %d" % [played, ms / 1000.0, float(app.engine.cpu_load) * 100.0, app.engine.out_peak, app.engine.cur_step, frames])
 		app.release_all()
 		app.stop()
 		app.shutdown()
-		app = null
-		frames = -100000
+		_done = true
 	return false

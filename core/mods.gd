@@ -5,7 +5,7 @@ extends RefCounted
 ## The mods folder lives next to the saved projects (the MODS panel has a
 ## button that opens it):
 ##     mods/screens/*.gd     custom screens
-##     mods/themes/*.json    colour themes
+##     mods/themes/*.json    color themes
 ##     mods/lessons/*.json   your own lessons
 
 const ScreenMod = preload("res://core/screen_mod.gd")
@@ -13,7 +13,7 @@ const Files = preload("res://core/files.gd")
 
 const BUILTIN_SCREENS: PackedStringArray = [
 	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
-	"drum", "seq", "tape", "mix",
+	"drum", "fam", "seq", "tape", "fx", "mix",
 	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden",
 ]
 const BUILTIN_THEMES: PackedStringArray = ["dusk", "daylight", "terminal"]
@@ -21,13 +21,14 @@ const BUILTIN_LESSONS: PackedStringArray = [
 	"01_hello", "02_high_low", "03_twelve_notes", "04_steps", "05_major_scale",
 	"06_keys_and_lock", "07_beat", "08_first_groove", "09_intervals", "10_chords",
 	"11_progressions", "12_minor", "13_melody", "14_step_melody", "15_tape",
-	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_mods",
+	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_fam",
+	"21_kick", "22_never_same", "23_cables", "24_fx", "25_mods",
 ]
 const USER_DIR := "user://mods"
 
 const STARTER := """extends "res://core/screen_mod.gd"
-# My first screen. Edit this file, save it, then press RELOAD in the MODS
-# panel. If nothing shows up, look for red text in Godot's Output panel.
+# My first screen. Change something, then press "Save and run".
+# Nothing can break: if there is a mistake, the old screen stays.
 
 var dots: Array = []
 
@@ -52,7 +53,24 @@ func update(dt: float) -> void:
 func draw(c: CanvasItem) -> void:
 	text(c, Vector2(w / 2, 30), "play something", 16, col("dim"), 1)
 	for d in dots:
-		c.draw_circle(Vector2(d["x"], d["y"]), d["size"], col("c"))
+		dot(c, Vector2(d["x"], d["y"]), d["size"], col("c"))
+"""
+
+## Ready-made beginnings for the editor on the phone.
+const STARTER_THEME := """{
+  "name": "My colors",
+  "colors": {
+    "body": "#2b2233",
+    "panel": "#3a2c42",
+    "panel_lo": "#1e1626",
+    "button": "#4d3a58",
+    "screen_bg": "#120c18",
+    "screen_a": "#ff7ab8",
+    "screen_b": "#7ce0c3",
+    "screen_c": "#ffd166",
+    "screen_d": "#8ab4ff"
+  }
+}
 """
 
 var app: Node
@@ -93,7 +111,7 @@ func _seed_user_folder() -> void:
 		return
 	var f := FileAccess.open(marker, FileAccess.WRITE)
 	if f != null:
-		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   colour themes (.json files)\nlessons/  your own lessons (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
+		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   color themes (.json files)\nlessons/  your own lessons (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
 		f.close()
 	f = FileAccess.open(USER_DIR + "/screens/my_first_screen.gd", FileAccess.WRITE)
 	if f != null:
@@ -172,3 +190,26 @@ func lesson_paths() -> PackedStringArray:
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)
 	return out
+
+
+# ---------------------------------------------------- editing on the device
+
+## Every file of the user's own, as [folder, name].
+func user_files() -> Array:
+	var out: Array = []
+	for kind: Array in [["screens", ".gd"], ["themes", ".json"], ["lessons", ".json"]]:
+		for file in Files.list_files("%s/%s" % [USER_DIR, kind[0]], kind[1]):
+			out.append([kind[0], file])
+	return out
+
+
+## Check a screen's script before it replaces the running one. Returns "" if
+## it is fine, or a sentence about what is wrong.
+static func check_script(source: String) -> String:
+	if not source.strip_edges().begins_with("extends"):
+		return "The first line must be: extends \"res://core/screen_mod.gd\""
+	var test := GDScript.new()
+	test.source_code = source
+	if test.reload() != OK or not test.can_instantiate():
+		return "There is a mistake in it, so it was not switched on. Check the last thing you changed: a missing bracket, quote or tab is the usual one."
+	return ""

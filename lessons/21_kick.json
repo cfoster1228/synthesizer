@@ -1,0 +1,85 @@
+{
+	"id": "22_kick",
+	"unit": "8 · FAM",
+	"title": "Kicks, and rhythms that make themselves",
+	"minutes": 5,
+	"summary": "Four on the floor, shaping a kick, and the oldest trick in rhythm: spreading hits evenly.",
+	"steps": [
+		{
+			"say": "Now the drum. Press KICK, then light the lamps 1, 2, 3 and 4.",
+			"wait": {"part": "kick", "kick_steps": [0, 4, 8, 12]},
+			"do": [
+				["stop"],
+				["mode", "fam"],
+				["pattern", 6],
+				["clear", "fam"],
+				["clear", "drums"],
+				["clear", "notes"],
+				["part", "voice"],
+				["lane", "note"],
+				["loop", true, 0, 4],
+				["metronome", false],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", true],
+				["kick_on", true],
+				["key", 0],
+				["scale", "major"],
+				["tempo", 122],
+				["fam_sound", "kick", 3],
+				["part", "voice"]
+			],
+			"controls": ["part_kick"],
+			"steps": [0, 4, 8, 12]
+		},
+		{
+			"say": "Press PLAY.",
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Four on the floor: the pulse of house and techno."
+		},
+		{
+			"say": "Step through a few with SOUND. An 808 is round and long, a 909 hard and short, and the rest go further out.",
+			"wait": {"new_sound": true},
+			"controls": ["fam_sound"]
+		},
+		{
+			"say": "DECAY, the third knob, is how long it rings. Long is huge but fills all the space; short leaves room for a bass. Turn it and listen.",
+			"wait": {"page": "KICK", "knob": 2},
+			"do": [
+				["page", "KICK"]
+			],
+			"controls": ["knob3"]
+		},
+		{
+			"say": "A pattern doesn't have to be sixteen steps long. On the GROOVE page, turn the third knob, STEPS, down to 8.",
+			"wait": {"page": "GROOVE", "length": 8},
+			"controls": ["page_GROOVE", "knob3"]
+		},
+		{
+			"say": "Next, the MAKER page. Makers write rhythms for you. Turn the first knob to Euclid: it spreads a number of hits as evenly as they will go.",
+			"wait": {"page": "MAKER", "maker": 1},
+			"controls": ["page_MAKER", "knob1"]
+		},
+		{
+			"say": "HITS says how many. Set it to 3. Three into eight won't divide evenly, so the rhythm has to lean: long, long, short.",
+			"wait": {"kick_hits": 3},
+			"controls": ["knob2"],
+			"after": "The tresillo, the lean in Cuban son, reggaeton and a great deal of pop."
+		},
+		{
+			"say": "TURN starts the same rhythm from another place. Turn it, and hear how the weight moves.",
+			"wait": {"knob": 2},
+			"controls": ["knob3"]
+		},
+		{
+			"say": "Drummers in Africa and the Middle East worked these out by ear long before anyone saw they were Euclid's math from 300 BC. Try other numbers of hits, and other makers. DRUM mode has a MAKER page for each drum, too.",
+			"wait": "next"
+		},
+		{
+			"say": "Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

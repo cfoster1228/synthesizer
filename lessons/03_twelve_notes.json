@@ -7,115 +7,43 @@
 	"steps": [
 		{
 			"say": "Western music uses only twelve different notes, then repeats them higher and lower. From one C to the next there are seven white keys and five black. Play all twelve in order, starting on the glowing C.",
-			"wait": {
-				"seq": [
-					60,
-					61,
-					62,
-					63,
-					64,
-					65,
-					66,
-					67,
-					68,
-					69,
-					70,
-					71
-				]
-			},
+			"wait": {"seq": [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			],
 			"after": "Twelve notes. Everything is built from those."
 		},
 		{
 			"say": "White keys are named with the letters A to G. Starting from C they run C D E F G A B, then C again. Play the white keys from C up to the next C.",
-			"wait": {
-				"seq": [
-					60,
-					62,
-					64,
-					65,
-					67,
-					69,
-					71,
-					72
-				]
-			}
+			"wait": {"seq": [60, 62, 64, 65, 67, 69, 71, 72]}
 		},
 		{
-			"say": "Black keys borrow names from their neighbours. The black key just right of C is 'C sharp', written C#. Sharp means a little higher. Play C, then C#.",
-			"wait": {
-				"seq": [
-					60,
-					61
-				]
-			}
+			"say": "Black keys borrow names from their neighbors. The black key just right of C is 'C sharp', written C#. Sharp means a little higher. Play C, then C#.",
+			"wait": {"seq": [60, 61]}
 		},
 		{
 			"say": "That same black key sits just left of D, so it has a second name: 'D flat', written Db. Flat means a little lower. One key, two names. Play D, then the black key just below it.",
-			"wait": {
-				"seq": [
-					62,
-					61
-				]
-			}
+			"wait": {"seq": [62, 61]}
 		},
 		{
 			"say": "Now without the glow. Find these by name, in any octave: E, then G, then B. If you miss, I'll tell you what you hit.",
-			"wait": {
-				"seq": [
-					64,
-					67,
-					71
-				],
-				"any_octave": true
-			},
+			"wait": {"seq": [64, 67, 71], "any_octave": true},
 			"hide_keys": true
 		},
 		{
 			"say": "Two black keys: F# (just right of F), then Bb (just left of B).",
-			"wait": {
-				"seq": [
-					66,
-					70
-				],
-				"any_octave": true
-			},
+			"wait": {"seq": [66, 70], "any_octave": true},
 			"hide_keys": true
 		},
 		{
-			"say": "That is the whole alphabet of music: C, C#, D, D#, E, F, F#, G, G#, A, A#, B. You don't need to memorise it today. The strip up here names what you play whenever lessons are off.",
+			"say": "That is the whole alphabet of music: C, C#, D, D#, E, F, F#, G, G#, A, A#, B. You don't need to memorize it today. The strip up here names what you play whenever lessons are off.",
 			"wait": "next"
 		}
 	]

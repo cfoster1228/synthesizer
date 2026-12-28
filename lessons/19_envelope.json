@@ -9,129 +9,59 @@
 			"say": "An envelope is how a sound's loudness changes from key-down to silence. It has four knobs: Attack, Decay, Sustain, Release. This is the ENVELOPE page.",
 			"wait": "next",
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				],
-				[
-					"reset_slot",
-					0
-				],
-				[
-					"page",
-					"ENVELOPE"
-				],
-				[
-					"fx",
-					0
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"],
+				["reset_slot", 0],
+				["page", "ENVELOPE"],
+				["fx", 0]
 			]
 		},
 		{
 			"say": "ATTACK is how long the sound takes to reach full volume. Turn the first knob up and play: notes swell in instead of starting at once.",
-			"wait": {
-				"knob": 0,
-				"above": 0.5
-			},
-			"controls": [
-				"knob1"
-			]
+			"wait": {"knob": 0, "above": 0.5},
+			"controls": ["knob1"]
 		},
 		{
 			"say": "Bring ATTACK back to nearly zero for a sharp start.",
-			"wait": {
-				"knob": 0,
-				"below": 0.1
-			},
-			"controls": [
-				"knob1"
-			]
+			"wait": {"knob": 0, "below": 0.1},
+			"controls": ["knob1"]
 		},
 		{
 			"say": "SUSTAIN is the level a note settles at while you hold the key, and DECAY is how long it takes to fall there. Turn SUSTAIN, the third knob, to zero and hold a key: the note now dies away by itself, like a piano.",
-			"wait": {
-				"knob": 2,
-				"below": 0.05
-			},
-			"controls": [
-				"knob3"
-			]
+			"wait": {"knob": 2, "below": 0.05},
+			"controls": ["knob3"]
 		},
 		{
 			"say": "With sustain at zero, DECAY sets how long the note lasts. Try it short, then long.",
-			"wait": {
-				"knob": 1
-			},
-			"controls": [
-				"knob2"
-			]
+			"wait": {"knob": 1},
+			"controls": ["knob2"]
 		},
 		{
 			"say": "RELEASE is the fade after you let go. Turn the fourth knob up and tap short notes: they ring on.",
-			"wait": {
-				"knob": 3,
-				"above": 0.6
-			},
-			"controls": [
-				"knob4"
-			]
+			"wait": {"knob": 3, "above": 0.6},
+			"controls": ["knob4"]
 		},
 		{
 			"say": "Slow attack, high sustain and long release make a pad. Fast attack, no sustain and short decay make a pluck or a bass. Now open the MOTION page and raise the second knob, VIBRATO, which wobbles the pitch like a singer's voice.",
-			"wait": {
-				"page": "MOTION",
-				"knob": 1,
-				"above": 0.3
-			},
-			"controls": [
-				"page_MOTION",
-				"knob2"
-			]
+			"wait": {"page": "MOTION", "knob": 1, "above": 0.3},
+			"controls": ["page_MOTION", "knob2"]
 		},
 		{
 			"say": "Effects come after the sound is made. Use the EFFECT control to choose Echo, and play short notes.",
-			"wait": {
-				"fx": 1
-			},
-			"controls": [
-				"fx"
-			]
+			"wait": {"fx": 1},
+			"controls": ["fx"]
 		},
 		{
 			"say": "I've put sound 1 back the way it was. Every one of the eight sounds has its own envelope, motion and effect.",
 			"wait": "next",
 			"do": [
-				[
-					"reset_slot",
-					0
-				]
+				["reset_slot", 0]
 			]
 		}
 	]

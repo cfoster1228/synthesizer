@@ -25,4 +25,4 @@ const TAPE_CHUNK := 65536
 const TAPE_SECONDS := 480
 
 const APP_NAME := "Sprocket"
-const VERSION := "0.1"
+const VERSION := "0.2"

@@ -7,113 +7,51 @@
 	"steps": [
 		{
 			"say": "Sound is vibration. Fast vibration sounds high, slow sounds low. On the keys, left is lower and right is higher. Play the glowing key on the left, then the one in the middle.",
-			"wait": {
-				"seq": [
-					60,
-					72
-				]
-			},
+			"wait": {"seq": [60, 72]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			],
 			"after": "Both of those notes are called C."
 		},
 		{
 			"say": "They share a name because the higher one vibrates exactly twice as fast, and our ears hear that as 'the same note, higher'. That distance is called an octave. HEAR IT plays three C notes, an octave apart.",
 			"wait": "next",
-			"demo": [
-				[
-					60,
-					0.5
-				],
-				[
-					72,
-					0.5
-				],
-				[
-					84,
-					0.9
-				]
-			]
+			"demo": [[60, 0.5], [72, 0.5], [84, 0.9]]
 		},
 		{
 			"say": "The black keys come in groups of two and three, over and over. C is always the white key just left of a group of two. Play all three C keys, low to high.",
-			"wait": {
-				"seq": [
-					60,
-					72,
-					84
-				]
-			}
+			"wait": {"seq": [60, 72, 84]}
 		},
 		{
-			"say": "The screen keys cover two octaves. The OCTAVE control slides them lower or higher (so do Z and X on a computer keyboard). Press its left arrow to go down to 3.",
-			"wait": {
-				"octave": 3
-			},
-			"controls": [
-				"octave"
-			]
+			"say": "You only see a part of the keyboard. OCTAVE slides it lower or higher (so do Z and X on a computer keyboard). Press its left arrow to go down to 3.",
+			"say_phone": "You only see a part of the keyboard. OCTAVE slides it lower or higher. Press its left arrow to go down to 3.",
+			"wait": {"octave": 3},
+			"controls": ["octave"]
 		},
 		{
 			"say": "Play a few low notes. Bass parts live down here.",
-			"wait": {
-				"notes": 4
-			}
+			"wait": {"notes": 4}
 		},
 		{
 			"say": "Now take OCTAVE up to 5.",
-			"wait": {
-				"octave": 5
-			},
-			"controls": [
-				"octave"
-			]
+			"wait": {"octave": 5},
+			"controls": ["octave"]
 		},
 		{
 			"say": "Play a few high notes. Tunes that need to stand out often sit up here.",
-			"wait": {
-				"notes": 4
-			}
+			"wait": {"notes": 4}
 		},
 		{
 			"say": "Set OCTAVE back to 4. That is home, with middle C on the far left.",
-			"wait": {
-				"octave": 4
-			},
-			"controls": [
-				"octave"
-			]
+			"wait": {"octave": 4},
+			"controls": ["octave"]
 		}
 	]
 }

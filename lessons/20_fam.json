@@ -1,0 +1,76 @@
+{
+	"id": "21_fam",
+	"unit": "8 · FAM",
+	"title": "A groove in one minute",
+	"minutes": 4,
+	"summary": "Draw a tune with your finger, set accents, and let the dice help.",
+	"steps": [
+		{
+			"say": "FAM is a second instrument in here, made from two by David Amo: a voice and a kick drum, each with sixteen steps of its own. The lamps switch steps on. Light the ones marked 1, 2, 3 and 4.",
+			"wait": {"voice_steps": [0, 4, 8, 12]},
+			"do": [
+				["stop"],
+				["mode", "fam"],
+				["pattern", 6],
+				["clear", "fam"],
+				["clear", "drums"],
+				["clear", "notes"],
+				["part", "voice"],
+				["lane", "note"],
+				["loop", true, 0, 4],
+				["metronome", false],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", true],
+				["kick_on", true],
+				["key", 0],
+				["scale", "major"],
+				["tempo", 112],
+				["fam_sound", "voice", 0]
+			],
+			"steps": [0, 4, 8, 12]
+		},
+		{
+			"say": "Press PLAY.",
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "One low note on every beat."
+		},
+		{
+			"say": "Under the lamps is the NOTE lane. Higher up is a higher note, and only notes of your key are there. Draw a hilly line across all sixteen steps.",
+			"wait": {"fam_steps": 12, "tune": 4},
+			"controls": ["lanes"],
+			"after": "Whatever you draw, it is in tune."
+		},
+		{
+			"say": "What turns a row of notes into a groove is that some are louder. Press LOUD, and pull a few steps well down.",
+			"wait": {"lane": "loud", "lane_used": "loud"},
+			"controls": ["lane_loud"]
+		},
+		{
+			"say": "Tap a lit lamp and it turns yellow: an accent, the loudest of all. Accent the first step.",
+			"wait": {"voice_accents": [0]},
+			"steps": [0]
+		},
+		{
+			"say": "SOUND steps through David's sixteen voices, or tap the name for the list. Try some.",
+			"wait": {"new_sound": true},
+			"controls": ["fam_sound"]
+		},
+		{
+			"say": "No idea where to start? Press DICE, then GROOVE: a new voice, kick and tune, always in your key. Roll until one makes you nod.",
+			"wait": {"roll": "groove"},
+			"controls": ["surface_dice", "dice"]
+		},
+		{
+			"say": "UNDO brings back the one before, as far as you like. Dice are a beginning, not an ending: press NOTE and change what they made.",
+			"wait": {"lane": "note"},
+			"controls": ["lane_note"]
+		},
+		{
+			"say": "Everything here belongs to the pattern, next to its drums and notes, and records onto the tape like any other sound. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

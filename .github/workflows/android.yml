@@ -1,0 +1,103 @@
+# Builds the Android app and tries it on a virtual phone.
+# The finished app is on the run's page, under "Artifacts".
+name: Android app
+
+on:
+  push:
+    branches: [fam-and-android]
+  workflow_dispatch:
+
+permissions:
+  contents: write     # to hand test pictures and build logs back on the branch "build-output"
+
+concurrency:
+  group: android-app
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+
+jobs:
+  build:
+    if: "!contains(github.event.head_commit.message, '[skip android]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sound engine, compiled for Android
+        run: |
+          export ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/29.* | tail -1)
+          echo "NDK: $ANDROID_NDK_HOME"
+          native/build.sh android
+          READELF=$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/llvm-readelf)
+          for f in addons/sprocket_engine/*.android.*.so; do ls -la "$f"; "$READELF" -lW "$f" | grep LOAD | awk '{print $NF}' | sort -u; "$READELF" -d "$f" | grep NEEDED; done
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-android
+      - name: Get Godot and its Android templates
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -sSfL -o godot.zip "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && mv "Godot_v${GODOT_VERSION}_linux.x86_64" godot && rm godot.zip
+          curl -sSfL -o templates.tpz "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q templates.tpz 'templates/android_*.apk' templates/version.txt && rm templates.tpz
+      - name: Build the app
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot build
+          ln -s ~/godot/templates ~/.local/share/godot/export_templates/$(cat ~/godot/templates/version.txt)
+          cat > ~/.config/godot/editor_settings-4.8.tres <<CFG
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          CFG
+          for kind in RELEASE DEBUG; do
+            export GODOT_ANDROID_KEYSTORE_${kind}_PATH=$PWD/android/sideload.keystore
+            export GODOT_ANDROID_KEYSTORE_${kind}_USER=sprocket
+            export GODOT_ANDROID_KEYSTORE_${kind}_PASSWORD=sprocket
+          done
+          timeout 120 ~/godot/godot --headless --path . --import > /tmp/import.txt 2>&1 || true
+          # the editor is stricter than the phone: a mistake it finds would stop the project on a computer
+          if grep -A3 "SCRIPT ERROR" /tmp/import.txt; then echo "::error::The scripts have mistakes"; exit 1; fi
+          timeout 200 ~/godot/godot --headless --path . --export-release "Android" build/sprocket.apk 2>&1 | tail -25
+          timeout 200 ~/godot/godot --headless --path . --export-debug "Android self-test" build/sprocket-selftest.apk 2>&1 | tail -12
+          # the real app once more, for the virtual phone's kind of processor
+          sed -i '0,/arm64-v8a=true/s//arm64-v8a=false/; 0,/x86_64=false/s//x86_64=true/' export_presets.cfg
+          timeout 200 ~/godot/godot --headless --path . --export-release "Android" build/sprocket-try.apk 2>&1 | tail -5
+          ls -la build
+          unzip -l build/sprocket.apk | grep -E "\.so|AndroidManifest"
+          test -s build/sprocket.apk && test -s build/sprocket-selftest.apk && test -s build/sprocket-try.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: sprocket-apk, path: build/sprocket.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: for-the-phone-test, path: "build/*.apk", retention-days: 2 }
+      - uses: actions/upload-artifact@v4
+        with: { name: engine-libraries, path: "addons/sprocket_engine/*.android.*.so", retention-days: 2 }
+
+  phone:
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 21
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: for-the-phone-test, path: build }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-libraries, path: build/lib }
+      - name: Try it on a virtual phone
+        run: timeout 900 android/try_on_emulator.sh build out || echo "the phone test stopped with an error ($?)"
+      - name: Hand back pictures, logs and libraries
+        if: always()
+        run: |
+          mkdir -p out && cp build/lib/*.so out/ || true
+          if [[ "$(git log -1 --format=%B)" == *"[send app]"* ]]; then cp build/sprocket.apk out/; fi
+          ls -la out
+          cd out && git init -q -b build-output && git add -A
+          git -c user.name="build" -c user.email="build@users.noreply.github.com" commit -qm "Results for ${GITHUB_SHA::8}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output

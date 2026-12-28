@@ -7,45 +7,17 @@
 	"steps": [
 		{
 			"say": "A chord is three or more notes at once. The basic kind, a triad, stacks two thirds: take a note, skip one, take one, skip one, take one. Play C, E and G together (A, D and G on a computer keyboard).",
-			"wait": {
-				"chord": [
-					60,
-					64,
-					67
-				]
-			},
+			"say_phone": "A chord is three or more notes at once. The basic kind, a triad, stacks two thirds: take a note, skip one, take one, skip one, take one. Play C, E and G together, with three fingers.",
+			"wait": {"chord": [60, 64, 67]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			],
 			"after": "C major."
 		},
@@ -55,96 +27,37 @@
 		},
 		{
 			"say": "Swap the thirds: minor on the bottom, major on top. Play C, Eb and G together.",
-			"wait": {
-				"chord": [
-					60,
-					63,
-					67
-				]
-			},
+			"wait": {"chord": [60, 63, 67]},
 			"after": "C minor. Same root, sadder."
 		},
 		{
 			"say": "HEAR IT plays C major, then C minor. One note moved by one half step.",
 			"wait": "next",
-			"demo": [
-				[
-					[
-						60,
-						64,
-						67
-					],
-					1.0
-				],
-				[
-					null,
-					0.3
-				],
-				[
-					[
-						60,
-						63,
-						67
-					],
-					1.0
-				]
-			]
+			"demo": [[[60, 64, 67], 1.0], [null, 0.3], [[60, 63, 67], 1.0]]
 		},
 		{
 			"say": "You can build a triad on every note of a scale using only that scale's notes. Staying on white keys, play D, F and A.",
-			"wait": {
-				"chord": [
-					62,
-					65,
-					69
-				]
-			},
+			"wait": {"chord": [62, 65, 69]},
 			"after": "D minor. The scale decided it would be minor."
 		},
 		{
 			"say": "Now F, A and C.",
-			"wait": {
-				"chord": [
-					65,
-					69,
-					72
-				]
-			},
+			"wait": {"chord": [65, 69, 72]},
 			"after": "F major."
 		},
 		{
 			"say": "And G, B and D.",
-			"wait": {
-				"chord": [
-					67,
-					71,
-					74
-				]
-			},
+			"wait": {"chord": [67, 71, 74]},
 			"after": "G major."
 		},
 		{
 			"say": "Pressing three keys every time is work. Press CHORD: from now on one key plays a whole triad built from the scale.",
-			"wait": {
-				"chord_mode": 1
-			},
-			"controls": [
-				"chord"
-			]
+			"wait": {"chord_mode": 1},
+			"controls": ["chord"]
 		},
 		{
 			"say": "Play the white keys from C up to B, one at a time, and hear seven chords go by.",
-			"wait": {
-				"seq": [
-					60,
-					62,
-					64,
-					65,
-					67,
-					69,
-					71
-				]
-			},
+			"wait": {"seq": [60, 62, 64, 65, 67, 69, 71]},
 			"after": "Major, minor, minor, major, major, minor, and one odd one."
 		},
 		{

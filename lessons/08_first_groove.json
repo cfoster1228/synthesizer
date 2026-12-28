@@ -6,170 +6,63 @@
 	"summary": "Program the most common drum beat in the world on the step buttons.",
 	"steps": [
 		{
-			"say": "Instead of playing drums by hand you can program them. The sixteen step buttons are one bar. The KICK is selected. Switch on the step buttons labelled 1 and 3.",
-			"wait": {
-				"drum_steps": {
-					"0": [
-						0,
-						8
-					]
-				}
-			},
+			"say": "Instead of playing drums by hand you can program them. The sixteen step buttons are one bar. The KICK is selected. Switch on the step buttons labeled 1 and 3.",
+			"wait": {"drum_steps": {"0": [0, 8]}},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"drum"
-				],
-				[
-					"pattern",
-					7
-				],
-				[
-					"clear",
-					"all"
-				],
-				[
-					"tempo",
-					100
-				],
-				[
-					"metronome",
-					true
-				],
-				[
-					"loop",
-					true,
-					0,
-					4
-				],
-				[
-					"drum_on",
-					true
-				],
-				[
-					"select_drum",
-					0
-				]
+				["stop"],
+				["mode", "drum"],
+				["pattern", 7],
+				["clear", "all"],
+				["tempo", 100],
+				["metronome", true],
+				["loop", true, 0, 4],
+				["drum_on", true],
+				["select_drum", 0]
 			],
-			"steps": [
-				0,
-				8
-			]
+			"steps": [0, 8]
 		},
 		{
 			"say": "Press PLAY.",
-			"wait": {
-				"playing": true
-			},
-			"controls": [
-				"play"
-			],
+			"wait": {"playing": true},
+			"controls": ["play"],
 			"after": "A kick on beats 1 and 3."
 		},
 		{
-			"say": "Tap the SNARE pad to select it, then switch on the buttons labelled 2 and 4.",
-			"wait": {
-				"drum_steps": {
-					"1": [
-						4,
-						12
-					]
-				}
-			},
-			"pads": [
-				1
-			],
-			"steps": [
-				4,
-				12
-			]
+			"say": "Tap the SNARE pad to select it, then switch on the buttons labeled 2 and 4.",
+			"wait": {"drum_steps": {"1": [4, 12]}},
+			"pads": [1],
+			"steps": [4, 12]
 		},
 		{
 			"say": "Now the HAT pad. Switch on every number and every '&': eight evenly spaced steps. These are eighth notes.",
-			"wait": {
-				"drum_steps": {
-					"2": [
-						0,
-						2,
-						4,
-						6,
-						8,
-						10,
-						12,
-						14
-					]
-				}
-			},
-			"pads": [
-				2
-			],
-			"steps": [
-				0,
-				2,
-				4,
-				6,
-				8,
-				10,
-				12,
-				14
-			]
+			"wait": {"drum_steps": {"2": [0, 2, 4, 6, 8, 10, 12, 14]}},
+			"pads": [2],
+			"steps": [0, 2, 4, 6, 8, 10, 12, 14]
 		},
 		{
 			"say": "That is the most widely used drum beat there is. Tapping a lit step again makes it an accent (louder, shown yellow); a third tap clears it. Select the KICK and make step 1 an accent.",
-			"wait": {
-				"drum_accents": {
-					"0": [
-						0
-					]
-				}
-			},
-			"pads": [
-				0
-			],
-			"steps": [
-				0
-			]
+			"wait": {"drum_accents": {"0": [0]}},
+			"pads": [0],
+			"steps": [0]
 		},
 		{
 			"say": "Add one more kick on the '&' after 3 (two buttons right of the 3) for some bounce.",
-			"wait": {
-				"drum_steps": {
-					"0": [
-						10
-					]
-				}
-			},
-			"steps": [
-				10
-			]
+			"wait": {"drum_steps": {"0": [10]}},
+			"steps": [10]
 		},
 		{
 			"say": "The screen shows all eight drums, with time running left to right. Experiment: try a CLAP or an OPEN hat somewhere. Press NEXT when you like it.",
 			"wait": "next"
 		},
 		{
-			"say": "Swing delays every second small step, which gives a loping feel. Open the GROOVE page under the knobs and turn the first knob up.",
-			"wait": {
-				"page": "GROOVE",
-				"knob": 0,
-				"above": 0.3
-			},
-			"controls": [
-				"page_GROOVE",
-				"knob1"
-			]
+			"say": "Swing delays every second small step, which gives a loping feel. Open the GROOVE page above the knobs and turn the first knob up.",
+			"wait": {"page": "GROOVE", "knob": 0, "above": 0.3},
+			"controls": ["page_GROOVE", "knob1"]
 		},
 		{
 			"say": "Turn swing back down if you prefer it straight. This beat lives in pattern 8; the PATTERN control switches between eight. Press STOP when you're done.",
-			"wait": {
-				"playing": false
-			},
-			"controls": [
-				"stop"
-			]
+			"wait": {"playing": false},
+			"controls": ["stop"]
 		}
 	]
 }

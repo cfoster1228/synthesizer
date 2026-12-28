@@ -47,7 +47,7 @@ func draw(c: CanvasItem) -> void:
 		var glow := 0.6 + 0.4 * sin(float(f["wob"]) * 2.0)
 		var life := float(f["life"])
 		var colr := col(String(f["col"]))
-		c.draw_circle(p, float(f["size"]) * 2.6, Color(colr, 0.12 * life * glow), true, -1.0, true)
-		c.draw_circle(p, float(f["size"]), Color(colr, life * glow), true, -1.0, true)
+		dot(c, p, float(f["size"]) * 2.6, Color(colr, 0.12 * life * glow))
+		dot(c, p, float(f["size"]), Color(colr, life * glow))
 	if flies.is_empty():
 		text(c, Vector2(w * 0.5, h * 0.5), "play a note", 14, col("dim"), 1)

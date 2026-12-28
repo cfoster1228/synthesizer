@@ -7,6 +7,8 @@ const Theory = preload("res://core/music/theory.gd")
 const Fx = preload("res://core/audio/fx.gd")
 const Drums = preload("res://core/audio/drums.gd")
 const Synth = preload("res://core/audio/synth.gd")
+const Fam = preload("res://core/fam.gd")
+const Rack = preload("res://core/rack.gd")
 
 ## The sound engines. `knobs` beyond the first four appear on the MORE page.
 const ENGINES := [
@@ -100,12 +102,13 @@ static func new_song() -> Dictionary:
 	for s in range(0, 16, 2):
 		p0["drums"][Drums.HAT][s] = 1
 	return {
-		"name": "untitled", "version": 1,
+		"name": "untitled", "version": 2,
 		"bpm": 100.0, "swing": 0.0,
 		"key": 0, "scale": "major", "lock": false, "chord": 0, "octave": 4,
 		"slot": 0, "slots": slots,
 		"kit": kit,
-		"pattern": 0, "patterns": patterns, "drum_on": true, "seq_on": true,
+		"pattern": 0, "patterns": patterns, "drum_on": true, "seq_on": true, "fam_on": true, "kick_on": true,
+		"rack": Rack.fresh(), "fx_lane": [],
 		"levels": [0.8, 0.8, 0.8, 0.8], "pans": [0.0, 0.0, 0.0, 0.0], "mutes": [0, 0, 0, 0],
 		"master": 0.8, "space": 0.3, "room": 0.6,
 		"loop_on": true, "loop_start": 0, "loop_bars": 4,
@@ -116,6 +119,8 @@ static func new_song() -> Dictionary:
 ## Patterns in the song dictionary use plain arrays so they save as JSON.
 ## drums: 8 rows of 16 numbers (0 off, 1 hit, 2 accent)
 ## notes: 16 entries, each null or {"n": [midi notes], "len": steps, "vel": 0..1}
+## fam: FAM's voice and kick, see core/fam.gd
+## makers: for each drum, the rhythm maker used last and its three knobs
 static func empty_pattern() -> Dictionary:
 	var rows: Array = []
 	for d in Cfg.DRUMS:
@@ -126,7 +131,10 @@ static func empty_pattern() -> Dictionary:
 	var notes: Array = []
 	notes.resize(Cfg.STEPS)
 	notes.fill(null)
-	return {"drums": rows, "notes": notes}
+	var makers: Array = []
+	for d in Cfg.DRUMS:
+		makers.append([0, 0, 0, 0])
+	return {"drums": rows, "notes": notes, "fam": Fam.fresh(), "makers": makers}
 
 
 ## Fill in anything missing from a loaded song (older files, hand edits).
@@ -165,6 +173,10 @@ static func repair(song: Dictionary) -> Dictionary:
 			r.resize(Cfg.STEPS)
 			for i in r.size():
 				r[i] = int(r[i]) if r[i] != null else 0
+		pat["fam"] = Fam.repair(pat.get("fam"))
+		if not (pat.get("makers") is Array) or (pat["makers"] as Array).size() != Cfg.DRUMS:
+			pat["makers"] = empty_pattern()["makers"]
+	song["rack"] = Rack.repair(song["rack"])
 	song["bpm"] = clampf(float(song["bpm"]), 40.0, 240.0)
 	song["key"] = posmod(int(song["key"]), 12)
 	if not Theory.SCALES.has(String(song["scale"])):

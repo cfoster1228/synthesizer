@@ -7,182 +7,44 @@
 	"steps": [
 		{
 			"say": "A scale is a set of notes that belong together, played in order. Play just the white keys from C up to the next C.",
-			"wait": {
-				"seq": [
-					60,
-					62,
-					64,
-					65,
-					67,
-					69,
-					71,
-					72
-				]
-			},
+			"wait": {"seq": [60, 62, 64, 65, 67, 69, 71, 72]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			],
 			"after": "That is the C major scale: do re mi fa sol la ti do."
 		},
 		{
 			"say": "It sounds that way because of its pattern of steps: whole, whole, half, whole, whole, whole, half. Play it again and notice the two places with no black key between: E to F, and B to C. Those are the half steps.",
-			"wait": {
-				"seq": [
-					60,
-					62,
-					64,
-					65,
-					67,
-					69,
-					71,
-					72
-				]
-			}
+			"wait": {"seq": [60, 62, 64, 65, 67, 69, 71, 72]}
 		},
 		{
 			"say": "The same pattern works from any starting note. From G: G A B C D E, then a whole step above E is F#, not F, then G. Play G major on the glowing keys.",
-			"wait": {
-				"seq": [
-					67,
-					69,
-					71,
-					72,
-					74,
-					76,
-					78,
-					79
-				]
-			}
+			"wait": {"seq": [67, 69, 71, 72, 74, 76, 78, 79]}
 		},
 		{
 			"say": "HEAR IT plays G major with a plain F by mistake, then correctly with F#. The wrong one breaks the pattern, and you can hear it.",
 			"wait": "next",
-			"demo": [
-				[
-					67,
-					0.3
-				],
-				[
-					69,
-					0.3
-				],
-				[
-					71,
-					0.3
-				],
-				[
-					72,
-					0.3
-				],
-				[
-					74,
-					0.3
-				],
-				[
-					76,
-					0.3
-				],
-				[
-					77,
-					0.3
-				],
-				[
-					79,
-					0.6
-				],
-				[
-					null,
-					0.4
-				],
-				[
-					67,
-					0.3
-				],
-				[
-					69,
-					0.3
-				],
-				[
-					71,
-					0.3
-				],
-				[
-					72,
-					0.3
-				],
-				[
-					74,
-					0.3
-				],
-				[
-					76,
-					0.3
-				],
-				[
-					78,
-					0.3
-				],
-				[
-					79,
-					0.6
-				]
-			]
+			"demo": [[67, 0.3], [69, 0.3], [71, 0.3], [72, 0.3], [74, 0.3], [76, 0.3], [77, 0.3], [79, 0.6], [null, 0.4], [67, 0.3], [69, 0.3], [71, 0.3], [72, 0.3], [74, 0.3], [76, 0.3], [78, 0.3], [79, 0.6]]
 		},
 		{
 			"say": "The notes of a scale are numbered 1 to 7. Note 1 is home: tunes feel finished when they land there. In C major, play notes 1, 3 and 5: C, E, G.",
-			"wait": {
-				"seq": [
-					60,
-					64,
-					67
-				]
-			}
+			"wait": {"seq": [60, 64, 67]}
 		},
 		{
 			"say": "Feel the pull of home. Play B, note 7, and stop. It hangs in the air. Now play the C above it.",
-			"wait": {
-				"seq": [
-					71,
-					72
-				]
-			},
+			"wait": {"seq": [71, 72]},
 			"after": "That sense of arriving is what keeps music moving."
 		},
 		{
 			"say": "Make up a short tune using only white keys. Start on C, wander about, and finish on C. Play at least eight notes.",
-			"wait": {
-				"notes": 8
-			}
+			"wait": {"notes": 8}
 		},
 		{
 			"say": "You now know the major scale, its recipe (W W H W W W H), and that note 1 is home. Next: letting the instrument hold a scale for you.",

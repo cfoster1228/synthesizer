@@ -7,189 +7,69 @@
 	"steps": [
 		{
 			"say": "This is a four-track tape recorder. Whatever you hear live (drums, patterns, your playing) can be recorded onto a track and then layered with more. The loop is four bars long. Press PLAY to hear the drum pattern.",
-			"wait": {
-				"playing": true
-			},
+			"wait": {"playing": true},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"tape"
-				],
-				[
-					"pattern",
-					7
-				],
-				[
-					"loop",
-					true,
-					0,
-					4
-				],
-				[
-					"track",
-					0
-				],
-				[
-					"tempo",
-					100
-				],
-				[
-					"metronome",
-					true
-				],
-				[
-					"drum_on",
-					true
-				],
-				[
-					"seq_on",
-					false
-				],
-				[
-					"drum_step",
-					0,
-					0,
-					2
-				],
-				[
-					"drum_step",
-					0,
-					8,
-					1
-				],
-				[
-					"drum_step",
-					1,
-					4,
-					1
-				],
-				[
-					"drum_step",
-					1,
-					12,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					0,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					2,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					4,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					6,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					8,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					10,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					12,
-					1
-				],
-				[
-					"drum_step",
-					2,
-					14,
-					1
-				],
-				[
-					"rewind"
-				]
+				["stop"],
+				["mode", "tape"],
+				["pattern", 7],
+				["loop", true, 0, 4],
+				["track", 0],
+				["tempo", 100],
+				["metronome", true],
+				["drum_on", true],
+				["seq_on", false],
+				["drum_step", 0, 0, 2],
+				["drum_step", 0, 8, 1],
+				["drum_step", 1, 4, 1],
+				["drum_step", 1, 12, 1],
+				["drum_step", 2, 0, 1],
+				["drum_step", 2, 2, 1],
+				["drum_step", 2, 4, 1],
+				["drum_step", 2, 6, 1],
+				["drum_step", 2, 8, 1],
+				["drum_step", 2, 10, 1],
+				["drum_step", 2, 12, 1],
+				["drum_step", 2, 14, 1],
+				["rewind"]
 			],
-			"controls": [
-				"play"
-			]
+			"controls": ["play"]
 		},
 		{
 			"say": "Nothing is on tape yet: that is the live pattern. Press STOP. TRACK 1 should be lit, which means recordings go there.",
-			"wait": {
-				"playing": false
-			},
-			"controls": [
-				"stop"
-			]
+			"wait": {"playing": false},
+			"controls": ["stop"]
 		},
 		{
-			"say": "Press the red RECORD button. You get four clicks to count you in, then the tape records one lap of the loop and stops recording by itself.",
-			"wait": {
-				"take": true
-			},
-			"controls": [
-				"rec"
-			],
+			"say": "Press the red REC button. You get four clicks to count you in, then the tape records one lap of the loop and stops recording by itself.",
+			"wait": {"take": true},
+			"controls": ["rec"],
 			"after": "Recorded. The drums are on track 1."
 		},
 		{
 			"say": "Those shapes on track 1 are your audio. Because the drums are now on tape, the live drum pattern was muted for you so you don't hear it twice. Let the tape go round.",
-			"wait": {
-				"bars": 2
-			}
+			"wait": {"bars": 2}
 		},
 		{
-			"say": "If a take goes wrong, UNDO TAKE removes it. Try it now.",
-			"wait": {
-				"track_empty": 0
-			},
-			"controls": [
-				"undo"
-			]
+			"say": "If a take goes wrong, UNDO removes it. Try it now.",
+			"wait": {"track_empty": 0},
+			"controls": ["undo"]
 		},
 		{
-			"say": "The tape is empty again, and I've switched the live drums back on. Record them once more: press RECORD.",
-			"wait": {
-				"take": true,
-				"track_audio": 0
-			},
+			"say": "The tape is empty again, and I've switched the live drums back on. Record them once more: press REC.",
+			"wait": {"take": true, "track_audio": 0},
 			"do": [
-				[
-					"drum_on",
-					true
-				]
+				["drum_on", true]
 			],
-			"controls": [
-				"rec"
-			]
+			"controls": ["rec"]
 		},
 		{
-			"say": "PLAY and STOP work like a tape deck, and pressing STOP a second time rewinds. LOOP (the round arrow) switches between circling the same bars and running straight on for a whole song.",
+			"say": "PLAY and STOP work like a tape deck, and pressing STOP a second time rewinds. LOOP switches between circling the same bars and running straight on for a whole song.",
 			"wait": "next"
 		},
 		{
 			"say": "Press STOP. Next lesson: playing along and adding layers.",
-			"wait": {
-				"playing": false
-			},
-			"controls": [
-				"stop"
-			]
+			"wait": {"playing": false},
+			"controls": ["stop"]
 		}
 	]
 }

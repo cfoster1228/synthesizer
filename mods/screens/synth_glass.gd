@@ -34,19 +34,19 @@ func draw(c: CanvasItem) -> void:
 	header(c, String(s["name"]), "GLASS")
 	var ratio := Synth.FM_RATIOS[clampi(int(float(k[0]) * Synth.FM_RATIOS.size()), 0, Synth.FM_RATIOS.size() - 1)]
 	var depth := float(k[1])
-	var centre := Vector2(w * 0.3, h * 0.56)
+	var center := Vector2(w * 0.3, h * 0.56)
 	var base := h * 0.26
 	var amp := base * 0.55 * depth * (0.25 + 0.75 * _ring)
-	c.draw_arc(centre, base, 0.0, TAU, 64, Color(col("dim"), 0.5), 1.0, true)
+	c.draw_arc(center, base, 0.0, TAU, 64, Color(col("dim"), 0.5), 1.0, true)
 	for layer in (2 if float(k[3]) > 0.02 else 1):
 		var pts := PackedVector2Array()
 		var turn := _spin * (1.0 if layer == 0 else -0.6) + layer * 0.4
 		for i in 241:
 			var a := TAU * 2.0 * i / 240.0
 			var r := base + amp * sin(a * ratio + turn * 3.0)
-			pts.append(centre + Vector2(cos(a + turn), sin(a + turn)) * r)
+			pts.append(center + Vector2(cos(a + turn), sin(a + turn)) * r)
 		c.draw_polyline(pts, col("d") if layer == 0 else Color(col("b"), 0.6), 2.2 if layer == 0 else 1.4, true)
-	c.draw_circle(centre, 4.0 + 10.0 * _ring, Color(col("c"), 0.25 + 0.6 * _ring), true, -1.0, true)
+	dot(c, center, 4.0 + 10.0 * _ring, Color(col("c"), 0.25 + 0.6 * _ring))
 	# the two sine waves that make the sound
 	var x0 := w * 0.58
 	var ww := w - x0 - 16.0

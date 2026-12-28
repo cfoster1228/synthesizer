@@ -16,120 +16,180 @@ Four things were asked for and shaped everything else:
    playing it is more than pressing buttons at random.
 4. **Moddability**, because a screen you can rewrite is half the appeal.
 
+Version 0.2 added a fifth: bring in the instruments of
+[David Amo](https://github.com/davidamomusic), and make all of it work well
+on an Android phone.
+
 ## Where the ideas come from
 
 | Idea | Seen in | How Sprocket uses it |
 |---|---|---|
 | A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble |
-| A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every engine has a picture of its own knobs at work, and every screen is a replaceable script |
-| Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One row of sixteen, shared by drums and notes |
-| Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a top bar that names what you played so the help doubles as teaching |
-| Sampling as just another sound source | Samplers and sampling workstations | The Sampler is one of five engines: record or load a sound, play it on the keys |
-| User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, themes and lessons, reloadable while running |
+| A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
+| Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen, shared by drums, notes and FAM |
+| Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
+| Sampling as just another sound source | Samplers and sampling workstations | The Sampler is one of five ways to make a sound |
+| User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, themes and lessons, with an editor on the device |
 
-What was deliberately left out of a first version: song arrangement,
-per-step parameter changes, MIDI, and more than one sound playing at once
-outside the tape. The tape covers the last one in the way a four-track
-always has: record it and move on.
+### What comes from David Amo
+
+| | From | In Sprocket |
+|---|---|---|
+| The voice, its sixteen factory sounds, a drum, eight patch cables | [MY-FAM](https://github.com/davidamomusic/my-fam) | FAM mode, VOICE and the *FAM drum* kick |
+| Dice that roll sounds and grooves | MY-FAM | The DICE page |
+| Seven ways to make a kick, with eighteen factory kicks | [FM-KICK](https://github.com/davidamomusic/fm-kick) | FAM mode, KICK |
+| Nine rhythm makers | FM-KICK | The MAKER page, for FAM and for every drum |
+| Seventeen effects | FM-KICK | FX mode: twelve pads, five finishers |
+
+His sound code is used exactly as he published it (`native/amo/`, from MY-FAM
+commit `d953447` and FM-KICK commit `2da5383`). The factory sounds, dice and
+makers are translations into GDScript (`core/amo/`). Both instruments are
+free under the Mozilla Public License 2.0, and those files stay under it.
+
+What Sprocket adds around them: one clock, one key and one tape for
+everything; drawing notes that are always in the key; steps of any length
+against each other; pads recorded onto the tape; matching loudness between
+sounds; and lessons.
+
+Two more of his projects were looked at and not used. *GFAM* is published
+with all rights reserved, so nothing was taken from it. *okto* was empty at
+the time.
 
 ## How it is built
 
 ```
-keys / pads ──► synth ─► effect ─┐
-                drums ───────────┼─► live sound ──► tape (when recording)
-sequencer ───► synth ─► effect ─┘         │
-                                           ▼
-                   tape tracks ──► mix ──► Space reverb ──► limiter ──► out
+keys, pads ──► synth ─► effect ──┐
+               drums ────────────┤
+               FAM ─► effect ────┼─► live sound ──► tape (when recording)
+sequencer ───► the same again ───┘        │
+                                          ▼
+                  tape tracks ──► mix ──► Space ──► FX pads ──► finishers ──► limiter ──► out
+                                                       ▲
+                                    pads on the tape ──┘
 ```
 
-- **All sound is computed in GDScript**, 44,100 samples a second, and handed
-  to Godot through an `AudioStreamGenerator`. No audio add-ons, no compiled
-  extension: the project opens in a stock Godot download and every line of
-  the sound engine is readable.
-- **It runs on its own thread** so a busy frame never causes a click. The
-  thread renders 128 samples at a time and keeps about 30 ms queued. The
-  rest of the program touches the engine only while holding one lock.
-- **The sequencer lives inside the audio loop**, so pattern timing is exact
-  to within one block (3 ms) no matter what the frame rate is doing.
-- **Exporting uses the same code** as live playback, run flat out with the
-  sound card out of the loop, so a file is exactly what you heard.
-- **Wavetables are band-limited** (several copies of each wave with fewer
-  overtones for higher notes), which is what stops high notes from sounding
-  harsh.
-- **Drums are synthesized once** into short buffers whenever their knobs
-  change, then simply played back.
+- **Everything you see is GDScript**: controls, screens, lessons, songs.
+- **Everything you hear is C** (`native/`), compiled into a small library that
+  Godot loads. It talks to Godot directly, without any other add-on.
+- **The sequencer lives inside the sound engine**, so every step lands on the
+  exact sample, no matter what the screen is doing.
+- **Exporting uses the same code** as live playback, run as fast as it will
+  go, so a file is exactly what you heard.
 
-### Decisions worth knowing about
+### The two sound engines
 
-**Why GDScript for audio.** It is the slow way to do signal processing. It
-was chosen because the brief values being able to open the thing up, and a
-compiled extension would mean a toolchain per platform. The cost is a budget:
-eight notes at once, one effect per sound, a half-rate reverb. Measured on a
-slow 2.1 GHz server core, eight notes of the heaviest engine with echo and
-reverb use about a fifth of one core; an ordinary laptop has more to spare.
+Version 0.1 computed all its sound in GDScript. That is still in the project
+(`core/audio/engine.gd` and its neighbors) because it is short and readable,
+and because it runs anywhere. But a phone could not have kept up with it, and
+David's code is C. So the engine was rewritten in C, sample for sample: played
+side by side, the two differ by less than one part in 300,000.
 
-**Two "live" paths.** Notes you play by hand and notes the sequencer plays
-go through separate copies of the effect. On tape, the hand-played path is
-written slightly earlier, by the measured output delay, so takes line up
-with the beat; sequenced notes are already on time and are not shifted.
+Compiled versions are included for Android (64-bit), Windows and Linux (Intel;
+Linux also ARM) and macOS (both). Where none fits, the original engine takes
+over by itself, without FAM and the FX pads.
 
-**One lap per take.** With the loop on, recording stops by itself exactly
-one lap after it started, wherever in the loop that was. Otherwise a pattern
-left running would be recorded on top of itself each lap. For the same
-reason, a pattern that has just been recorded is muted afterwards.
+### Sound on a phone
 
-**Mono tape tracks.** Four mono tracks with pan, like a cassette four-track.
-It halves memory and work, and stereo width comes back from panning and the
-reverb.
+Godot sends sound to Android through a path with long buffers, fine for games
+and too slow for playing keys. Sprocket asks Android for its low-delay path
+(AAudio) directly, in exclusive mode where the phone allows it, starting with
+two of the phone's smallest buffers and adding one whenever it runs dry. When
+headphones are plugged in or out it opens a new stream. The tape is told the
+measured delay, so what you play by hand lands where you heard it.
 
-**Fixed 1280 x 720 design space.** Controls sit at fixed positions and Godot
-scales the whole canvas. It keeps the layout code trivial and the device
-looking the same everywhere. A portrait phone layout would be a separate
-arrangement of the same widgets.
+The engine works at 44,100 samples a second and phones at 48,000; a converter
+sits in between whose errors stay below -110 dB.
+
+### One layout for every screen
+
+`ui/main.gd` works out how big the screen is in real size, not in pixels, and
+places everything from that. On a phone one unit is Android's *dp*, about a
+sixth of a millimeter: ten white keys come out 11 mm wide. Controls stay clear
+of the camera hole and the rounded corners. On a tablet or a computer the same
+arrangement gets more room and fifteen keys.
+
+### Other decisions worth knowing about
+
+**Two "live" paths.** Notes you play by hand and notes the sequencer plays go
+through separate copies of the voice and effects. On tape, the hand-played
+path is written slightly earlier, by the measured delay; sequenced notes are
+already on time and are not shifted.
+
+**One lap per take.** With the loop on, recording stops by itself exactly one
+lap after it started, wherever in the loop that was, and patterns that went
+onto the tape are muted. Otherwise a pattern left running would be recorded on
+top of itself each lap.
+
+**The tape remembers FX pads as pads**, not as sound. They act on the whole
+mix, so they are stored next to the four tracks (which pads were down, every
+3 milliseconds) and can be cleared or redone without touching the music.
+
+**Loudness is evened out.** FAM's factory sounds differ by more than thirty
+decibels. Whenever one is chosen or rolled, the engine listens to half a
+second of it and sets a level, so changing a sound never buries the other
+part.
+
+**Lessons use a project of their own.** Starting one saves what you were
+working on first.
+
+**OpenGL, not Vulkan.** Sprocket only draws flat shapes, and OpenGL is the
+well-worn path on phones. (There is an open
+[report](https://github.com/godotengine/godot/issues/126777) of Godot's Vulkan
+renderer crashing on the Pixel 10's graphics chip.)
 
 ## What has been tested
 
-Everything below was run in a build of Godot 4.7.2 on Linux.
+Everything here was run with Godot 4.8, automatically.
 
 | Check | How | Result |
 |---|---|---|
-| Scripts load without errors | Running the project | No script errors, and none of the warnings the Godot editor would list |
-| Tuning of every engine | Rendered notes across five octaves, measured by spectrum | Pipes, String and Sampler within 1 cent across five octaves. Saw Mill and Glass sit a few cents either side by design (their second voice is detuned) |
-| Sequencer timing and swing | Measured gaps between hits in rendered audio | Hits within 3 ms of the grid at 120 bpm. Swing gaps measured 93 and 157 ms against 94 and 156 expected |
-| Tape: record one lap, play back, undo | Offline render compared lap against lap | Recording stops after exactly one lap, the pattern is muted, playback matches, undo empties the track. Starting half-way round wraps correctly |
-| Recording shift for hand-played notes | Checked where a note landed on tape | Within one sample of the intended position |
-| Save, load, export | Round trip of tracks and a WAV export | Save, New, Open brings back tape, tempo and patterns. Export wrote a valid 44.1 kHz stereo WAV. The working state returns after a restart. The sampler loaded 16-bit, 24-bit and float WAVs at three sample rates |
-| Live audio thread | Ran in real time against a silent audio device | Four seconds with a chord, drums and reverb: no drop-outs, 10 to 16% of one slow core |
-| Every screen and panel draws | Screenshots under a software renderer | All 9 working screens, 5 visuals, 3 panels and 3 themes rendered and inspected |
-| Every lesson can be completed | A script that performs each step | All 167 steps of the 20 lessons completed |
-| Mouse and touch input | Synthetic mouse and multi-touch events | 20 of 20: key slides, three-finger chords, knobs, buttons and their lights, pads, steps, computer keys, panel buttons by touch |
+| The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
+| FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
+| Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
+| Speed | Twelve held notes, all drums, FAM and seventeen effects at once | 2.5% of one server core |
+| Loudness | All factory sounds, and 40 rolled grooves | Rolled grooves average the same as the plain drum pattern (-15 dB); voice and kick stay within a few decibels of each other |
+| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All 42 checks pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, patching a cable, holding two effects |
+| Every knob at its ends | In every mode, with notes held | No errors |
+| Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV export | Tape comes back bit for bit; damaged files are refused |
+| Every lesson can be completed | A script does what each step asks | All 209 steps of the 25 lessons |
+| Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
+| On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
+| On Windows and macOS | GitHub's machines, without a screen or speakers | The compiled engine loads and plays; every control, knob and file check passes (last run just before the final touches to the lesson strip and messages) |
 
-Not tested, because it needs real hardware or another operating system:
+Not tested, because it needs real hardware:
 
-- **How it sounds.** Pitch, timing, levels and spectra were measured, but
-  nobody has listened to it yet. Expect to want to adjust the factory
-  sounds.
-- **Real sound cards.** The automatic buffer sizing and the recording shift
-  are based on what the audio driver reports; the *Recording nudge* setting
-  exists because that report is not always right.
-- **Microphone recording.** The code path follows Godot's documented
-  method but could not be exercised without an input device.
-- **Windows, macOS, Android, iOS.** Nothing platform-specific is used, but
-  only Linux was run.
-- **A real touchscreen.** Multi-touch was exercised with synthetic events.
+- **The two Pixels themselves.** The virtual phone has no real sound hardware
+  and draws very slowly, so the sound delay you will get, how smooth it looks,
+  and how the keys feel under a thumb are known only once it runs in your hand.
+  MENU, Set-up shows the measured delay.
+- **How it sounds.** Pitch, timing, loudness and spectra were measured, but
+  nobody has listened to it.
+- **Bluetooth, headphones coming and going, a phone call in the middle.** The
+  code handles them; none was tried.
+- **iPhones and iPads.** There is no app for them.
 
 ### Running the checks
 
 ```
-# sound engine: writes WAV files and a report to the folder given
-godot --headless --path . --script res://tests/audio_test.gd -- /tmp/sprocket_test
+# the C engine
+native/build.sh test
+native/build.sh check-memory
 
-# play through every lesson automatically
+# the whole instrument: controls, lesson texts, knobs, files, and pictures of everything
+godot --path . -- --tour=/tmp/shots
+godot --path . -- --tour=/tmp/shots --phone=2424x1080@420,130     # as a Pixel 10
+
+# play through every lesson
 godot --headless --path . -- --solve
 
-# screenshots of every screen (needs a display)
-godot --path . -- --tour=/tmp/sprocket_shots
+# four seconds of live sound
+godot --headless --path . --script res://tests/live_test.gd
+
+# the original engine
+godot --headless --path . --script res://tests/audio_test.gd -- /tmp/sprocket_test
 ```
+
+`android/try_on_emulator.sh` is the virtual-phone test.
 
 ## Roadmap
 
@@ -150,11 +210,12 @@ Roughly in the order they seem most worth doing.
 
 - Chain patterns into a song.
 - Tape tricks: half speed, reverse, bouncing tracks together.
-- Per-step changes to sound knobs.
+- Knobs of their own for steps in SEQ and DRUM, as FAM has.
 - More lessons: ear training, reading rhythms, song forms.
 - A portrait layout for phones.
 - Sound-engine mods as drop-in files, like screens are now.
 - Export individual tracks, and compressed formats.
+- A build for iPhones (it needs a Mac and an Apple developer account).
 
 ## Names
 

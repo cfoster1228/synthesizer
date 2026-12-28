@@ -1,0 +1,94 @@
+{
+	"id": "25_fx",
+	"unit": "9 · Effects",
+	"title": "Play the whole mix",
+	"minutes": 5,
+	"summary": "Stutters, filters and echoes under your fingers, and a tape that remembers them.",
+	"steps": [
+		{
+			"say": "FX mode puts the entire mix under your fingers. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "fam"],
+				["pattern", 6],
+				["clear", "fam"],
+				["clear", "drums"],
+				["clear", "notes"],
+				["part", "voice"],
+				["lane", "note"],
+				["loop", true, 0, 4],
+				["metronome", false],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", true],
+				["kick_on", true],
+				["key", 9],
+				["scale", "minor"],
+				["tempo", 120],
+				["fam_sound", "voice", 3],
+				["fam_sound", "kick", 4],
+				["fam_steps", "kick", [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+				["part", "voice"],
+				["fam_steps", "voice", [2, 0, 1, 1, 0, 1, 0, 1, 2, 0, 1, 0, 1, 0, 1, 1]],
+				["fam_notes", [7, 7, 7, 9, 7, 11, 7, 7, 7, 7, 6, 7, 4, 7, 5, 6]],
+				["drum_step", 2, 2, 1],
+				["drum_step", 2, 6, 1],
+				["drum_step", 2, 10, 1],
+				["drum_step", 2, 14, 1],
+				["drum_on", true],
+				["clear_fx"],
+				["track", 0],
+				["mode", "fx"],
+				["fx_latch", false]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "Hold STUTTER for a moment, and let go. Then FILTER. Each works only while your finger is down.",
+			"wait": {"pads_tried": [9, 2]},
+			"fx": [9, 2]
+		},
+		{
+			"say": "They stack. Hold two or three at the same time.",
+			"wait": {"pads_together": 2},
+			"controls": ["fxpads"]
+		},
+		{
+			"say": "The knobs belong to the last pad you touched. Hold STUTTER and turn SLICE, the first knob: smaller slices turn a stutter into a buzz.",
+			"wait": {"select_fx": 9, "knob": 0},
+			"fx": [9],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "The row above holds five finishers. They stay on until you switch them off. SQUASH evens out loud and quiet; press it.",
+			"wait": {"finisher": 1},
+			"controls": ["finish2"]
+		},
+		{
+			"say": "Now the good part: the tape remembers pads as well as sound. Press REC. After the count-in, play the pads for one lap.",
+			"wait": {"take": true, "fx_on_tape": true},
+			"do": [
+				["stop"]
+			],
+			"controls": ["rec", "fxpads"],
+			"after": "Your moves are on tape."
+		},
+		{
+			"say": "Listen: the pads play themselves. They are the marks along the bottom of the screen. CLEAR TAPE wipes only those; your music stays.",
+			"wait": {"bars": 3}
+		},
+		{
+			"say": "Where do effects go? Just before something changes. A stutter at the end of bar 4 makes bar 1 land twice as hard. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		},
+		{
+			"say": "Every idea here goes to tape and out as a file with EXPORT, effects and all. I've switched SQUASH off again.",
+			"wait": "next",
+			"do": [
+				["finishers_off"]
+			]
+		}
+	]
+}

@@ -7,118 +7,44 @@
 	"steps": [
 		{
 			"say": "The distance from any key to the very next one, black or white, is a half step. It is the smallest move there is. Play C, then C#.",
-			"wait": {
-				"seq": [
-					60,
-					61
-				]
-			},
+			"wait": {"seq": [60, 61]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			]
 		},
 		{
 			"say": "E and F have no black key between them, so E to F is also just a half step. Play E, then F.",
-			"wait": {
-				"seq": [
-					64,
-					65
-				]
-			}
+			"wait": {"seq": [64, 65]}
 		},
 		{
 			"say": "Two half steps make a whole step. C to D is a whole step: you pass over the black key between them. Play C, then D.",
-			"wait": {
-				"seq": [
-					60,
-					62
-				]
-			}
+			"wait": {"seq": [60, 62]}
 		},
 		{
 			"say": "A whole step above E is not F (that is only a half step). Skip one key and you land on F#. Play E, then F#.",
-			"wait": {
-				"seq": [
-					64,
-					66
-				]
-			}
+			"wait": {"seq": [64, 66]}
 		},
 		{
 			"say": "Listen to the difference. A half step sounds close and tense; a whole step sounds open. HEAR IT plays a half step, then a whole step.",
 			"wait": "next",
-			"demo": [
-				[
-					60,
-					0.45
-				],
-				[
-					61,
-					0.7
-				],
-				[
-					null,
-					0.35
-				],
-				[
-					60,
-					0.45
-				],
-				[
-					62,
-					0.7
-				]
-			]
+			"demo": [[60, 0.45], [61, 0.7], [null, 0.35], [60, 0.45], [62, 0.7]]
 		},
 		{
 			"say": "Your turn, no glow: play G, then the note a whole step above it.",
-			"wait": {
-				"seq": [
-					67,
-					69
-				]
-			},
+			"wait": {"seq": [67, 69]},
 			"hide_keys": true,
 			"after": "G to A. Right."
 		},
 		{
 			"say": "And: play A, then the note a half step above it.",
-			"wait": {
-				"seq": [
-					69,
-					70
-				]
-			},
+			"wait": {"seq": [69, 70]},
 			"hide_keys": true,
 			"after": "A to Bb."
 		},

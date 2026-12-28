@@ -38,6 +38,9 @@ func _run() -> void:
 	App.engine.target_fill = 6000
 	await _secs(0.5)
 	main.panels.close()
+	App.new_project()
+	App.set_step(3, [62], 1)
+	App.project_name = "my-own"
 	var lp: Node = main.lessons
 	var failures: Array = []
 	var total := 0
@@ -47,7 +50,7 @@ func _run() -> void:
 	for l in lp.lessons:
 		if not only.is_empty() and not only.has(String(l["id"]).left(2)):
 			continue
-		lp.start(String(l["id"]))
+		await lp.start(String(l["id"]))
 		await _frames(2)
 		var stuck := false
 		while lp.active() and not lp.completed:
@@ -75,6 +78,11 @@ func _run() -> void:
 		App.release_all()
 	for f in failures:
 		print("FAILED ", f)
+	# lessons must leave the player's own work alone
+	var kept: PackedStringArray = App.list_projects()
+	if only.is_empty() and not kept.has("my-own"):
+		failures.append("the project in progress was not set aside")
+	App.delete_project("my-own")
 	print("%d steps tried, %d failed" % [total, failures.size()])
 	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
 	App.shutdown(0 if failures.is_empty() else 1)
@@ -86,13 +94,22 @@ func _solve(lp: Node) -> void:
 	if not (w is Dictionary):
 		return
 	# settings first, so knobs and steps are reachable
-	for key in ["mode", "page", "engine", "slot", "lock", "chord_mode", "key", "scale", "octave", "fx", "loop", "drum_on", "seq_on", "track", "tempo_above", "tempo_below", "visual", "step_selected"]:
+	for key in ["mode", "part", "lane", "surface", "select_fx", "page", "engine", "slot", "lock", "chord_mode", "key", "scale", "octave", "fx", "loop", "drum_on", "seq_on", "track", "tempo_above", "tempo_below", "visual", "step_selected"]:
 		if not w.has(key):
 			continue
 		var v = w[key]
 		match key:
 			"mode":
 				App.set_mode(String(v))
+			"part":
+				App.set_part(String(v))
+			"lane":
+				App.set_lane(String(v))
+			"surface":
+				App.set_surface(String(v))
+			"select_fx":
+				App.fx_pad("solver", int(v))
+				App.fx_release("solver")
 			"page":
 				App.set_page(App.pages().find(String(v)))
 			"engine":
@@ -127,6 +144,7 @@ func _solve(lp: Node) -> void:
 				if (App.sel_step >= 0) != bool(v):
 					App.select_step(0 if App.sel_step < 0 else App.sel_step)
 	await _frames(1)
+	await _solve_fam(w)
 	if w.has("playing") and App.engine.playing != bool(w["playing"]):
 		App.toggle_play()
 	if w.has("knob"):
@@ -208,6 +226,13 @@ func _solve(lp: Node) -> void:
 	if w.has("take"):
 		if not App.engine.recording and App.engine.count_in_left <= 0:
 			App.toggle_record()
+		if w.has("fx_on_tape"):
+			while not App.engine.recording and App.engine.count_in_left > 0:
+				await _frames(1)
+			await _secs(0.3)
+			App.fx_pad("solver", 9)
+			await _secs(0.4)
+			App.fx_release("solver")
 		# play along so the take has something in it
 		for i in 120:
 			if lp.solved or bool(lp._s.get("take", false)):
@@ -217,3 +242,71 @@ func _solve(lp: Node) -> void:
 			await _secs(0.12)
 	if w.has("export"):
 		await App.export_wav(OS.get_user_data_dir().path_join("solver_export.wav"), 1)
+
+
+## FAM and the FX pads.
+func _solve_fam(w: Dictionary) -> void:
+	if w.has("fam_steps"):
+		for i in int(w["fam_steps"]):
+			App.set_lane_value("note", i, [0.2, 0.4, 0.6, 0.8, 0.5][i % 5])
+	for key in ["voice_steps", "voice_accents", "kick_steps"]:
+		if w.has(key):
+			for i in w[key]:
+				App.set_fam_step(int(i), 2 if key == "voice_accents" else 1, "kick" if key == "kick_steps" else "voice")
+	if w.has("lane_used"):
+		var on: Array = App.fam_lanes()["on"]
+		for i in on.size():
+			if int(on[i]) > 0:
+				App.set_lane_value(String(w["lane_used"]), i, 0.2 if w["lane_used"] == "loud" else 1.0)
+				break
+	if w.has("rules"):
+		var on: Array = App.fam_lanes()["on"]
+		var left := int(w["rules"])
+		for i in on.size():
+			if int(on[i]) > 0 and left > 0:
+				left -= 1
+				App.set_lane_value("chance", i, 0.1 + 0.1 * left)
+	if w.has("new_sound"):
+		App.step_fam_sound(1)
+	if w.has("roll"):
+		App.roll(String(w["roll"]))
+	if w.has("maker"):
+		App.set_knob(0, int(w["maker"]) / 9.0)
+	if w.has("length"):
+		App.set_knob(2, (int(w["length"]) - 1) / 15.0)
+	if w.has("kick_hits"):
+		for i in 128:
+			App.set_knob(1, i / 127.0)
+			var n := 0
+			for x in (App.fam()["k"]["on"] as Array).slice(0, int(App.fam()["k"]["len"])):
+				n += 1 if int(x) > 0 else 0
+			if n == int(w["kick_hits"]):
+				break
+	if w.has("locks"):
+		var on: Array = App.fam_lanes()["on"]
+		var i := 0
+		while int(on[i]) == 0:
+			i += 1
+		App.hold_fam_step(i, true)
+		App.set_knob(2, 0.9)
+		App.hold_fam_step(i, false)
+	if w.has("cable"):
+		App.set_cable(int(w["cable"][0]), int(w["cable"][1]))
+	if w.has("unplugged"):
+		for j in 8:
+			if int(App.fam()["cables"]["c"][j][0]) > 0:
+				App.set_cable(j, 0)
+				break
+	if w.has("pads_tried"):
+		for i in w["pads_tried"]:
+			App.fx_pad("solver", int(i))
+			await _frames(3)
+			App.fx_release("solver")
+	if w.has("pads_together"):
+		for i in int(w["pads_together"]):
+			App.fx_pad("solver%d" % i, i)
+		await _frames(3)
+		for i in int(w["pads_together"]):
+			App.fx_release("solver%d" % i)
+	if w.has("finisher") and int(App.song["rack"]["on"][int(w["finisher"])]) == 0:
+		App.toggle_finisher(int(w["finisher"]))

@@ -1,0 +1,76 @@
+{
+	"id": "23_never_same",
+	"unit": "8 · FAM",
+	"title": "Never quite the same",
+	"minutes": 5,
+	"summary": "Chance, repeats, steps with a life of their own, and two loops of different lengths.",
+	"steps": [
+		{
+			"say": "A loop that repeats exactly gets tired quickly. Here are four ways to keep one alive. Press PLAY: this is the plain version.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "fam"],
+				["pattern", 6],
+				["clear", "fam"],
+				["clear", "drums"],
+				["clear", "notes"],
+				["part", "voice"],
+				["lane", "note"],
+				["loop", true, 0, 4],
+				["metronome", false],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", true],
+				["kick_on", true],
+				["key", 9],
+				["scale", "minor"],
+				["tempo", 118],
+				["fam_sound", "voice", 3],
+				["fam_sound", "kick", 4],
+				["fam_steps", "kick", [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+				["part", "voice"],
+				["fam_steps", "voice", [2, 0, 1, 1, 0, 1, 0, 1, 2, 0, 1, 0, 1, 0, 1, 1]],
+				["fam_notes", [7, 7, 7, 9, 7, 11, 7, 7, 7, 7, 6, 7, 4, 7, 5, 6]],
+				["lane", "note"]
+			],
+			"controls": ["play"]
+		},
+		{
+			"say": "One: CHANCE. Open it and drag a step all the way up, to the coin toss. Now it plays about half the time.",
+			"wait": {"lane": "chance", "lane_used": "chance"},
+			"controls": ["lane_chance"]
+		},
+		{
+			"say": "Lower down are rules in place of luck: 1:2 plays every other time round, and 2:2 the times in between. Give those two to two steps, and they take turns.",
+			"wait": {"rules": 2}
+		},
+		{
+			"say": "Two: REPEAT. Drag a step up and it splits into two, three or four quick hits inside its own time.",
+			"wait": {"lane": "repeat", "lane_used": "repeat"},
+			"controls": ["lane_repeat"]
+		},
+		{
+			"say": "Three: steps with their own knobs. Hold a lit lamp with one finger, and turn a knob with another. Only that step changes, and it gets a small dot.",
+			"wait": {"locks": 1}
+		},
+		{
+			"say": "Four, the best one. On the GROOVE page set STEPS to 12. The tune is now three beats long over a kick that counts four.",
+			"wait": {"page": "GROOVE", "length": 12},
+			"controls": ["page_GROOVE", "knob3"],
+			"after": "They only meet again every three bars."
+		},
+		{
+			"say": "That is polymeter: two loops of different lengths sliding past each other. Nothing in it is random, yet it takes a long time to repeat. Listen to a few rounds.",
+			"wait": {"bars": 3}
+		},
+		{
+			"say": "Press STOP.",
+			"wait": {"playing": false},
+			"do": [
+				["fam_len", "voice", 12]
+			],
+			"controls": ["stop"]
+		}
+	]
+}

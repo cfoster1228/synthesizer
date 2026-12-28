@@ -7,109 +7,52 @@
 	"steps": [
 		{
 			"say": "When a piece uses the notes of C major and treats C as home, it is 'in the key of C major'. This instrument can hold a key for you. Press LOCK.",
-			"wait": {
-				"lock": true
-			},
+			"wait": {"lock": true},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			],
-			"controls": [
-				"lock"
-			],
+			"controls": ["lock"],
 			"after": "Scale lock is on."
 		},
 		{
-			"say": "Look at the keys. Notes in the scale have a green dot; the big dots are home. Keys outside the scale turn grey and play the nearest scale note instead. Press a few black keys: no wrong notes.",
-			"wait": {
-				"notes": 4
-			}
+			"say": "Look at the keys. Notes in the scale have a green dot; the big dots are home. Keys outside the scale turn gray and play the nearest scale note instead. Press a few black keys: no wrong notes.",
+			"wait": {"notes": 4}
 		},
 		{
 			"say": "On a computer keyboard, the home row A S D F G H J K now simply walks up the scale, and Q W E R T Y U continues above it. Play any eight notes.",
-			"wait": {
-				"notes": 8
-			}
+			"say_phone": "Every key you touch now belongs to the scale. Slide a finger along the keys, or tap around. Eight notes, any eight.",
+			"wait": {"notes": 8}
 		},
 		{
 			"say": "Change key. Use the KEY control to move home from C up to G.",
-			"wait": {
-				"key": 7
-			},
-			"controls": [
-				"key"
-			],
+			"wait": {"key": 7},
+			"controls": ["key"],
 			"after": "The dots now show G major, F# included."
 		},
 		{
 			"say": "Play up the dots from one big dot to the next. Same do-re-mi, new starting place.",
-			"wait": {
-				"seq": [
-					67,
-					69,
-					71,
-					72,
-					74,
-					76,
-					78,
-					79
-				]
-			}
+			"wait": {"seq": [67, 69, 71, 72, 74, 76, 78, 79]}
 		},
 		{
 			"say": "SCALE chooses the recipe. Step it to 'major pentatonic': five notes instead of seven. It leaves out the two notes most likely to clash, so almost anything you play sounds fine.",
-			"wait": {
-				"scale": "major pentatonic"
-			},
-			"controls": [
-				"scale"
-			]
+			"wait": {"scale": "major pentatonic"},
+			"controls": ["scale"]
 		},
 		{
 			"say": "Improvise. Any ten notes.",
-			"wait": {
-				"notes": 10
-			}
+			"wait": {"notes": 10}
 		},
 		{
 			"say": "Put KEY back to C and SCALE back to major. Keep LOCK on for carefree playing; switch it off when you want every key to be itself.",
-			"wait": {
-				"key": 0,
-				"scale": "major"
-			},
-			"controls": [
-				"key",
-				"scale"
-			]
+			"wait": {"key": 0, "scale": "major"},
+			"controls": ["key", "scale"]
 		}
 	]
 }
