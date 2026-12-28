@@ -20,6 +20,14 @@ It needs Android 7 or newer and a 64-bit phone, and was fitted to the Pixel 10
 and Pixel 11 Pro. A newer version installs over the old one and keeps your
 music.
 
+**A change coming in 2027:** Google is starting to require that apps come from
+a developer registered with it, step by step and in the end everywhere
+([its explanation](https://support.google.com/android/answer/17065026)).
+Sprocket is not registered. Should a phone refuse it for that reason, turn on
+*Settings, System, Developer options, Allow apps from unverified developers*.
+That is done once per phone and takes a day to come into force
+([steps](https://support.google.com/android/answer/17588095)).
+
 ## Run it on a computer
 
 1. Install [Godot 4.8](https://godotengine.org/download) (the standard

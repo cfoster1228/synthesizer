@@ -25,3 +25,13 @@ Give it to GitHub as repository secrets and use those in
 `.github/workflows/android.yml` in place of `sideload.keystore`. Phones that
 have the old version must uninstall it first; *Send this project* saves your
 music beforehand.
+
+## Registering with Google
+
+During 2027 Android phones everywhere start to refuse apps whose developer is
+not registered with Google, unless the phone's owner has allowed them (see the
+[main README](../README.md#put-it-on-a-phone)). For your own phones that switch
+is enough. The other way is to register: Google has a free account for hobby
+projects, without an identity document, for up to 50 devices
+([details](https://developer.android.com/developer-verification)). An app is
+registered together with its signing key, so make your own key first.
