@@ -128,3 +128,6 @@ func draw(c: CanvasItem) -> void:
 				dot(c, Vector2(x + cw * 0.5, y), 1.2, Color(col("dim"), 0.6))
 			if playing and i == app.engine.kick_step:
 				c.draw_rect(Rect2(x, vy + vh, cw, 18.0), Color(col("ink"), 0.16))
+	if Fam.is_empty(f):
+		rounded(c, Rect2(w * 0.5 - 150.0, vy + 6.0, 300.0, 24.0), 6.0, col("bg"))
+		text(c, Vector2(w * 0.5, vy + 22.0), "light some lamps, or let the DICE do it", 13, col("dim"), 1)

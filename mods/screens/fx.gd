@@ -64,6 +64,9 @@ func draw(c: CanvasItem) -> void:
 			if _glow[i] > 0.5:
 				names.append(Rack.NAMES[i].to_upper())
 		text(c, Vector2(w * 0.5, area.position.y + 12.0), "  +  ".join(names), 13, tint, 1)
+	if held == 0 and not is_playing() and level() < 0.001:
+		rounded(c, Rect2(w * 0.5 - 110.0, area.get_center().y - 12.0, 220.0, 24.0), 6.0, col("bg"))
+		text(c, Vector2(w * 0.5, area.get_center().y + 4.0), "press PLAY, then hold some pads", 13, col("dim"), 1)
 	# the pads on tape, over one trip round the loop
 	var ly := h - lane_h - 16.0
 	var box := Rect2(12, ly, w - 24.0, lane_h)

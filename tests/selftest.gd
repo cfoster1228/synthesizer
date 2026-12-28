@@ -112,12 +112,18 @@ func _phone_windows() -> void:
 	App.mic_stop()
 	await wait(0.5)
 	main.panels._new_file("screens", "typing_test", ".gd", App.mods.STARTER)
-	main.panels._editor.grab_focus()
-	DisplayServer.virtual_keyboard_show("", Rect2(), DisplayServer.KEYBOARD_TYPE_MULTILINE)
-	await wait(3.0)
-	say("keyboard covers %.0f%% of the screen, editor is %.0f units tall and ends at %.0f of %.0f" % [Phone.keyboard_height() * 100.0, main.panels._editor.size.y, main.panels._editor.get_global_rect().end.y, main.size.y])
+	say("NOW SHOWING editor")                  # someone taps into the text
+	until = Time.get_ticks_msec() + 30000
+	while Phone.keyboard_height() < 0.1 and Time.get_ticks_msec() < until:
+		await wait(0.2)
+	await wait(1.0)
+	var covered: float = Phone.keyboard_height()
+	var end: float = main.panels._editor.get_global_rect().end.y / main.size.y
+	say("the keyboard covers %.0f%% of the screen, the editor is %.0f units tall and ends at %.0f%%" % [covered * 100.0, main.panels._editor.size.y, end * 100.0])
+	expect("the phone's keyboard comes up", covered > 0.1)
+	expect("and the text stays above it", end <= 1.0 - covered + 0.01)
 	say("NOW SHOWING keyboard")
-	await wait(6.0)
+	await wait(4.0)
 	main.panels.close()
 	DirAccess.remove_absolute(App.mods.USER_DIR + "/screens/typing_test.gd")
 	await wait(1.0)

@@ -66,9 +66,12 @@ jobs:
           if grep -A3 "SCRIPT ERROR" /tmp/import.txt; then echo "::error::The scripts have mistakes"; exit 1; fi
           timeout 200 ~/godot/godot --headless --path . --export-release "Android" build/sprocket.apk 2>&1 | tail -25
           timeout 200 ~/godot/godot --headless --path . --export-debug "Android self-test" build/sprocket-selftest.apk 2>&1 | tail -12
+          # the real app once more, for the virtual phone's kind of processor
+          sed -i '0,/arm64-v8a=true/s//arm64-v8a=false/; 0,/x86_64=false/s//x86_64=true/' export_presets.cfg
+          timeout 200 ~/godot/godot --headless --path . --export-release "Android" build/sprocket-try.apk 2>&1 | tail -5
           ls -la build
           unzip -l build/sprocket.apk | grep -E "\.so|AndroidManifest"
-          test -s build/sprocket.apk && test -s build/sprocket-selftest.apk
+          test -s build/sprocket.apk && test -s build/sprocket-selftest.apk && test -s build/sprocket-try.apk
       - uses: actions/upload-artifact@v4
         with: { name: sprocket-apk, path: build/sprocket.apk }
       - uses: actions/upload-artifact@v4

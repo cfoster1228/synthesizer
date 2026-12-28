@@ -78,6 +78,7 @@ window() {          # <name>: wait for the app to show this window, take its pic
 }
 if window permission 240; then
   tap_text "While using the app|Allow|Only this time"
+  waiting_for 60 "NOW SHOWING editor" && sleep 2 && adb shell input tap 1200 800
   window keyboard
   # put the project it has just packed where a person would have received one
   adb shell "run-as $PKG cat files/exports/tour-test.sprocket" > /tmp/received.sprocket
@@ -95,8 +96,8 @@ ls "$OUT/shots" "$OUT/shots/selftest" 2>/dev/null | head -60
 adb shell find /sdcard -name "saved-by-sprocket*" 2>/dev/null | head -3
 adb uninstall $PKG | tail -1
 
-say "=== the real app"
-adb install -r "$APKS/sprocket.apk" 2>&1 | tail -1
+say "=== the real app (the same as sprocket.apk, but for this computer's kind of processor)"
+adb install -r "$APKS/sprocket-try.apk" 2>&1 | tail -1
 open_app; sleep 8
 adb exec-out screencap -p > "$OUT/app_start.png"
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2

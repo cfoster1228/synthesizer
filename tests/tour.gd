@@ -408,8 +408,12 @@ func _shots() -> void:
 
 
 func _fam_shots() -> void:
+	App.set_mode("fx")
+	await wait(0.2)
+	await _shot("06_fx_silent")
 	App.set_mode("fam")
-	App.Dice.new(5)
+	await wait(0.2)
+	await _shot("06_fam_empty")
 	App.dice = App.Dice.new(5)
 	App.roll("groove")
 	for l in App.fam_lane_names():
