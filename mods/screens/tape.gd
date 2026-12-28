@@ -48,8 +48,8 @@ func update(dt: float) -> void:
 
 func _reel(c: CanvasItem, center: Vector2, fill: float, spin: float, z: float) -> void:
 	var tape_r := (14.0 + 20.0 * fill) * z
-	c.draw_circle(center, tape_r, Color(col("c"), 0.85), true, -1.0, true)
-	c.draw_circle(center, 12.0 * z, col("bg"), true, -1.0, true)
+	dot(c, center, tape_r, Color(col("c"), 0.85))
+	dot(c, center, 12.0 * z, col("bg"))
 	c.draw_arc(center, 36.0 * z, 0.0, TAU, 40, Color(col("dim"), 0.6), 1.5, true)
 	for i in 3:
 		var a := spin + TAU * i / 3.0
@@ -87,7 +87,7 @@ func draw(c: CanvasItem) -> void:
 		status_col = col("b")
 	text(c, Vector2(w * 0.5, 72 * z + 2), status, 11, status_col, 1)
 	if e.recording and fmod(time, 0.8) < 0.5:
-		c.draw_circle(Vector2(w * 0.5 - 86, 72 * z - 2), 5.0, col("a"), true, -1.0, true)
+		dot(c, Vector2(w * 0.5 - 86, 72 * z - 2), 5.0, col("a"))
 	# track lanes
 	var x0 := 44.0
 	var lw := w - 60.0
@@ -100,7 +100,7 @@ func draw(c: CanvasItem) -> void:
 		var colr := col(keys_c[t])
 		var muted := int(app.song["mutes"][t]) != 0
 		rounded(c, Rect2(x0, y + 1, lw, lh - 2), 4.0, Color(col("dim"), 0.16))
-		c.draw_circle(Vector2(24, y + lh * 0.5), minf(9.0, lh * 0.46), colr if t == armed else Color(col("dim"), 0.4), true, -1.0, true)
+		dot(c, Vector2(24, y + lh * 0.5), minf(9.0, lh * 0.46), colr if t == armed else Color(col("dim"), 0.4))
 		text(c, Vector2(24, y + lh * 0.5 + minf(4.5, lh * 0.28)), str(t + 1), int(clampf(lh * 0.8, 8.0, 12.0)), col("bg") if t == armed else col("ink"), 1)
 		var view: PackedFloat32Array = _views[t]
 		var mid := y + lh * 0.5

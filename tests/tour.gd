@@ -265,7 +265,13 @@ func _speed() -> void:
 			worst = maxi(worst, now - last)
 			last = now
 			n += 1
-		print("  %-6s %.2f ms of scripts per picture, at worst %.1f ms" % [m, (last - from) / 1000.0 / n, worst / 1000.0])
+		# every separate shape costs the graphics chip a call; phones like few of them
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			await RenderingServer.frame_post_draw
+		var calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		RenderingServer.render_loop_enabled = false
+		print("  %-6s %.2f ms of scripts per picture, at worst %.1f ms, %d draw calls" % [m, (last - from) / 1000.0 / n, worst / 1000.0, calls])
 	App.stop()
 
 

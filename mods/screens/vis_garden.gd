@@ -49,7 +49,7 @@ func draw(c: CanvasItem) -> void:
 			var count := int(f["petals"])
 			for i in count:
 				var a := TAU * i / count + time * 0.3
-				c.draw_circle(head + Vector2(cos(a), sin(a)) * 7.0 * open, 4.5 * open, colr, true, -1.0, true)
-			c.draw_circle(head, 3.5 * open, Color(col("c"), fade), true, -1.0, true)
+				dot(c, head + Vector2(cos(a), sin(a)) * 7.0 * open, 4.5 * open, colr)
+			dot(c, head, 3.5 * open, Color(col("c"), fade))
 	if flowers.is_empty():
 		text(c, Vector2(w * 0.5, h * 0.5), "play to plant", 14, col("dim"), 1)

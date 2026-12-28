@@ -1507,6 +1507,28 @@ func _even_out(which: String) -> void:
 func step_fam_sound(dir: int) -> void:
 	var at := fam_sound_names(part).find(fam_sound_name())
 	set_fam_sound(at + dir if at >= 0 else (0 if dir > 0 else -1))
+	taste_fam(part)
+
+
+var _tastes := 0
+
+## A short taste of FAM's new sound. Not needed while the pattern plays it.
+func taste_fam(which: String) -> void:
+	if engine.playing:
+		return
+	if which == "kick":
+		engine.fam_kick(0.9, 0.0)
+		kick_played.emit(0.9)
+		return
+	var scale := String(song["scale"])
+	var home := Fam.degree_to_note(fam(), Theory.scale_intervals(scale).size(), int(song["key"]), scale)
+	_tastes += 1
+	var mine := _tastes
+	engine.fam_note_on(home, 0.85, 0.0)
+	voice_played.emit(home)
+	await get_tree().create_timer(0.35).timeout
+	if mine == _tastes:
+		engine.fam_note_off(home)
 
 
 # ---- cables
@@ -1591,6 +1613,12 @@ func roll(what: String) -> void:
 	changed.emit("page")
 	changed.emit("knobs")
 	dice_rolled.emit(what)
+	if what in ["voice", "drums", "cables"]:
+		taste_fam("voice")
+	elif what == "kick":
+		taste_fam("kick")
+	elif not engine.playing:
+		toast.emit("Press PLAY to hear it.")
 
 
 func _new_voice(p: Array) -> void:

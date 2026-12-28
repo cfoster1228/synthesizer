@@ -49,11 +49,11 @@ func draw(c: CanvasItem) -> void:
 			var v := int(pat["drums"][d][i])
 			var center := Vector2(x0 + (i + 0.5) * cw, y + rh * 0.5)
 			if v == 0:
-				c.draw_circle(center, 1.6, Color(col("dim"), 0.7))
+				dot(c, center, 1.6, Color(col("dim"), 0.7))
 			else:
 				var r := 5.0 if v == 1 else 7.5
 				if i == step:
 					r += 2.0
-				c.draw_circle(center, r, colr if on else Color(colr, 0.4), true, -1.0, true)
+				dot(c, center, r, colr if on else Color(colr, 0.4))
 				if v == 2:
 					c.draw_arc(center, r + 2.5, 0.0, TAU, 20, Color(colr, 0.6), 1.2, true)

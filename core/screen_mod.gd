@@ -7,9 +7,11 @@ extends RefCounted
 ## (see docs/MODDING.md). All functions are optional.
 ##
 ## Drawing uses Godot's normal 2D drawing calls on the canvas `c`:
-## c.draw_line(), c.draw_circle(), c.draw_rect(), c.draw_arc(),
+## c.draw_line(), c.draw_rect(), c.draw_circle(), c.draw_arc(),
 ## c.draw_polyline(), c.draw_colored_polygon(), plus the helpers below.
 ## The top-left corner of the screen is (0, 0); its size is w by h.
+
+const Shapes = preload("res://core/shapes.gd")
 
 ## Width and height of the screen in drawing units.
 var w := 480.0
@@ -141,23 +143,11 @@ func header(c: CanvasItem, left: String, right: String = "") -> void:
 	c.draw_line(Vector2(12, 28), Vector2(w - 12, 28), Color(col("dim"), 0.5), 1.0)
 
 
+## A filled circle. Quicker on a phone than c.draw_circle, so use it freely.
+func dot(c: CanvasItem, pos: Vector2, radius: float, color: Color) -> void:
+	Shapes.disc(c, pos, radius, color)
+
+
 ## A filled rounded rectangle.
 func rounded(c: CanvasItem, rect: Rect2, radius: float, color: Color) -> void:
-	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5 - 0.05)     # corners must not touch
-	if r < 0.5 or rect.size.x < 1.0 or rect.size.y < 1.0:
-		c.draw_rect(rect, color)
-		return
-	var pts := PackedVector2Array()
-	var corners := [
-		[rect.position + Vector2(rect.size.x - r, r), -PI * 0.5],
-		[rect.position + rect.size - Vector2(r, r), 0.0],
-		[rect.position + Vector2(r, rect.size.y - r), PI * 0.5],
-		[rect.position + Vector2(r, r), PI],
-	]
-	for corner in corners:
-		var center: Vector2 = corner[0]
-		var from: float = corner[1]
-		for i in 6:
-			var a := from + PI * 0.5 * i / 5.0
-			pts.append(center + Vector2(cos(a), sin(a)) * r)
-	c.draw_colored_polygon(pts, color)
+	Shapes.box(c, rect, radius, color)

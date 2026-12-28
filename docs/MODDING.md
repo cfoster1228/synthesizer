@@ -71,7 +71,7 @@ func update(dt: float) -> void:
 func draw(c: CanvasItem) -> void:
 	text(c, Vector2(w / 2, 30), "play something", 16, col("dim"), 1)
 	for d in dots:
-		c.draw_circle(Vector2(d["x"], d["y"]), d["size"], col("c"))
+		dot(c, Vector2(d["x"], d["y"]), d["size"], col("c"))
 ```
 
 It appears in MENU, Mods as "My First Screen". Tap the device's screen to show
@@ -115,6 +115,7 @@ Drawing helpers:
 |---|---|
 | `col("ink")` | A theme color: `ink`, `dim`, `bg`, `a`, `b`, `c`, `d` |
 | `text(c, pos, "words", size, color, align)` | `align` 0 left, 1 centered, 2 right |
+| `dot(c, pos, radius, color)` | Filled circle. Looks the same as `c.draw_circle` and is much quicker on a phone |
 | `rounded(c, rect, radius, color)` | Filled rounded rectangle |
 | `header(c, "left", "right")` | A title line like the built-in screens have |
 

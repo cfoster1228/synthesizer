@@ -28,6 +28,8 @@ manual is the reference for when you want to look something up.
 - **Screen**: shows what the current mode is doing. Tap it to switch to a
   visual; tap again to come back.
 
+![FAM mode on a computer](layout.png)
+
 On a phone the layout fills the screen, keeps clear of the camera hole, and
 shows ten white keys. MENU, Set-up makes them wider or narrower. The phone's
 back gesture closes whatever is open; going back twice leaves the app.

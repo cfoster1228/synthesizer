@@ -53,7 +53,7 @@ func update(dt: float) -> void:
 func draw(c: CanvasItem) -> void:
 	text(c, Vector2(w / 2, 30), "play something", 16, col("dim"), 1)
 	for d in dots:
-		c.draw_circle(Vector2(d["x"], d["y"]), d["size"], col("c"))
+		dot(c, Vector2(d["x"], d["y"]), d["size"], col("c"))
 """
 
 ## Ready-made beginnings for the editor on the phone.

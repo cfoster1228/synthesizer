@@ -46,7 +46,7 @@ func draw(c: CanvasItem) -> void:
 			var r := base + amp * sin(a * ratio + turn * 3.0)
 			pts.append(center + Vector2(cos(a + turn), sin(a + turn)) * r)
 		c.draw_polyline(pts, col("d") if layer == 0 else Color(col("b"), 0.6), 2.2 if layer == 0 else 1.4, true)
-	c.draw_circle(center, 4.0 + 10.0 * _ring, Color(col("c"), 0.25 + 0.6 * _ring), true, -1.0, true)
+	dot(c, center, 4.0 + 10.0 * _ring, Color(col("c"), 0.25 + 0.6 * _ring))
 	# the two sine waves that make the sound
 	var x0 := w * 0.58
 	var ww := w - x0 - 16.0

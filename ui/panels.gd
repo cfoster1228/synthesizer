@@ -7,6 +7,7 @@ const Cfg = preload("res://core/config.gd")
 const Song = preload("res://core/song.gd")
 const Phone = preload("res://core/phone.gd")
 const Files = preload("res://core/files.gd")
+const Draw = preload("res://ui/draw.gd")
 const FamSounds = preload("res://core/amo/sounds.gd")
 const Mods = preload("res://core/mods.gd")
 
@@ -23,7 +24,7 @@ class LessonRow extends Button:
 		var on := button_pressed
 		var c := Vector2(size.x - 24.0, size.y * 0.5)
 		if done:
-			draw_circle(c, 9.0, App.color("in_scale"), true, -1.0, true)
+			Draw.disc(self, c, 9.0, App.color("in_scale"))
 			draw_polyline(PackedVector2Array([c + Vector2(-4.5, 0), c + Vector2(-1, 4), c + Vector2(5, -4)]), App.color("panel_lo"), 2.4, true)
 		else:
 			draw_circle(c, 8.0, App.color("button_text_on") if on else App.color("label_dim"), false, 1.8, true)
@@ -356,19 +357,19 @@ func _build_fam_sounds() -> void:
 	if voice:
 		_body.add_child(_choices(names, 4, at, func(i: int):
 			App.set_fam_sound(i)
-			App.engine.fam_note_on(48, 0.8, 0.0)
+			App.taste_fam("voice")
 			open("famsound")))
 	else:
 		var n := FamSounds.KICKS.size()
 		_body.add_child(_heading("FM-KICK"))
 		_body.add_child(_choices(names.slice(0, n), 6, at, func(i: int):
 			App.set_fam_sound(i)
-			App.engine.fam_kick(0.9, 0.0)
+			App.taste_fam("kick")
 			open("famsound")))
 		_body.add_child(_heading("FAM's own drum"))
 		_body.add_child(_choices(names.slice(n), 5, at - n if at >= n else -1, func(i: int):
 			App.set_fam_sound(n + i)
-			App.engine.fam_kick(0.9, 0.0)
+			App.taste_fam("kick")
 			open("famsound")))
 	_body.add_child(_label("Factory sounds by David Amo.", true, 12))
 

@@ -2,10 +2,20 @@ extends RefCounted
 ## Small drawing helpers shared by the interface.
 
 
-## Rounded boxes are drawn with a cached StyleBox so edges stay smooth.
+const Shapes = preload("res://core/shapes.gd")
+
 static var _boxes: Dictionary = {}
 
+
 static func box(ci: CanvasItem, rect: Rect2, color: Color, radius: float = 8.0, border: float = 0.0, border_color: Color = Color.TRANSPARENT) -> void:
+	if border <= 0.0:
+		Shapes.box(ci, rect, radius, color)
+		return
+	if color.a >= 1.0:                          # a box in a box
+		Shapes.box(ci, rect, radius, border_color)
+		Shapes.box(ci, rect.grow(-border), radius - border, color)
+		return
+	# only an outline: rare enough to leave to Godot
 	var key := "%s|%.1f|%.1f|%s" % [color.to_html(), radius, border, border_color.to_html()]
 	var sb: StyleBoxFlat = _boxes.get(key)
 	if sb == null:
@@ -20,6 +30,10 @@ static func box(ci: CanvasItem, rect: Rect2, color: Color, radius: float = 8.0, 
 			_boxes.clear()
 		_boxes[key] = sb
 	ci.draw_style_box(sb, rect)
+
+
+static func disc(ci: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	Shapes.disc(ci, center, radius, color)
 
 
 static func label(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color, align: int = 0, width: float = -1.0) -> void:

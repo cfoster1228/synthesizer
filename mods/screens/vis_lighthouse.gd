@@ -51,7 +51,7 @@ func draw(c: CanvasItem) -> void:
 	for s in _stars:
 		var tw := 0.35 + 0.25 * sin(time * 1.7 + float(s["t"]))
 		var lit := float(s["lit"])
-		c.draw_circle(s["p"], 1.2 + lit * 3.0, Color(col("c") if lit > 0.05 else col("ink"), minf(tw + lit, 1.0)), true, -1.0, true)
+		dot(c, s["p"], 1.2 + lit * 3.0, Color(col("c") if lit > 0.05 else col("ink"), minf(tw + lit, 1.0)))
 	var horizon := h * 0.72
 	var base := Vector2(w * 0.3, horizon)
 	var lamp := base + Vector2(0, -92)
@@ -65,7 +65,7 @@ func draw(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(base.x - 14, horizon - 40, 28, 12), col("a"))
 	c.draw_rect(Rect2(base.x - 11, horizon - 72, 22, 10), col("a"))
 	c.draw_rect(Rect2(lamp.x - 11, lamp.y - 6, 22, 16), col("bg"))
-	c.draw_circle(lamp + Vector2(0, 2), 6.0 + 2.0 * _swell, col("c"), true, -1.0, true)
+	dot(c, lamp + Vector2(0, 2), 6.0 + 2.0 * _swell, col("c"))
 	c.draw_colored_polygon(PackedVector2Array([lamp + Vector2(-13, -6), lamp + Vector2(13, -6), lamp + Vector2(0, -20)]), col("a"))
 	# rock and sea
 	c.draw_colored_polygon(PackedVector2Array([base + Vector2(-50, 6), base + Vector2(-22, -8), base + Vector2(26, -6), base + Vector2(58, 6)]), col("dim"))

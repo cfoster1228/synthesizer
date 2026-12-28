@@ -204,8 +204,8 @@ func _draw_status() -> void:
 	for i in 8:
 		var a := TAU * i / 8.0 + Time.get_ticks_msec() / 4000.0 * (1.0 if App.engine.playing else 0.0)
 		draw_line(c + Vector2(cos(a), sin(a)) * 9.0 * z, c + Vector2(cos(a), sin(a)) * 16.0 * z, App.color("screen_c"), 5.0 * z, true)
-	draw_circle(c, 11.0 * z, App.color("screen_c"), true, -1.0, true)
-	draw_circle(c, 4.5 * z, App.color("panel_lo"), true, -1.0, true)
+	Draw.disc(self, c, 11.0 * z, App.color("screen_c"))
+	Draw.disc(self, c, 4.5 * z, App.color("panel_lo"))
 	var x := 40.0 if _slim() else 62.0
 	var now := Time.get_ticks_msec()
 
@@ -295,7 +295,7 @@ func _draw_lesson() -> void:
 	for i in n:
 		var p := Vector2(rx - (n - i) * dot + dot * 0.5, 10)
 		var done: bool = i < lessons.index or lessons.completed
-		draw_circle(p, 3.0, gold if done else (ink if i == lessons.index else App.color("button")), true, -1.0, true)
+		Draw.disc(self, p, 3.0, gold if done else (ink if i == lessons.index else App.color("button")))
 	if lessons.feedback != "" and not lessons.completed:
 		var col := App.color("screen_b") if lessons.feedback_good else gold
 		Draw.fit(self, Vector2(rx - minf(buttons, 260.0), size.y - (42.0 if tight else 44.0)), lessons.feedback, 12, col, minf(buttons, 260.0) + 2.0, 0)

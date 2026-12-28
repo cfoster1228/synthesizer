@@ -20,6 +20,7 @@ const Fx = preload("res://core/audio/fx.gd")
 const Fam = preload("res://core/fam.gd")
 const Rack = preload("res://core/rack.gd")
 const Phone = preload("res://core/phone.gd")
+const Shapes = preload("res://core/shapes.gd")
 
 var lessons: LessonPlayer
 var info: InfoBar
@@ -66,6 +67,10 @@ func _ready() -> void:
 		if a.begins_with("--phone="):
 			_pretend = a.trim_prefix("--phone=")
 			Phone.pretend = true
+	if OS.get_name() == "Android":
+		# touches are looked at 140 times a second, but a picture is drawn only
+		# when something on it has changed: that is most of the battery
+		OS.low_processor_usage_mode = true
 	lessons = LessonPlayer.new()
 	lessons.name = "Lessons"
 	add_child(lessons)
@@ -189,6 +194,7 @@ func fit() -> void:
 		unit = px.y / clampf(px.y / unit, 392.0, 440.0)
 	else:
 		unit = minf(px.y / 720.0, px.x / 1160.0)
+	Shapes.pixels = unit
 	win.content_scale_size = Vector2i(roundi(px.x / unit), roundi(px.y / unit))
 	var edge := 14.0 if compact else 0.0          # rounded corners eat into the ends
 	insets = Vector4(

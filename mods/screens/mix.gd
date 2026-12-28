@@ -46,7 +46,7 @@ func draw(c: CanvasItem) -> void:
 		# pan: a dot on a short line
 		var pan := float(app.song["pans"][t])
 		c.draw_line(Vector2(x - 22, h - 27), Vector2(x + 22, h - 27), Color(col("dim"), 0.6), 2.0)
-		c.draw_circle(Vector2(x + pan * 22.0, h - 27), 5.0, colr, true, -1.0, true)
+		dot(c, Vector2(x + pan * 22.0, h - 27), 5.0, colr)
 		text(c, Vector2(x, h - 8), ("MUTED" if muted else "TRACK %d" % (t + 1)), 10, col("ink") if t == sel else col("dim"), 1)
 	# the way out: level, volume, and the size of the room
 	var mx := w - 54.0

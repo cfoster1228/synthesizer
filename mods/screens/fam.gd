@@ -115,7 +115,7 @@ func draw(c: CanvasItem) -> void:
 				var y := vy + 3.0 + (vh - 7.0) * (1.0 - int(f["v"]["deg"][i]) / home)
 				rounded(c, Rect2(x + 1.5, y - 2.5, cw - 3.0, 5.0), 2.5, Color(col("a") if on == 1 else col("c"), 1.0 if live else 0.35))
 			else:
-				c.draw_circle(Vector2(x + cw * 0.5, vy + vh * 0.5), 1.2, Color(col("dim"), 0.6))
+				dot(c, Vector2(x + cw * 0.5, vy + vh * 0.5), 1.2, Color(col("dim"), 0.6))
 			if playing and i == app.engine.fam_step:
 				c.draw_rect(Rect2(x, vy, cw, vh), Color(col("ink"), 0.16))
 		if i < int(f["k"]["len"]):
@@ -123,8 +123,8 @@ func draw(c: CanvasItem) -> void:
 			var live: bool = app.song["kick_on"]
 			var y := vy + vh + 9.0
 			if on > 0:
-				c.draw_circle(Vector2(x + cw * 0.5, y), 5.0 if on == 1 else 7.0, Color(col("d") if on == 1 else col("c"), 1.0 if live else 0.35), true, -1.0, true)
+				dot(c, Vector2(x + cw * 0.5, y), 5.0 if on == 1 else 7.0, Color(col("d") if on == 1 else col("c"), 1.0 if live else 0.35))
 			else:
-				c.draw_circle(Vector2(x + cw * 0.5, y), 1.2, Color(col("dim"), 0.6))
+				dot(c, Vector2(x + cw * 0.5, y), 1.2, Color(col("dim"), 0.6))
 			if playing and i == app.engine.kick_step:
 				c.draw_rect(Rect2(x, vy + vh, cw, 18.0), Color(col("ink"), 0.16))

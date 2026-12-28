@@ -21,7 +21,7 @@ jobs:
           - { os: windows-latest, file: win64.exe.zip, run: "Godot_v4.8-stable_win64_console.exe" }
           - { os: macos-latest, file: macos.arm64.zip, run: "Godot.app/Contents/MacOS/Godot" }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 8
+    timeout-minutes: 6
     defaults:
       run: { shell: bash }
     steps:
@@ -34,8 +34,10 @@ jobs:
           ls
       - name: Play and check
         run: |
+          godot() { perl -e 'alarm shift; exec @ARGV' "$@"; }      # <seconds> ...: macOS has no "timeout"
           G="../godot/${{ matrix.run }}"
-          "$G" --headless --path . --import > import.txt 2>&1 || tail -5 import.txt
-          "$G" --headless --path . --script res://tests/live_test.gd 2>&1 | tail -4 | tee live.txt
-          "$G" --headless --path . -- --tour=tour_out:input,exercise,files 2>&1 | grep -vE "^$" | tail -70 | tee tour.txt
+          godot 60 "$G" --headless --path . --import > import.txt 2>&1 || tail -5 import.txt
+          if grep -A3 "SCRIPT ERROR" import.txt; then exit 1; fi
+          godot 40 "$G" --headless --path . --script res://tests/live_test.gd 2>&1 | tail -4 | tee live.txt
+          godot 120 "$G" --headless --path . -- --tour=tour_out:input,exercise,files 2>&1 | grep -vE "^$" | tail -70 | tee tour.txt
           grep -q "engine: fast" live.txt && grep -q "TOUR OK" tour.txt

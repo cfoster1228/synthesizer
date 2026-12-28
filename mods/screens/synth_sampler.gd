@@ -62,7 +62,7 @@ func draw(c: CanvasItem) -> void:
 	var loop_word := "loops" if float(k[3]) > 0.5 else "plays once"
 	text(c, Vector2(x0, h - 26), "%.1f s   %s" % [seconds, loop_word], 11, col("ink"))
 	if app.mic_recording:
-		c.draw_circle(Vector2(w - 24, h - 30), 6.0 + 2.0 * sin(time * 8.0), col("a"), true, -1.0, true)
+		dot(c, Vector2(w - 24, h - 30), 6.0 + 2.0 * sin(time * 8.0), col("a"))
 		text(c, Vector2(w - 38, h - 26), "listening...", 11, col("a"), 2)
 	else:
 		text(c, Vector2(w - 16, h - 26), "record your own: MENU, Sampler", 10, col("dim"), 2)

@@ -20,8 +20,8 @@ say "phone image ready"
 echo no | avdmanager create avd -n phone -k "$IMAGE" -d pixel_6 --force 2>&1 | tail -1
 AVD="$ANDROID_AVD_HOME/phone.avd/config.ini"; ls -la "$AVD"
 # 1080 x 2424 at 420 dpi, like a Pixel 10
-sed -i -E '/^(hw.lcd|disk.dataPartition|hw.ramSize|hw.cpu.ncore|hw.audio)/d' "$AVD"
-printf 'hw.lcd.width=1080\nhw.lcd.height=2424\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.ramSize=3072\nhw.cpu.ncore=2\nhw.audioInput=yes\nhw.audioOutput=yes\n' >> "$AVD"
+sed -i -E '/^(hw.lcd|disk.dataPartition|hw.ramSize|hw.cpu.ncore|hw.audio|hw.keyboard)/d' "$AVD"
+printf 'hw.lcd.width=1080\nhw.lcd.height=2424\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.ramSize=3072\nhw.cpu.ncore=2\nhw.audioInput=yes\nhw.audioOutput=yes\nhw.keyboard=no\n' >> "$AVD"
 emulator -accel-check || true
 emulator -avd phone -no-window -no-boot-anim -no-snapshot -noaudio -camera-back none -gpu swiftshader_indirect > "$OUT/emulator.txt" 2>&1 &
 EMU=$!
@@ -98,15 +98,17 @@ adb install -r "$APKS/sprocket.apk" 2>&1 | tail -1
 open_app; sleep 8
 adb exec-out screencap -p > "$OUT/app_start.png"
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
-say "first minutes of a new player: scroll the lessons, start the first, play middle C"
-adb shell input swipe 1400 900 1400 300 500; sleep 3
-adb exec-out screencap -p > "$OUT/app_scrolled.png"
-adb shell input swipe 1400 300 1400 1000 500; sleep 3
+say "first minutes of a new player: start the first lesson, play middle C, look through the list"
 adb shell input tap 2232 557; sleep 5                   # Start
 adb exec-out screencap -p > "$OUT/app_lesson.png"
-adb shell input tap 2015 138; sleep 3                   # NEXT
-adb shell input tap 412 1000; sleep 1                   # middle C
+adb shell input tap 2015 138; sleep 4                   # NEXT
+adb shell input swipe 412 1000 412 1000 600; sleep 1    # middle C, held a little
 adb exec-out screencap -p > "$OUT/app_played.png"
+adb shell input tap 2307 993; sleep 4                   # MENU
+adb shell input swipe 1400 900 1400 300 500; sleep 3
+adb exec-out screencap -p > "$OUT/app_scrolled.png"
+adb shell input keyevent KEYCODE_BACK; sleep 3          # closes the menu
+adb exec-out screencap -p > "$OUT/app_after_back.png"
 say "closing and coming back"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12

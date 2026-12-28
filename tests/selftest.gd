@@ -122,14 +122,12 @@ func _phone_windows() -> void:
 	DirAccess.remove_absolute(App.mods.USER_DIR + "/screens/typing_test.gd")
 	await wait(1.0)
 	App.send_project()
-	await wait(1.0)
 	say("NOW SHOWING share")
 	await wait(9.0)
 	var picked := [""]
 	var opened: bool = Phone.pick("Open a Sprocket project", PackedStringArray(["*.sprocket;Sprocket project;application/octet-stream"]), func(path: String): picked[0] = path)
 	expect("the file picker opens", opened)
-	await wait(1.0)
-	say("NOW SHOWING picker")
+	say("NOW SHOWING picker")                  # (the app sleeps while the picker is up)
 	var limit := Time.get_ticks_msec() + 40000
 	while picked[0] == "" and Time.get_ticks_msec() < limit:
 		await wait(0.2)

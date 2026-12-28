@@ -111,6 +111,7 @@ func find_button(under: Node, text: String) -> Button:
 func check_input() -> void:
 	var before_all := fails
 	print("input tests")
+	main.lanes.patience = 60000            # a virtual phone taps very slowly
 	main.panels.close()
 	App.set_mode("synth")
 	App.set_octave(4)
@@ -259,6 +260,17 @@ func _check_fam() -> void:
 	expect("a die rolls something new", str(App.fam()) != before)
 	App.undo_dice()
 	expect("UNDO brings the old one back", str(App.fam()) == before)
+	# a sound picked from the list is heard, and stops by itself (this one would ring forever)
+	App.stop()
+	App.set_part("voice")
+	main.panels.open("famsound")
+	await wait(0.1)
+	await tap(at(find_button(main.panels, "Organ")))
+	await wait(0.2)
+	var heard: float = App.engine.out_peak
+	await wait(2.5)
+	expect("picking a voice plays a short taste of it (%.3f, then %.4f)" % [heard, App.engine.out_peak], heard > 0.02 and App.engine.out_peak < 0.01)
+	main.panels.close()
 	App.set_surface("steps")
 	App.clear_pattern("fam")
 

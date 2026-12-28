@@ -155,7 +155,7 @@ class Btn extends Widget:
 			"stop":
 				draw_rect(Rect2(c - Vector2(6, 6), Vector2(12, 12)), fg)
 			"rec":
-				draw_circle(c, 7.0, App.color("rec") if not lit else fg, true, -1.0, true)
+				Draw.disc(self, c, 7.0, App.color("rec") if not lit else fg)
 			"loop":
 				draw_arc(c, 7.0, 0.6, TAU - 0.4, 20, fg, 2.0, true)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(4, -9), c + Vector2(11, -5), c + Vector2(4, -1)]), fg)
@@ -318,7 +318,7 @@ class Knob extends Widget:
 			col = App.color("hint")
 		var dim := App.color("label_dim")
 		if off:
-			draw_circle(c, rad, App.color("panel_lo"), true, -1.0, true)
+			Draw.disc(self, c, rad, App.color("panel_lo"))
 			draw_arc(c, rad + 6.0, deg_to_rad(135), deg_to_rad(405), 40, Color(dim, 0.25), 3.0, true)
 			return
 		Draw.fit(self, Vector2(c.x, c.y - rad - 14.0), title.to_upper(), 12, App.color("label"), size.x - 2.0)
@@ -328,18 +328,18 @@ class Knob extends Widget:
 		draw_arc(c, rad + 6.0, a0, deg_to_rad(405.0), 48, App.color("panel_lo"), 5.0, true)
 		if value > 0.004:
 			draw_arc(c, rad + 6.0, a0, a1, 48, col, 5.0, true)
-		draw_circle(c + Vector2(0, 3), rad, App.color("panel_lo"), true, -1.0, true)
-		draw_circle(c, rad, App.color("button").lightened(0.08), true, -1.0, true)
-		draw_circle(c, rad - 5.0, App.color("button"), true, -1.0, true)
+		Draw.disc(self, c + Vector2(0, 3), rad, App.color("panel_lo"))
+		Draw.disc(self, c, rad, App.color("button").lightened(0.08))
+		Draw.disc(self, c, rad - 5.0, App.color("button"))
 		var dir := Vector2(cos(a1), sin(a1))
 		draw_line(c + dir * (rad * 0.35), c + dir * (rad - 6.0), col, 4.0, true)
 		# each knob has its own shape as well as its own color
 		var m := clampf(rad * 0.18, 4.0, 7.0)
 		if locked:
-			draw_circle(c + Vector2(rad * 0.75, -rad * 0.75), 5.0, App.color("hint"), true, -1.0, true)
+			Draw.disc(self, c + Vector2(rad * 0.75, -rad * 0.75), 5.0, App.color("hint"))
 		match index:
 			0:
-				draw_circle(c, m * 0.8, col, true, -1.0, true)
+				Draw.disc(self, c, m * 0.8, col)
 			1:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -m), c + Vector2(m, m * 0.8), c + Vector2(-m, m * 0.8)]), col)
 			2:
@@ -488,7 +488,7 @@ class Keys extends Widget:
 			var up := 40.0 if black else 58.0
 			if not _tall():
 				up = 16.0 if black else 32.0
-			draw_circle(Vector2(cx, bottom - up), 7.0 if root else 4.5, App.color("in_scale"), true, -1.0, true)
+			Draw.disc(self, Vector2(cx, bottom - up), 7.0 if root else 4.5, App.color("in_scale"))
 		var text_col := App.color("key_text") if not black else App.color("label_dim")
 		if not black and posmod(note, 12) == 0:
 			Draw.label(self, Vector2(cx, bottom - 12.0), Theory.note_name(note), 13, text_col, 1)
@@ -777,6 +777,8 @@ class Tempo extends Widget:
 ## an accent, and again for off); below them the height of each column is the
 ## lane's value. Hold a lamp and turn a knob: only that step changes.
 class Lanes extends Widget:
+	## A lamp held longer than this (in ms) was held on purpose, not tapped.
+	var patience := 700
 	var _grab: Dictionary = {}
 	var _said := ""
 	var _said_step := -1
@@ -813,7 +815,7 @@ class Lanes extends Widget:
 					App.buzz(0.3)
 				else:
 					_grab[id] = {"lamp": false, "step": i}
-					_set(i, pos.y)
+					_put_value(i, pos.y)
 			MOVE:
 				if not _grab.has(id) or not usable:
 					return
@@ -831,8 +833,8 @@ class Lanes extends Widget:
 					var dir := 1 if i > last else -1
 					while last != i:
 						last += dir
-						_set(last, pos.y)
-					_set(i, pos.y)
+						_put_value(last, pos.y)
+					_put_value(i, pos.y)
 					g["step"] = i
 			UP:
 				if not _grab.has(id):
@@ -842,11 +844,11 @@ class Lanes extends Widget:
 				if g["lamp"] and int(g["paint"]) < 0:
 					var used: bool = App.held_step_used()
 					App.hold_fam_step(int(g["step"]), false)
-					if not used and Time.get_ticks_msec() - int(g["at"]) < 700:
+					if not used and Time.get_ticks_msec() - int(g["at"]) < patience:
 						App.toggle_fam_step(int(g["step"]))
 		queue_redraw()
 
-	func _set(i: int, y: float) -> void:
+	func _put_value(i: int, y: float) -> void:
 		var top := _lamp_h() + 4.0
 		App.set_lane_value(App.lane, i, 1.0 - (y - top - 5.0) / (size.y - top - 10.0))
 		_said = App.lane_text(App.lane, i)
@@ -907,7 +909,7 @@ class Lanes extends Widget:
 			if used:
 				Draw.label(self, Vector2(x + cw * 0.5, lamp * 0.5 + 4.0), str(beat + 1) if i % 4 == 0 else ["", "e", "&", "a"][i % 4], 13 if i % 4 == 0 else 11, fg, 1)
 				if not (f["locks"][i] as Dictionary).is_empty():
-					draw_circle(Vector2(x + cw - 9.0, 8.0), 3.5, App.color("hint"), true, -1.0, true)
+					Draw.disc(self, Vector2(x + cw - 9.0, 8.0), 3.5, App.color("hint"))
 			if hints.has(i):
 				Draw.box(self, Rect2(x + 1, -1, cw - 2, lamp), Color.TRANSPARENT, 8.0, 3.0, Color(App.color("hint"), 0.45 + 0.55 * pulse))
 			if not used:
@@ -938,7 +940,7 @@ class Lanes extends Widget:
 						Draw.label(self, Vector2(x + cw * 0.5, area.get_center().y + 5.0), Fam.CHANCES_SHORT[c], 13, Color(ink, 1.0 if on > 0 else 0.35), 1)
 						unusual = true
 					else:
-						draw_circle(Vector2(x + cw * 0.5, area.end.y - 8.0), 4.0, col, true, -1.0, true)
+						Draw.disc(self, Vector2(x + cw * 0.5, area.end.y - 8.0), 4.0, col)
 				"slide":
 					var c := int(roundf(v * 2.0))
 					Draw.label(self, Vector2(x + cw * 0.5, area.get_center().y + 5.0), ["hit", "slide", "back"][c], 11, Color(ink if c > 0 else App.color("label_dim"), 1.0 if on > 0 else 0.35), 1)
@@ -1033,25 +1035,25 @@ class Cables extends Widget:
 		for s in range(1, 8):
 			var p := _source_pos(s)
 			var col := App.color(COLORS[s])
-			draw_circle(p, rad + 3.0, col, true, -1.0, true)
-			draw_circle(p, rad - 1.0, App.color("panel_lo"), true, -1.0, true)
-			draw_circle(p, rad * 0.45, col.darkened(0.2), true, -1.0, true)
+			Draw.disc(self, p, rad + 3.0, col)
+			Draw.disc(self, p, rad - 1.0, App.color("panel_lo"))
+			Draw.disc(self, p, rad * 0.45, col.darkened(0.2))
 			Draw.fit(self, p + Vector2(0, -rad - 7.0), Fam.SOURCES[s], 11, ink, size.x / 7.0 - 4.0)
 		for j in 8:
 			var p := _jack_pos(j)
 			var picked: bool = j == App.sel_jack
-			draw_circle(p, rad + 2.0, App.color("button_on") if picked else App.color("button"), true, -1.0, true)
-			draw_circle(p, rad - 2.0, App.color("panel_lo"), true, -1.0, true)
+			Draw.disc(self, p, rad + 2.0, App.color("button_on") if picked else App.color("button"))
+			Draw.disc(self, p, rad - 2.0, App.color("panel_lo"))
 			Draw.fit(self, p + Vector2(0, rad + 15.0), Fam.JACKS[j], 11, ink if picked else App.color("label_dim"), size.x / 8.0 - 4.0)
 		for j in 8:
 			var s := int(c[j][0])
 			if s > 0 and not moving.has(j):
 				_cable(_source_pos(s), _jack_pos(j), App.color(COLORS[s]), int(c[j][1]))
-				draw_circle(_jack_pos(j), rad * 0.62, App.color(COLORS[s]), true, -1.0, true)
+				Draw.disc(self, _jack_pos(j), rad * 0.62, App.color(COLORS[s]))
 		for id in _drag:
 			var d: Dictionary = _drag[id]
 			_cable(_source_pos(int(d["source"])), d["pos"], App.color(COLORS[int(d["source"])]), int(d.get("amount", 100)))
-			draw_circle(d["pos"], rad * 0.7, App.color(COLORS[int(d["source"])]), true, -1.0, true)
+			Draw.disc(self, d["pos"], rad * 0.7, App.color(COLORS[int(d["source"])]))
 		if hinted():
 			draw_hint(Rect2(Vector2.ZERO, size), 10.0)
 
@@ -1129,7 +1131,7 @@ class DiceBox extends Widget:
 					[Vector2(-q, -q), Vector2(q, -q), Vector2(-q, q), Vector2(q, q), Vector2.ZERO],
 					[Vector2(-q, -q), Vector2(q, -q), Vector2(-q, q), Vector2(q, q), Vector2(-q, 0), Vector2(q, 0)]][_face[i]]
 				for p: Vector2 in dots:
-					draw_circle(p, d * 0.085, App.color("button_text_on"), true, -1.0, true)
+					Draw.disc(self, p, d * 0.085, App.color("button_text_on"))
 				draw_set_transform(Vector2.ZERO)
 			var tx := c.x + d * 0.5 + 9.0
 			var room := r.end.x - tx - 6.0

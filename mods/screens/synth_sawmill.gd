@@ -49,7 +49,7 @@ func draw(c: CanvasItem) -> void:
 		for i in int(float(k[6]) * 40.0):
 			var px := left.position.x + fposmod(sin(i * 12.9898 + time * 7.0) * 43758.5, 1.0) * left.size.x
 			var py := mid + (fposmod(sin(i * 78.233 + time * 5.0) * 12543.3, 1.0) - 0.5) * left.size.y * 0.8
-			c.draw_circle(Vector2(px, py), 1.4, Color(col("ink"), 0.6))
+			dot(c, Vector2(px, py), 1.4, Color(col("ink"), 0.6))
 	# --- the filter: everything to the right of the slope is cut away
 	var right := Rect2(w * 0.5 + 10, 38, w * 0.5 - 24, h - 82)
 	var fc := float(k[2])
