@@ -47,13 +47,13 @@ func draw(c: CanvasItem) -> void:
 		text(c, Vector2(10, y + rh * 0.5 + 4.0), SHORT[d], 10, colr.lerp(Color.WHITE, _glow[d]) if (selected or _glow[d] > 0.0) else col("dim"))
 		for i in 16:
 			var v := int(pat["drums"][d][i])
-			var centre := Vector2(x0 + (i + 0.5) * cw, y + rh * 0.5)
+			var center := Vector2(x0 + (i + 0.5) * cw, y + rh * 0.5)
 			if v == 0:
-				c.draw_circle(centre, 1.6, Color(col("dim"), 0.7))
+				c.draw_circle(center, 1.6, Color(col("dim"), 0.7))
 			else:
 				var r := 5.0 if v == 1 else 7.5
 				if i == step:
 					r += 2.0
-				c.draw_circle(centre, r, colr if on else Color(colr, 0.4), true, -1.0, true)
+				c.draw_circle(center, r, colr if on else Color(colr, 0.4), true, -1.0, true)
 				if v == 2:
-					c.draw_arc(centre, r + 2.5, 0.0, TAU, 20, Color(colr, 0.6), 1.2, true)
+					c.draw_arc(center, r + 2.5, 0.0, TAU, 20, Color(colr, 0.6), 1.2, true)

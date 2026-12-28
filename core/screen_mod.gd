@@ -27,7 +27,7 @@ func title() -> String:
 
 ## "visual" screens appear in the visuals list. Any other value replaces a
 ## built-in screen: "synth:sawmill", "synth:glass", "synth:string",
-## "synth:pipes", "synth:sampler", "drum", "seq", "tape", "mix".
+## "synth:pipes", "synth:sampler", "drum", "fam", "seq", "tape", "fx", "mix".
 func kind() -> String:
 	return "visual"
 
@@ -48,6 +48,16 @@ func note_off(_note: int) -> void:
 
 ## A drum was hit (0 kick, 1 snare, 2 hat, 3 open hat, 4 clap, 5 tom, 6 tick, 7 bell).
 func drum(_index: int) -> void:
+	pass
+
+
+## FAM's kick was hit, by hand or by its pattern. `vel` is 0..1.
+func kick(_vel: float) -> void:
+	pass
+
+
+## FAM's voice played a note, by hand or by its pattern.
+func voice(_note: int) -> void:
 	pass
 
 
@@ -73,12 +83,12 @@ func touch(_pos: Vector2, _pressed: bool) -> void:
 
 # ------------------------------------------------------------------ helpers
 
-## A colour from the current theme: "ink", "dim", "bg", "a", "b", "c", "d".
+## A color from the current theme: "ink", "dim", "bg", "a", "b", "c", "d".
 func col(which: String) -> Color:
 	return app.color("screen_" + which)
 
 
-## Draw text. align: 0 left, 1 centre, 2 right (around `pos.x`).
+## Draw text. align: 0 left, 1 center, 2 right (around `pos.x`).
 func text(c: CanvasItem, pos: Vector2, s: String, size: int = 14, color: Color = Color.WHITE, align: int = 0) -> void:
 	var font := ThemeDB.fallback_font
 	var p := pos
@@ -109,6 +119,16 @@ func bpm() -> float:
 	return app.engine.bpm
 
 
+## Which FX pads are sounding right now, as a list of numbers from 0 to 11.
+func pads_held() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var bits: int = app.engine.fx_now()
+	for i in 12:
+		if (bits >> i) & 1 == 1:
+			out.append(i)
+	return out
+
+
 func is_playing() -> bool:
 	return app.engine.playing
 
@@ -123,7 +143,7 @@ func header(c: CanvasItem, left: String, right: String = "") -> void:
 
 ## A filled rounded rectangle.
 func rounded(c: CanvasItem, rect: Rect2, radius: float, color: Color) -> void:
-	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
+	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5 - 0.05)     # corners must not touch
 	if r < 0.5 or rect.size.x < 1.0 or rect.size.y < 1.0:
 		c.draw_rect(rect, color)
 		return
@@ -135,9 +155,9 @@ func rounded(c: CanvasItem, rect: Rect2, radius: float, color: Color) -> void:
 		[rect.position + Vector2(r, r), PI],
 	]
 	for corner in corners:
-		var centre: Vector2 = corner[0]
+		var center: Vector2 = corner[0]
 		var from: float = corner[1]
 		for i in 6:
 			var a := from + PI * 0.5 * i / 5.0
-			pts.append(centre + Vector2(cos(a), sin(a)) * r)
+			pts.append(center + Vector2(cos(a), sin(a)) * r)
 	c.draw_colored_polygon(pts, color)

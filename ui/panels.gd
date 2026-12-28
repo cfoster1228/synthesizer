@@ -1,65 +1,123 @@
 extends Control
-## The three pop-up panels: LEARN (lessons), MODS (screens and themes) and
-## FILE (projects, export, sampler, set-up). Built from ordinary Godot
-## controls.
+## Everything behind the MENU button: lessons, projects, export, the sampler,
+## mods, set-up and credits, plus the pickers for sounds. Built from ordinary
+## Godot controls, big enough for a finger, and scrollable by dragging.
 
 const Cfg = preload("res://core/config.gd")
+const Song = preload("res://core/song.gd")
+const Phone = preload("res://core/phone.gd")
+const Files = preload("res://core/files.gd")
+const FamSounds = preload("res://core/amo/sounds.gd")
+const Mods = preload("res://core/mods.gd")
+
+const PAGES := [
+	["learn", "Lessons"], ["file", "Project"], ["export", "Export"], ["sampler", "Sampler"],
+	["mods", "Mods"], ["setup", "Set-up"], ["about", "About"],
+]
+
+## A lesson in the list: a ring that becomes a tick once it is done.
+class LessonRow extends Button:
+	var done := false
+
+	func _draw() -> void:
+		var on := button_pressed
+		var c := Vector2(size.x - 24.0, size.y * 0.5)
+		if done:
+			draw_circle(c, 9.0, App.color("in_scale"), true, -1.0, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-4.5, 0), c + Vector2(-1, 4), c + Vector2(5, -4)]), App.color("panel_lo"), 2.4, true)
+		else:
+			draw_circle(c, 8.0, App.color("button_text_on") if on else App.color("label_dim"), false, 1.8, true)
+
 
 var lessons: Node
 var screen: Control
+var main: Control
 var _panel: PanelContainer
-var _body: VBoxContainer
+var _side: VBoxContainer
+var _side_scroll: ScrollContainer
 var _title: Label
+var _scroll: ScrollContainer
+var _body: VBoxContainer
 var _which := ""
-var _file_dialog: FileDialog
+var _last := "learn"
+var _compact := false
 var _laps := 4
-var _lesson_list: ItemList
-var _lesson_ids: Array = []
-var _lesson_info: Label
+var _picked := ""
+var _edit_path := ""
+var _editor: TextEdit
+var _file_dialog: FileDialog
 
 
 func _ready() -> void:
 	visible = false
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	theme = _make_theme()
 	_panel = PanelContainer.new()
-	_panel.position = Vector2(240, 60)
-	_panel.size = Vector2(800, 600)
 	add_child(_panel)
-	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
-	_panel.add_child(margin)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 12)
-	margin.add_child(outer)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_panel.add_child(row)
+	_side_scroll = _new_scroll()
+	_side_scroll.size_flags_horizontal = Control.SIZE_FILL
+	row.add_child(_side_scroll)
+	_side = VBoxContainer.new()
+	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side.add_theme_constant_override("separation", 5)
+	_side_scroll.add_child(_side)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 8)
+	row.add_child(right)
 	var head := HBoxContainer.new()
-	outer.add_child(head)
+	right.add_child(head)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 24)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_title)
-	var close_btn := Button.new()
-	close_btn.text = "Close"
-	close_btn.pressed.connect(close)
+	var close_btn := _button("Close", close)
+	close_btn.custom_minimum_size.x = 84
 	head.add_child(close_btn)
+	_scroll = _new_scroll()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(_scroll)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 10)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_child(_body)
+	_body.add_theme_constant_override("separation", 8)
+	_scroll.add_child(_body)
 	App.changed.connect(_on_changed)
+
+
+func _new_scroll() -> ScrollContainer:
+	var s := ScrollContainer.new()
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.scroll_deadzone = 10
+	return s
+
+
+## Called by the layout with the room there is.
+func place(area: Rect2, compact: bool) -> void:
+	_compact = compact
+	var r := area
+	if not compact:
+		var want := Vector2(minf(area.size.x - 80.0, 980.0), minf(area.size.y - 40.0, 640.0))
+		r = Rect2(area.get_center() - want * 0.5, want)
+	_panel.position = r.position
+	_panel.size = r.size
+	_side_scroll.custom_minimum_size.x = 104.0 if compact else 150.0
+	_title.add_theme_font_size_override("font_size", 18 if compact else 24)
 
 
 func _on_changed(what: String) -> void:
 	if what == "theme":
 		theme = _make_theme()
-	if visible and _which == "file" and (what == "song" or what == "sample"):
-		open("file")
+		queue_redraw()
+	if visible and ((_which == "file" and what == "song") or (_which == "sampler" and what == "sample")):
+		open(_which)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+	draw_rect(Rect2(Vector2.ZERO, size), App.color("body") if _compact else Color(0, 0, 0, 0.6))
 
 
 func _gui_input(ev: InputEvent) -> void:
@@ -72,86 +130,125 @@ func is_open() -> bool:
 
 
 func close() -> void:
+	if _editor != null:
+		_keep_edit()
+	Phone.hide_keyboard()
 	visible = false
 	_which = ""
 
 
+## The phone's back gesture.
+func back() -> void:
+	if _which == "edit":
+		_keep_edit()
+		open("mods")
+	else:
+		close()
+
+
 func open(which: String) -> void:
+	if which == "menu":
+		which = _last
+	var same := which == _which
+	var at := _scroll.scroll_vertical
 	_which = which
-	for c in _body.get_children():
-		_body.remove_child(c)
-		c.queue_free()
+	_editor = null
+	for box: Control in [_body, _side]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	var in_menu := false
+	for p in PAGES:
+		if p[0] == which:
+			in_menu = true
+			_last = which
+			_title.text = p[1]
+	_side_scroll.visible = in_menu
+	if in_menu:
+		for p in PAGES:
+			var b := _button(p[1], open.bind(p[0]))
+			b.toggle_mode = true
+			b.button_pressed = p[0] == which
+			b.clip_text = true
+			_side.add_child(b)
 	match which:
-		"learn":
-			_build_learn()
-		"mods":
-			_build_mods()
-		"file":
-			_build_file()
+		"learn": _build_learn()
+		"file": _build_file()
+		"export": _build_export()
+		"sampler": _build_sampler()
+		"mods": _build_mods()
+		"setup": _build_setup()
+		"about": _build_about()
+		"sound": _build_sounds()
+		"famsound": _build_fam_sounds()
+		"edit": _build_editor()
 	visible = true
+	if same:
+		_scroll.set_deferred("scroll_vertical", at)
+	else:
+		_scroll.scroll_vertical = 0
 
 
 # --------------------------------------------------------------- helpers
 
 func _make_theme() -> Theme:
 	var t := Theme.new()
-	t.default_font_size = 16
+	t.default_font_size = 15
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = App.color("panel")
-	panel.set_corner_radius_all(16)
+	panel.set_corner_radius_all(14)
 	panel.set_border_width_all(2)
 	panel.border_color = App.color("edge")
+	panel.set_content_margin_all(12)
 	t.set_stylebox("panel", "PanelContainer", panel)
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = App.color("button")
 		if state == "hover":
-			sb.bg_color = App.color("button").lightened(0.1)
-		elif state == "pressed":
+			sb.bg_color = App.color("button").lightened(0.06)
+		elif state == "pressed" or state == "hover_pressed":
 			sb.bg_color = App.color("button_on")
 		elif state == "disabled":
 			sb.bg_color = App.color("panel_lo")
 		elif state == "focus":
 			sb.bg_color = Color.TRANSPARENT
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 16
-		sb.content_margin_right = 16
+		sb.set_corner_radius_all(9)
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
 		sb.content_margin_top = 9
 		sb.content_margin_bottom = 9
 		t.set_stylebox(state, "Button", sb)
 	t.set_color("font_color", "Button", App.color("button_text"))
 	t.set_color("font_hover_color", "Button", App.color("button_text"))
+	t.set_color("font_focus_color", "Button", App.color("button_text"))
 	t.set_color("font_pressed_color", "Button", App.color("button_text_on"))
+	t.set_color("font_hover_pressed_color", "Button", App.color("button_text_on"))
 	t.set_color("font_disabled_color", "Button", App.color("label_dim"))
 	t.set_color("font_color", "Label", App.color("label"))
 	var field := StyleBoxFlat.new()
 	field.bg_color = App.color("panel_lo")
-	field.set_corner_radius_all(8)
-	field.content_margin_left = 12
-	field.content_margin_right = 12
-	field.content_margin_top = 8
-	field.content_margin_bottom = 8
-	t.set_stylebox("normal", "LineEdit", field)
-	t.set_stylebox("focus", "LineEdit", field)
-	t.set_color("font_color", "LineEdit", App.color("label"))
-	t.set_stylebox("panel", "ItemList", field)
-	t.set_stylebox("focus", "ItemList", StyleBoxEmpty.new())
-	var sel := StyleBoxFlat.new()
-	sel.bg_color = App.color("button")
-	sel.set_corner_radius_all(6)
-	t.set_stylebox("selected", "ItemList", sel)
-	t.set_stylebox("selected_focus", "ItemList", sel)
-	t.set_color("font_color", "ItemList", App.color("label"))
-	t.set_color("font_selected_color", "ItemList", App.color("screen_c"))
-	t.set_color("font_disabled_color", "ItemList", App.color("screen_b"))
-	t.set_constant("v_separation", "ItemList", 6)
+	field.set_corner_radius_all(9)
+	field.set_content_margin_all(9)
+	for kind in ["LineEdit", "TextEdit"]:
+		t.set_stylebox("normal", kind, field)
+		t.set_stylebox("focus", kind, field)
+		t.set_color("font_color", kind, App.color("label"))
+		t.set_color("caret_color", kind, App.color("hint"))
+	var bar := StyleBoxFlat.new()
+	bar.bg_color = Color(App.color("label_dim"), 0.5)
+	bar.set_corner_radius_all(3)
+	bar.set_content_margin_all(3)
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		t.set_stylebox(state, "VScrollBar", bar)
+	t.set_stylebox("scroll", "VScrollBar", StyleBoxEmpty.new())
 	return t
 
 
-func _label(text: String, dim: bool = false, size_px: int = 16) -> Label:
+func _label(text: String, dim: bool = false, size_px: int = 15) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_size_override("font_size", size_px)
 	if dim:
 		l.add_theme_color_override("font_color", App.color("label_dim"))
@@ -159,7 +256,7 @@ func _label(text: String, dim: bool = false, size_px: int = 16) -> Label:
 
 
 func _heading(text: String) -> Label:
-	var l := _label(text.to_upper(), false, 13)
+	var l := _label(text.to_upper(), false, 12)
 	l.add_theme_color_override("font_color", App.color("hint"))
 	return l
 
@@ -167,145 +264,328 @@ func _heading(text: String) -> Label:
 func _button(text: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.custom_minimum_size.y = 40
+	b.mouse_filter = Control.MOUSE_FILTER_PASS       # so a drag that starts on a button still scrolls
 	if action.is_valid():
 		b.pressed.connect(action)
 	return b
 
 
-func _row() -> HBoxContainer:
+func _row(items: Array = []) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
+	h.add_theme_constant_override("separation", 8)
+	for c: Control in items:
+		h.add_child(c)
 	return h
+
+
+## Buttons in a grid, one of which may be lit.
+func _choices(names: Array, columns: int, lit: int, action: Callable) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	for i in names.size():
+		var b := _button(names[i], action.bind(i))
+		b.toggle_mode = true
+		b.button_pressed = i == lit
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		g.add_child(b)
+	return g
+
+
+func _fill(b: Button) -> Button:
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
+# --------------------------------------------------------- picking sounds
+
+func _build_sounds() -> void:
+	_title.text = "Sounds"
+	_body.add_child(_heading("Your eight sounds"))
+	var names: Array = []
+	for i in Cfg.SLOTS:
+		names.append("%d  %s" % [i + 1, String(App.song["slots"][i]["name"])])
+	_body.add_child(_choices(names, 4, int(App.song["slot"]), func(i: int):
+		App.set_slot(i)
+		open("sound")))
+	_body.add_child(_heading("How this sound is made"))
+	var engines: Array = []
+	for e in Song.ENGINES:
+		engines.append(e["name"])
+	_body.add_child(_choices(engines, 5, Song.engine_index(App.engine_id()), func(i: int):
+		App.set_engine(String(Song.ENGINES[i]["id"]))
+		open("sound")))
+	_body.add_child(_label(String(App.engine_info()["about"]) + ".", true, 14))
+	_body.add_child(_row([_button("Back to the factory sound", func():
+		App.reset_slot(int(App.song["slot"]))
+		open("sound"))]))
+
+
+func _build_fam_sounds() -> void:
+	var voice: bool = App.part == "voice"
+	_title.text = "FAM voices" if voice else "FAM kicks"
+	var names := Array(App.fam_sound_names(App.part))
+	var at := names.find(App.fam_sound_name())
+	if voice:
+		_body.add_child(_choices(names, 4, at, func(i: int):
+			App.set_fam_sound(i)
+			App.engine.fam_note_on(48, 0.8, 0.0)
+			open("famsound")))
+	else:
+		var n := FamSounds.KICKS.size()
+		_body.add_child(_heading("FM-KICK"))
+		_body.add_child(_choices(names.slice(0, n), 6, at, func(i: int):
+			App.set_fam_sound(i)
+			App.engine.fam_kick(0.9, 0.0)
+			open("famsound")))
+		_body.add_child(_heading("FAM's own drum"))
+		_body.add_child(_choices(names.slice(n), 5, at - n if at >= n else -1, func(i: int):
+			App.set_fam_sound(n + i)
+			App.engine.fam_kick(0.9, 0.0)
+			open("famsound")))
+	_body.add_child(_label("Factory sounds by David Amo.", true, 12))
 
 
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	_title.text = "Lessons"
-	_body.add_child(_label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. Start at the top if this is all new.", true, 15))
-	var row := _row()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(row)
-	_lesson_list = ItemList.new()
-	_lesson_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lesson_list.size_flags_stretch_ratio = 1.2
-	_lesson_list.custom_minimum_size = Vector2(380, 380)
-	row.add_child(_lesson_list)
-	_lesson_ids.clear()
+	var intro := _label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14)
+	_body.add_child(intro)
+	var suggested: String = lessons.suggested()
+	if _picked == "" or lessons.lesson_index(_picked) < 0:
+		_picked = suggested
 	var unit := ""
 	var number := 0
-	var suggested: String = lessons.suggested()
-	var select := -1
+	var lit: Button = null
 	for l in lessons.lessons:
 		if String(l["unit"]) != unit:
 			unit = String(l["unit"])
-			var h := _lesson_list.add_item(unit.to_upper())
-			_lesson_list.set_item_disabled(h, true)
-			_lesson_list.set_item_selectable(h, false)
-			_lesson_ids.append("")
+			_body.add_child(_heading(unit))
 		number += 1
-		var done: bool = lessons.is_done(String(l["id"]))
-		var idx := _lesson_list.add_item("  %s %d.  %s" % ["✓" if done else "   ", number, String(l["title"])])
-		_lesson_ids.append(String(l["id"]))
-		if String(l["id"]) == suggested:
-			select = idx
-	var side := VBoxContainer.new()
-	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.add_theme_constant_override("separation", 12)
-	row.add_child(side)
-	_lesson_info = _label("", false, 16)
-	_lesson_info.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(_lesson_info)
-	side.add_child(_button("Start this lesson", _start_selected))
-	_lesson_list.item_selected.connect(_show_lesson)
-	_lesson_list.item_activated.connect(func(_i: int): _start_selected())
-	if select >= 0:
-		_lesson_list.select(select)
-		_lesson_list.ensure_current_is_visible()
-		_show_lesson(select)
+		var id := String(l["id"])
+		var open_now := id == _picked
+		var b := LessonRow.new()
+		b.done = lessons.is_done(id)
+		b.text = "%d.  %s" % [number, String(l["title"])]
+		b.custom_minimum_size.y = 40
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.pressed.connect(func():
+			_picked = id
+			open("learn"))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.toggle_mode = true
+		b.button_pressed = open_now
+		b.clip_text = true
+		_body.add_child(b)
+		if open_now:
+			lit = b
+			var start := _button("Start", func():
+				close()
+				lessons.start(id))
+			start.custom_minimum_size.x = 96
+			var about := _label("%s  About %d minutes." % [String(l.get("summary", "")), int(l.get("minutes", 3))], false, 14)
+			_body.add_child(_row([about, start]))
+	if lit != null and _picked != String(lessons.lessons[0]["id"]):
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if is_instance_valid(lit) and lit.is_inside_tree():
+			_scroll.scroll_vertical = maxi(int(lit.position.y) - 60, 0)
 
 
-func _show_lesson(i: int) -> void:
-	var id: String = _lesson_ids[i]
-	var li: int = lessons.lesson_index(id)
-	if li < 0:
-		return
-	var l: Dictionary = lessons.lessons[li]
-	_lesson_info.text = "%s\n\n%s\n\nAbout %d minutes, %d steps." % [
-		String(l["title"]), String(l.get("summary", "")), int(l.get("minutes", 3)), (l["steps"] as Array).size(),
-	]
+# ---------------------------------------------------------------- project
+
+func _build_file() -> void:
+	var name_edit := LineEdit.new()
+	name_edit.text = App.project_name
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.placeholder_text = "project name"
+	name_edit.custom_minimum_size.y = 40
+	var new_btn := _button("New", Callable())
+	new_btn.pressed.connect(func():
+		# starting over wipes the tape, so ask twice
+		if new_btn.text == "New":
+			new_btn.text = "Erase everything?"
+		else:
+			App.new_project()
+			close())
+	_body.add_child(_row([name_edit, _button("Save", func():
+		Phone.hide_keyboard()
+		await App.save_project(name_edit.text)
+		if visible and _which == "file":
+			open("file")), new_btn]))
+	var projects: PackedStringArray = App.list_projects()
+	if not projects.is_empty():
+		_body.add_child(_heading("Saved projects"))
+		for p in projects:
+			var b := _fill(_button(p, func():
+				close()
+				App.load_project(p)))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var drop := _button("Delete", Callable())
+			drop.pressed.connect(func():
+				if drop.text == "Delete":
+					drop.text = "Sure?"
+				else:
+					App.delete_project(p)
+					open("file"))
+			_body.add_child(_row([b, drop]))
+	_body.add_child(_heading("Pass it on"))
+	_body.add_child(_label("A project file holds everything: sounds, patterns and tape. Send it to another phone and open it there.", true, 13))
+	var pass_row := _row()
+	_body.add_child(pass_row)
+	pass_row.add_child(_fill(_button("Send this project", func(): App.send_project())))
+	pass_row.add_child(_fill(_button("Open a project file", func():
+		if not Phone.pick("Open a Sprocket project", PackedStringArray(["*.sprocket,*.zip;Sprocket project;application/zip,application/octet-stream"]), func(path: String):
+			close()
+			App.open_project_file(path)):
+			App.toast.emit("This system has no file picker."))))
 
 
-func _start_selected() -> void:
-	var picked := _lesson_list.get_selected_items()
-	if picked.is_empty():
-		return
-	var id: String = _lesson_ids[picked[0]]
-	if id != "":
+# ----------------------------------------------------------------- export
+
+func _build_export() -> void:
+	var looped := bool(App.song["loop_on"])
+	var what := "the loop, played %d times" % _laps if looped else "the whole tape"
+	_body.add_child(_label("Makes a finished stereo WAV file of %s (%.0f seconds), with every effect and echo." % [what, App.export_length(_laps) / float(Cfg.SR)], true, 14))
+	if looped:
+		_body.add_child(_heading("How many times round the loop"))
+		var laps := [1, 2, 4, 8, 16]
+		_body.add_child(_choices(["1", "2", "4", "8", "16"], 5, laps.find(_laps), func(i: int):
+			_laps = laps[i]
+			open("export")))
+	_body.add_child(_row([_fill(_button("Export WAV", func():
 		close()
-		lessons.start(id)
+		if await App.export_wav("", _laps) != "" and not visible:
+			open("export")))]))
+	if App.last_export == "" or not FileAccess.file_exists(App.last_export):
+		return
+	_body.add_child(_heading("Last export"))
+	_body.add_child(_label(App.last_export.get_file(), false, 15))
+	var row := _row()
+	_body.add_child(row)
+	if Phone.on_phone():
+		if Phone.can_share():
+			row.add_child(_fill(_button("Share", func():
+				if not Phone.share(App.last_export, "audio/wav", App.last_export.get_file()):
+					App.toast.emit("Sharing did not work. Try Save a copy."))))
+		row.add_child(_fill(_button("Save a copy", func():
+			Phone.save_copy(App.last_export, App.last_export.get_file(), PackedStringArray(["*.wav;WAV audio;audio/x-wav"]), func(ok: bool):
+				App.toast.emit("Saved." if ok else "Could not save it there.")))))
+	else:
+		_body.add_child(_label(App.last_export, true, 12))
+		row.add_child(_fill(_button("Show in folder", func(): OS.shell_show_in_file_manager(App.last_export))))
+
+
+# ---------------------------------------------------------------- sampler
+
+func _build_sampler() -> void:
+	var seconds: float = App.engine.sample_len / float(Cfg.SR)
+	_body.add_child(_label("The Sampler plays any recorded sound on the keys. The one in it now is %.1f seconds long." % seconds, true, 14))
+	var row := _row()
+	_body.add_child(row)
+	row.add_child(_fill(_button("Stop recording" if App.mic_recording else "Record a sound", func():
+		if App.mic_recording:
+			App.mic_stop()
+		else:
+			App.mic_start()
+		open("sampler"))))
+	row.add_child(_fill(_button("Load a WAV file", _pick_sample)))
+	row.add_child(_fill(_button("Play it on the keys", func():
+		App.set_mode("synth")
+		if App.engine_id() != "sampler":
+			App.set_slot(7)
+			App.set_engine("sampler")
+		close())))
+	if App.mic_recording:
+		_body.add_child(_label("Listening. Sing, clap, tap a glass (10 seconds at most), then stop.", false, 15))
+
+
+func _pick_sample() -> void:
+	if Phone.pick("Choose a WAV file", PackedStringArray(["*.wav;WAV audio;audio/x-wav,audio/wav"]), _load_sample):
+		return
+	if _file_dialog == null:
+		_file_dialog = FileDialog.new()
+		_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		_file_dialog.filters = PackedStringArray(["*.wav ; WAV audio"])
+		_file_dialog.size = Vector2i(760, 520)
+		_file_dialog.file_selected.connect(_load_sample)
+		add_child(_file_dialog)
+	_file_dialog.popup_centered()
+
+
+func _load_sample(path: String) -> void:
+	App.load_sample_file(path)
+	if visible:
+		open("sampler")
 
 
 # ------------------------------------------------------------------- mods
 
 func _build_mods() -> void:
-	_title.text = "Mods"
-	_body.add_child(_label("Every screen on this device is a small script, and you can add your own. Tap the device's screen to flip between the working screen and the visual chosen here.", true, 15))
-	var row := _row()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(row)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
-	left.add_child(_heading("Visuals"))
-	var list := ItemList.new()
-	list.custom_minimum_size = Vector2(320, 250)
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(list)
+	_body.add_child(_label("Every screen on this device is a small script, and you can write your own. Tap the device's screen to flip between the working screen and the visual chosen here.", true, 14))
 	var ids: PackedStringArray = App.mods.visuals()
-	var current: String = screen.current_visual()
+	var names: Array = []
 	for id in ids:
-		var e: Dictionary = App.mods.screens[id]
-		var i := list.add_item(String(e["title"]) + ("   (yours)" if e["user"] else ""))
-		if id == current:
-			list.select(i)
-	list.item_selected.connect(func(i: int):
+		names.append(String(App.mods.screens[id]["title"]) + (" *" if App.mods.screens[id]["user"] else ""))
+	_body.add_child(_heading("Visual"))
+	_body.add_child(_choices(names, 3, ids.find(screen.current_visual()), func(i: int):
 		App.settings["visual"] = ids[i]
 		App.save_settings()
-		screen.set_visual(true))
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	row.add_child(right)
-	right.add_child(_heading("Theme"))
-	var themes := ItemList.new()
-	themes.custom_minimum_size = Vector2(300, 120)
-	right.add_child(themes)
+		screen.set_visual(true)
+		open("mods")))
+	_body.add_child(_heading("Colors"))
 	var theme_ids: Array = App.mods.themes.keys()
+	var theme_names: Array = []
 	for id in theme_ids:
-		var i := themes.add_item(String(App.mods.themes[id].get("name", id)))
-		if id == String(App.settings["theme"]):
-			themes.select(i)
-	themes.item_selected.connect(func(i: int):
+		theme_names.append(String(App.mods.themes[id].get("name", id)))
+	_body.add_child(_choices(theme_names, 3, theme_ids.find(String(App.settings["theme"])), func(i: int):
 		App.set_theme(String(theme_ids[i]))
-		App.save_settings())
-	right.add_child(_heading("Your mods folder"))
-	right.add_child(_label(App.mods.user_path(), true, 12))
-	var buttons := _row()
-	right.add_child(buttons)
-	buttons.add_child(_button("Open folder", func(): OS.shell_open(App.mods.user_path())))
-	buttons.add_child(_button("Reload mods", _reload_mods))
+		App.save_settings()
+		open("mods")))
+	_body.add_child(_heading("Your own files"))
+	for f: Array in App.mods.user_files():
+		var path := "%s/%s/%s" % [App.mods.USER_DIR, f[0], f[1]]
+		var b := _fill(_button("%s   (%s)" % [f[1], String(f[0]).trim_suffix("s")], _edit.bind(path)))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var line := _row([b])
+		if Phone.can_share():
+			line.add_child(_button("Send", func(): Phone.share(path, "text/plain", f[1])))
+		var drop := _button("Delete", Callable())
+		drop.pressed.connect(func():
+			if drop.text == "Delete":
+				drop.text = "Sure?"
+			else:
+				DirAccess.remove_absolute(path)
+				_reload_mods())
+		line.add_child(drop)
+		_body.add_child(line)
+	var add := _row()
+	_body.add_child(add)
+	add.add_child(_fill(_button("New screen", func(): _new_file("screens", "my_screen", ".gd", App.mods.STARTER.replace("My First Screen", "My Screen")))))
+	add.add_child(_fill(_button("New colors", func(): _new_file("themes", "my_colors", ".json", App.mods.STARTER_THEME))))
+	add.add_child(_fill(_button("Add a file", func():
+		Phone.pick("Add a screen, theme or lesson", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
+	var more := _row()
+	_body.add_child(more)
+	if not Phone.on_phone():
+		more.add_child(_fill(_button("Open folder", func(): OS.shell_open(App.mods.user_path()))))
+	more.add_child(_fill(_button("Reload all", _reload_mods)))
 	var replaced: PackedStringArray = []
 	for id in App.mods.screens:
 		var e: Dictionary = App.mods.screens[id]
 		if e["user"] and e["kind"] != "visual":
 			replaced.append("%s replaces the %s screen" % [e["title"], e["kind"]])
 	if not replaced.is_empty():
-		right.add_child(_label("\n".join(replaced), true, 13))
+		_body.add_child(_label("\n".join(replaced), true, 13))
 	if not App.mods.errors.is_empty():
 		var err := _label("\n".join(App.mods.errors), false, 13)
 		err.add_theme_color_override("font_color", App.color("rec"))
-		right.add_child(err)
+		_body.add_child(err)
 
 
 func _reload_mods() -> void:
@@ -317,127 +597,190 @@ func _reload_mods() -> void:
 	open("mods")
 
 
-# ------------------------------------------------------------------- file
+func _new_file(folder: String, base: String, ext: String, text: String) -> void:
+	var path := ""
+	var i := 1
+	while path == "" or FileAccess.file_exists(path):
+		path = "%s/%s/%s%s%s" % [App.mods.USER_DIR, folder, base, "" if i == 1 else "_%d" % i, ext]
+		i += 1
+	Files.write_text(path, text)
+	_edit(path)
 
-func _build_file() -> void:
-	_title.text = "File"
-	# project
-	_body.add_child(_heading("Project"))
-	var row := _row()
-	_body.add_child(row)
-	var name_edit := LineEdit.new()
-	name_edit.text = App.project_name
-	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.placeholder_text = "project name"
-	row.add_child(name_edit)
-	row.add_child(_button("Save", func(): App.save_project(name_edit.text)))
-	var new_btn := _button("New", Callable())
-	new_btn.pressed.connect(func():
-		# starting over wipes the tape, so ask twice
-		if new_btn.text == "New":
-			new_btn.text = "Erase everything?"
+
+func _import_mod(from: String) -> void:
+	var file := from.uri_decode().get_file()
+	if file.contains(":"):
+		file = file.get_slice(":", file.get_slice_count(":") - 1).get_file()
+	var text := FileAccess.get_file_as_string(from)
+	if text == "":
+		App.toast.emit("Could not read that file.")
+		return
+	var folder := "screens"
+	if not text.strip_edges().begins_with("extends"):
+		var data = JSON.parse_string(text)
+		if not (data is Dictionary):
+			App.toast.emit("That is not a screen, a theme or a lesson.")
+			return
+		folder = "lessons" if data.has("steps") else "themes"
+	var ext := ".gd" if folder == "screens" else ".json"
+	Files.write_text("%s/%s/%s%s" % [App.mods.USER_DIR, folder, Files.safe_name(file.get_basename()).replace(" ", "_"), ext], text)
+	_reload_mods()
+
+
+func _edit(path: String) -> void:
+	_edit_path = path
+	open("edit")
+
+
+func _build_editor() -> void:
+	_title.text = _edit_path.get_file()
+	var tools := _row()
+	_body.add_child(tools)
+	tools.add_child(_fill(_button("Save and run", _save_and_run)))
+	for mark: String in ["Tab", "(", ")", ":", "\"", "="]:
+		var b := _button(mark, func():
+			if _editor != null:
+				_editor.insert_text_at_caret("\t" if mark == "Tab" else mark)
+				_editor.grab_focus())
+		b.focus_mode = Control.FOCUS_NONE
+		tools.add_child(b)
+	_editor = TextEdit.new()
+	_editor.text = FileAccess.get_file_as_string(_edit_path)
+	_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_editor.custom_minimum_size.y = 230
+	_editor.add_theme_font_size_override("font_size", 13)
+	_editor.wrap_mode = TextEdit.LINE_WRAPPING_NONE
+	_editor.scroll_smooth = true
+	_body.add_child(_editor)
+
+
+func _keep_edit() -> void:
+	if _editor != null and _edit_path != "":
+		Files.write_text(_edit_path, _editor.text)
+
+
+func _save_and_run() -> void:
+	Phone.hide_keyboard()
+	_keep_edit()
+	var text := _editor.text
+	if _edit_path.ends_with(".gd"):
+		var problem: String = Mods.check_script(text)
+		if problem != "":
+			App.toast.emit(problem)
+			_title.text = problem
+			return
+	elif not (JSON.parse_string(text) is Dictionary):
+		_title.text = "This is not valid JSON yet. Look for a missing comma or quote."
+		return
+	App.mods.scan()
+	lessons.load_all()
+	var id := _edit_path.get_file().get_basename()
+	if _edit_path.contains("/screens/") and App.mods.screens.has(id):
+		if App.mods.screens[id]["kind"] == "visual":
+			App.settings["visual"] = id
+			App.save_settings()
+			App.changed.emit("mods")
+			screen.set_visual(true)
 		else:
-			App.new_project()
-			close()
-	)
-	row.add_child(new_btn)
-	var projects: PackedStringArray = App.list_projects()
-	if not projects.is_empty():
-		var open_row := _row()
-		_body.add_child(open_row)
-		var list := ItemList.new()
-		list.custom_minimum_size = Vector2(300, 84)
-		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for p in projects:
-			list.add_item(p)
-		open_row.add_child(list)
-		open_row.add_child(_button("Open", func():
-			var picked := list.get_selected_items()
-			if not picked.is_empty():
-				close()
-				App.load_project(projects[picked[0]])))
-	# export
-	_body.add_child(_heading("Export song as a WAV file"))
-	var ex := _row()
-	_body.add_child(ex)
-	var what := "the loop, played %d times" % _laps if bool(App.song["loop_on"]) else "the whole tape"
-	var info := _label("Exports %s (%.0f seconds)." % [what, App.export_length(_laps) / float(Cfg.SR)], true, 14)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ex.add_child(info)
-	if bool(App.song["loop_on"]):
-		ex.add_child(_button("Laps: %d" % _laps, func():
-			_laps = 1 if _laps >= 8 else _laps * 2
-			open("file")))
-	ex.add_child(_button("Export", func():
+			App.changed.emit("mods")
+			screen.set_visual(false)
 		close()
-		App.export_wav("", _laps)))
-	if App.last_export != "":
-		var shown := _row()
-		_body.add_child(shown)
-		var path_label := _label(App.last_export, true, 12)
-		path_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		shown.add_child(path_label)
-		shown.add_child(_button("Show in folder", func(): OS.shell_show_in_file_manager(App.last_export)))
-	# sampler
-	_body.add_child(_heading("Sampler sound"))
-	var smp := _row()
-	_body.add_child(smp)
-	var seconds: float = App.engine.sample_len / float(Cfg.SR)
-	var smp_info := _label("Current sample: %.1f seconds. Pick the Sampler engine to play it." % seconds, true, 14)
-	smp_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	smp.add_child(smp_info)
-	smp.add_child(_button("Stop recording" if App.mic_recording else "Record from mic", func():
-		if App.mic_recording:
-			App.mic_stop()
-		else:
-			App.mic_start()
-		open("file")))
-	smp.add_child(_button("Load WAV", _pick_sample))
-	# set-up
-	_body.add_child(_heading("Set-up"))
-	var setup := _row()
-	_body.add_child(setup)
-	var buffer := int(App.settings["buffer"])
-	setup.add_child(_button("Audio buffer: %d ms" % int(round(buffer * 1000.0 / Cfg.SR)), func():
+		App.toast.emit("%s is running. MENU, Mods brings you back to it." % App.mods.screens[id]["title"])
+	elif _edit_path.contains("/themes/"):
+		App.set_theme(id)
+		App.save_settings()
+		close()
+	else:
+		App.changed.emit("mods")
+		open("learn")
+
+
+# ----------------------------------------------------------------- set-up
+
+func _build_setup() -> void:
+	_body.add_child(_heading("Keys"))
+	var widths := [0, 8, 10, 12, 15]
+	_body.add_child(_choices(["Automatic", "Widest", "Wide", "Medium", "Two octaves"], 5, widths.find(int(App.settings.get("keys_wide", 0))), func(i: int):
+		App.settings["keys_wide"] = widths[i]
+		App.save_settings()
+		main.fit()
+		open("setup")))
+	var toggles := _row()
+	_body.add_child(toggles)
+	if Phone.on_phone():
+		toggles.add_child(_fill(_toggle("Buzz when touched", "buzz")))
+	else:
+		toggles.add_child(_fill(_toggle("Letters on the keys", "key_labels")))
+	_body.add_child(_heading("Sound"))
+	var e = App.engine
+	var report := ""
+	if App.fast_output:
+		report = "Using this phone's low-delay sound%s. From touch to sound: about %d milliseconds." % [
+			"" if e.fast_output_info(7) != 0.0 else " (the phone did not grant its fastest path)", int(round(App.sound_delay() * 1000.0))]
+	elif e.FULL:
+		report = "From key to sound: about %d milliseconds. The engine uses %.1f%% of one processor core." % [int(round(App.sound_delay() * 1000.0)), float(e.cpu_load) * 100.0]
+	else:
+		report = "The fast sound engine could not be loaded on this computer, so the original one is playing. FAM and the FX pads need the fast one."
+	_body.add_child(_label(report, true, 13))
+	if not e.FULL:
+		var buffer := int(App.settings["buffer"])
 		var sizes := [768, 1280, 2048, 3072]
-		var i := sizes.find(buffer)
-		_set_buffer(sizes[(i + 1) % sizes.size()])))
-	var trim := float(App.settings["latency_trim_ms"])
-	setup.add_child(_button("Recording nudge: %+d ms" % int(trim), func():
-		var t := trim + 10.0
-		if t > 60.0:
-			t = -40.0
-		App.settings["latency_trim_ms"] = t
+		_body.add_child(_label("A bigger buffer cures crackling but makes keys feel slower.", true, 13))
+		_body.add_child(_choices(["17 ms", "29 ms", "46 ms", "70 ms"], 4, sizes.find(buffer), func(i: int):
+			App.settings["buffer"] = sizes[i]
+			e.target_fill = sizes[i]
+			App.update_latency()
+			App.save_settings()
+			open("setup")))
+	_body.add_child(_heading("Do your recordings land off the beat?"))
+	var trims := [-30.0, -15.0, 0.0, 15.0, 30.0, 60.0]
+	_body.add_child(_choices(["30 later", "15 later", "Just right", "15 earlier", "30 earlier", "60 earlier"], 6, trims.find(float(App.settings["latency_trim_ms"])), func(i: int):
+		App.settings["latency_trim_ms"] = trims[i]
 		App.update_latency()
 		App.save_settings()
-		open("file")))
-	setup.add_child(_button("Key labels: %s" % ("on" if bool(App.settings["key_labels"]) else "off"), func():
-		App.settings["key_labels"] = not bool(App.settings["key_labels"])
+		open("setup")))
+	_body.add_child(_label("Milliseconds to shift what you play by hand on tape. Bluetooth headphones add a delay no app can remove; use the speaker or a cable to play, and Bluetooth to listen.", true, 13))
+
+
+func _toggle(text: String, key: String) -> Button:
+	var b := _button("%s: %s" % [text, "on" if bool(App.settings.get(key, true)) else "off"], func():
+		App.settings[key] = not bool(App.settings.get(key, true))
 		App.save_settings()
 		App.changed.emit("scale")
-		open("file")))
-	_body.add_child(_label("A bigger audio buffer cures crackling but makes keys feel slower. The nudge shifts recordings earlier (+) or later (-) if your takes land off the beat.", true, 13))
+		open("setup"))
+	return b
 
 
-func _set_buffer(frames: int) -> void:
-	App.settings["buffer"] = frames
-	App.engine.target_fill = frames
-	App.update_latency()
-	App.save_settings()
-	open("file")
+# ------------------------------------------------------------------ about
+
+func _build_about() -> void:
+	_body.add_child(_label("%s %s" % [Cfg.APP_NAME, Cfg.VERSION], false, 18))
+	_body.add_child(_label("A pocket studio you can take apart.", true, 14))
+	_body.add_child(_heading("David Amo"))
+	_body.add_child(_label("FAM's voice and drum, its factory sounds and its dice come from MY-FAM. The kicks, the rhythm makers and all the FX pads come from FM-KICK. Both are instruments by David Amo, free under the Mozilla Public License 2.0, and Sprocket keeps his files under that license. He used fast math by Charles Vestal.", false, 14))
+	_body.add_child(_row([
+		_fill(_button("MY-FAM", func(): OS.shell_open("https://github.com/davidamomusic/my-fam"))),
+		_fill(_button("FM-KICK", func(): OS.shell_open("https://github.com/davidamomusic/fm-kick"))),
+	]))
+	_body.add_child(_heading("Godot Engine"))
+	_body.add_child(_label("Made with Godot, free under the MIT license.", false, 14))
+	_body.add_child(_row([
+		_button("License of David Amo's parts", _show_text.bind("res://core/amo/LICENSE", "Mozilla Public License 2.0")),
+		_button("Godot's licenses", _show_text.bind("", "Godot Engine")),
+	]))
 
 
-func _pick_sample() -> void:
-	if _file_dialog == null:
-		_file_dialog = FileDialog.new()
-		_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-		_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-		_file_dialog.filters = PackedStringArray(["*.wav ; WAV audio"])
-		_file_dialog.use_native_dialog = true
-		_file_dialog.size = Vector2i(760, 520)
-		_file_dialog.file_selected.connect(func(path: String):
-			App.load_sample_file(path)
-			if visible:
-				open("file"))
-		add_child(_file_dialog)
-	_file_dialog.popup_centered()
+func _show_text(path: String, heading: String) -> void:
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	_title.text = heading
+	var text := FileAccess.get_file_as_string(path) if path != "" else ""
+	if path == "":
+		text = Engine.get_license_text() + "\n\n"
+		for part in Engine.get_copyright_info():
+			text += String(part["name"]) + "\n"
+			for p in part["parts"]:
+				text += "  " + ", ".join(p["copyright"]) + "  (" + String(p["license"]) + ")\n"
+	_body.add_child(_label(text, true, 12))
+	_scroll.scroll_vertical = 0

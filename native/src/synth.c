@@ -136,7 +136,7 @@ void table_additive(table_t out, const float *amps, int n)
     out[TSIZE] = out[0];
 }
 
-/* a sine that needs no maths library: phase in radians, 0..2 pi and beyond */
+/* a sine that needs no math library: phase in radians, 0..2 pi and beyond */
 static inline float sinr(double x)
 {
 #ifdef SPROCKET_EXACT

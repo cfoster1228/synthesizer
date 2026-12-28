@@ -1,206 +1,77 @@
-extends Node
-## Drives the running instrument through its screens and saves pictures.
-## Used for checking the look without a person at the controls:
-##   godot --path . -- --tour=/tmp/shots
+extends "res://tests/hands.gd"
+## Drives the running instrument through everything it can do, checks what
+## happens, and saves pictures.
+##   godot --path . -- --tour=/tmp/shots                     everything
+##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
+##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
+##   ... --phone=2424x1080@420,130                           in the phone layout
 
-var main: Control
+const Song = preload("res://core/song.gd")
+const Theory = preload("res://core/music/theory.gd")
+const Phone = preload("res://core/phone.gd")
+
 var arg := ""
 var dir := "/tmp/sprocket_shots"
+var parts: PackedStringArray = ["input", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
-	var parts := arg.split("=")
-	if parts.size() > 1:
-		dir = parts[1]
+	var a := arg.split("=")
+	if a.size() > 1:
+		var b := a[1].split(":")
+		dir = b[0]
+		if b.size() > 1:
+			parts = b[1].split(",")
 	DirAccess.make_dir_recursive_absolute(dir)
 	_run.call_deferred()
 
 
-func _shot(shot: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	img.save_png("%s/%s.png" % [dir, shot])
-	print("shot ", shot)
-
-
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
-# ---- pretend input, sent through Godot's normal input path
-
-func _mouse(pos: Vector2, pressed: bool) -> void:
-	var e := InputEventMouseButton.new()
-	e.button_index = MOUSE_BUTTON_LEFT
-	e.pressed = pressed
-	e.position = pos
-	e.global_position = pos
-	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	Input.parse_input_event(e)
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
-func _mouse_move(pos: Vector2, rel: Vector2) -> void:
-	var e := InputEventMouseMotion.new()
-	e.position = pos
-	e.global_position = pos
-	e.relative = rel
-	e.button_mask = MOUSE_BUTTON_MASK_LEFT
-	Input.parse_input_event(e)
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
-func _touch(index: int, pos: Vector2, pressed: bool) -> void:
-	var e := InputEventScreenTouch.new()
-	e.index = index
-	e.position = pos
-	e.pressed = pressed
-	Input.parse_input_event(e)
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
-func _drag(index: int, pos: Vector2, rel: Vector2) -> void:
-	var e := InputEventScreenDrag.new()
-	e.index = index
-	e.position = pos
-	e.relative = rel
-	Input.parse_input_event(e)
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
-func _key(code: Key, pressed: bool) -> void:
-	var e := InputEventKey.new()
-	e.physical_keycode = code
-	e.keycode = code
-	e.pressed = pressed
-	Input.parse_input_event(e)
-	await get_tree().process_frame
-	await get_tree().process_frame
-
-
-var _fails := 0
-
-func _expect(what: String, ok: bool) -> void:
-	print("  %s  %s" % ["pass" if ok else "FAIL", what])
-	if not ok:
-		_fails += 1
-
-
-func _input_tests() -> void:
-	print("input tests")
-	var c4 := Vector2(65, 662)
-	var d4 := Vector2(147, 662)
-	var e4 := Vector2(229, 662)
-	var g4 := Vector2(394, 662)
-	# mouse on a piano key
-	await _mouse(c4, true)
-	_expect("mouse press plays C4", App.sounding_notes() == [60])
-	await _mouse_move(d4, d4 - c4)
-	_expect("dragging the mouse slides to D4", App.sounding_notes() == [62])
-	await _mouse(d4, false)
-	_expect("mouse release stops the note", App.sounding_notes().is_empty())
-	# mouse on a knob
-	var knob := Vector2(982, 189)
-	var before := float(App.knob_info()[2]["value"])
-	await _mouse(knob, true)
-	await _mouse_move(knob + Vector2(0, 40), Vector2(0, 40))
-	await _mouse(knob + Vector2(0, 40), false)
-	var after := float(App.knob_info()[2]["value"])
-	_expect("dragging knob 3 down lowers it (%.2f to %.2f)" % [before, after], after < before - 0.1)
-	App.set_knob(2, before)
-	# three fingers at once
-	await _touch(0, c4, true)
-	await _touch(1, e4, true)
-	await _touch(2, g4, true)
-	_expect("three fingers play a C major chord", App.sounding_notes() == [60, 64, 67])
-	await _drag(0, d4, d4 - c4)
-	_expect("sliding one finger changes only its note", App.sounding_notes() == [62, 64, 67])
-	await _touch(1, e4, false)
-	_expect("lifting one finger stops only its note", App.sounding_notes() == [62, 67])
-	await _touch(0, d4, false)
-	await _touch(2, g4, false)
-	_expect("all fingers up is silence", App.sounding_notes().is_empty())
-	# a touch on a button must count once, not twice
-	var loop_before := bool(App.song["loop_on"])
-	var loop_btn := Vector2(761, 376)
-	await _touch(0, loop_btn, true)
-	await _touch(0, loop_btn, false)
-	_expect("touching LOOP toggles it once", bool(App.song["loop_on"]) != loop_before)
-	_expect("the LOOP button's light follows", main.btn_loop.lit == bool(App.song["loop_on"]))
-	App.set_loop_on(loop_before)
-	# touch on a mode button and on a drum pad
-	await _touch(0, Vector2(162, 376), true)
-	await _touch(0, Vector2(162, 376), false)
-	_expect("touching DRUM switches mode", App.mode == "drum")
-	await _touch(0, Vector2(486, 646), true)
-	await _touch(0, Vector2(486, 646), false)
-	_expect("touching the SNARE pad selects it", App.sel_drum == 1)
-	var row_before := int(App.cur_pattern()["drums"][1][2])
-	await _mouse(Vector2(24 + 872.0 / 16.0 * 2.5, 428), true)
-	await _mouse(Vector2(24 + 872.0 / 16.0 * 2.5, 428), false)
-	_expect("clicking step 3 switches it on", int(App.cur_pattern()["drums"][1][2]) == (row_before + 1) % 3)
-	App.set_drum_step(1, 2, row_before)
-	App.set_mode("synth")
-	# computer keyboard
-	await _key(KEY_A, true)
-	await _key(KEY_D, true)
-	_expect("computer keys A and D play C4 and E4", App.sounding_notes() == [60, 64])
-	await _key(KEY_A, false)
-	await _key(KEY_D, false)
-	_expect("releasing the keys stops them", App.sounding_notes().is_empty())
-	await _key(KEY_X, true)
-	await _key(KEY_X, false)
-	_expect("X raises the octave", int(App.song["octave"]) == 5)
-	App.set_octave(4)
-	# ordinary panel buttons must work by touch too
-	main.panels.open("learn")
-	await _wait(0.2)
-	await _touch(0, Vector2(978, 105), true)
-	await _touch(0, Vector2(978, 105), false)
-	await _wait(0.1)
-	_expect("touching Close shuts the panel", not main.panels.is_open())
+func _run() -> void:
+	await wait(0.6)
 	main.panels.close()
-	# tapping the screen flips to the visual and back
-	await _touch(0, Vector2(280, 218), true)
-	await _touch(0, Vector2(280, 218), false)
-	_expect("tapping the screen shows a visual", App.view_visual)
-	await _mouse(Vector2(280, 218), true)
-	await _mouse(Vector2(280, 218), false)
-	_expect("clicking it again returns", not App.view_visual)
-	print("INPUT OK" if _fails == 0 else "INPUT FAILED (%d)" % _fails)
+	# the checks do not need to see anything, only the pictures do
+	RenderingServer.render_loop_enabled = false
+	if parts.has("input"):
+		App.new_project()
+		await check_input()
+	if parts.has("exercise"):
+		await _exercise()
+	if parts.has("files"):
+		await _file_tests()
+		await _mod_tests()
+	RenderingServer.render_loop_enabled = true
+	if parts.has("shots"):
+		await _shots()
+	print("TOUR OK" if fails == 0 else "TOUR FAILED (%d)" % fails)
+	App.new_project()
+	App.shutdown(0 if fails == 0 else 1)
+
+
+func _shot(picture: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, picture])
+	print("shot ", picture)
+	RenderingServer.render_loop_enabled = false
 
 
 ## Push every knob on every page to its ends, in every mode and engine, with
 ## notes held, so any mistake in a rarely used corner shows up as an error.
 func _exercise() -> void:
 	print("exercising every control")
-	var Song = load("res://core/song.gd")
-	var Theory = load("res://core/music/theory.gd")
 	App.set_mode("synth")
 	App.set_slot(2)
 	for e in Song.ENGINES:
 		App.set_engine(String(e["id"]))
 		for fx in 5:
 			App.set_fx(fx)
-			for p in App.pages().size():
-				App.set_page(p)
-				for v in [0.0, 1.0, 0.5]:
-					for k in 4:
-						App.set_knob(k, v)
-					App.press("x1", 36)
-					App.press("x2", 60)
-					App.press("x3", 96)
-					await get_tree().process_frame
-					App.release_all()
+			await _every_knob([36, 60, 96])
 	App.reset_slot(2)
 	for sc in Theory.SCALE_ORDER:
 		App.set_scale(sc)
-		for key in [0, 5, 11]:
-			App.set_key(key)
+		for k in [0, 5, 11]:
+			App.set_key(k)
 			for chord in 3:
 				App.set_chord(chord)
 				App.set_lock(chord == 0)
@@ -217,12 +88,7 @@ func _exercise() -> void:
 		await get_tree().process_frame
 	for m in App.MODES:
 		App.set_mode(m)
-		for p in App.pages().size():
-			App.set_page(p)
-			for v in [0.0, 1.0, 0.5]:
-				for k in 4:
-					App.set_knob(k, v)
-				await get_tree().process_frame
+		await _every_knob([])
 		for i in 8:
 			App.select_number(i)
 		await get_tree().process_frame
@@ -241,50 +107,179 @@ func _exercise() -> void:
 			App.toggle_drum_step(st)
 		await get_tree().process_frame
 	App.clear_pattern("drums")
+	if App.engine.FULL:
+		await _exercise_fam()
 	App.toggle_play()
-	await _wait(0.5)
+	await wait(0.5)
 	App.stop()
 	App.new_project()
 	App.set_tempo(100.0)
-	await _wait(0.2)
+	await wait(0.2)
 	print("exercise done")
+
+
+func _every_knob(notes: Array) -> void:
+	for p in App.pages().size():
+		App.set_page(p)
+		for v in [0.0, 1.0, 0.5]:
+			for k in 4:
+				App.set_knob(k, v)
+			for n in notes:
+				App.press("x%d" % n, n)
+			await get_tree().process_frame
+			App.release_all()
+
+
+func _exercise_fam() -> void:
+	App.set_mode("fam")
+	App.toggle_play()
+	for which in ["voice", "kick"]:
+		App.set_part(which)
+		var n := App.fam_sound_names(which).size()
+		for i in n:
+			App.set_fam_sound(i)
+			if i % 6 == 0:
+				await _every_knob([48])
+		for l in App.fam_lane_names():
+			App.set_lane(l)
+			for v in [0.0, 1.0, 0.4]:
+				for st in 16:
+					App.set_lane_value(l, st, v)
+				await get_tree().process_frame
+		for st in 16:
+			App.hold_fam_step(st, true)
+			App.set_knob(st % 4, st / 15.0)
+			App.hold_fam_step(st, false)
+		for i in 9:
+			App.set_page(App.pages().find("MAKER"))
+			App.set_knob(0, i / 8.0)
+			for k in [1, 2, 3]:
+				App.set_knob(k, 1.0)
+				App.set_knob(k, 0.0)
+				App.set_knob(k, 0.6)
+			await get_tree().process_frame
+	App.set_part("voice")
+	for s in ["keys", "cables", "dice", "steps"]:
+		App.set_surface(s)
+		await get_tree().process_frame
+	for j in 8:
+		for s in 8:
+			App.set_cable(j, s, 100 if s % 2 == 0 else -100)
+		await get_tree().process_frame
+	for i in 40:
+		App.roll(["groove", "spread", "answer", "melody", "drums", "voice", "kick", "cables"][i % 8])
+		await get_tree().process_frame
+	App.set_mode("fx")
+	for i in 17:
+		App.select_fx(i)
+		if i < 12:
+			App.fx_pad("t", i)
+		for k in 4:
+			App.set_knob(k, 1.0)
+			App.set_knob(k, 0.0)
+			App.set_knob(k, 0.5)
+		await get_tree().process_frame
+		App.fx_release("t")
+	for i in 5:
+		App.toggle_finisher(i)
+		await get_tree().process_frame
+		App.toggle_finisher(i)
+	App.stop()
+
+
+## The same words for the same content, whatever order it is kept in.
+func _plain(data) -> String:
+	return JSON.stringify(JSON.parse_string(JSON.stringify(data)))
 
 
 func _file_tests() -> void:
 	print("file tests")
-	var before := _fails
-	var had: bool = App.engine.tape_has(0)
-	_expect("the tour recorded something on track 1", had)
+	App.set_mode("tape")
+	App.set_count_in(false)
+	App.toggle_record()
+	App.press("r", 60)
+	await wait(1.2)
+	App.release("r")
+	App.stop()
+	await wait(0.2)
+	expect("something was recorded on track 1", App.engine.tape_has(0))
 	App.set_tempo(124.0)
 	App.set_step(2, [65], 1)
+	if App.engine.FULL:
+		App.roll("groove")
+	var fam := _plain(App.fam())
+	var tape: PackedFloat32Array = App.engine.tape_samples(0)
+	App.delete_project("tour-test")
+	App.delete_project("tour-test-2")
 	var saved: bool = await App.save_project("Tour Test")
-	_expect("save reports success and the project is listed", saved and App.list_projects().has("tour-test"))
+	expect("save reports success and the project is listed", saved and App.list_projects().has("tour-test"))
+	var packed: String = await App.send_project(false)
+	expect("the project packs into one file (%d kB)" % (FileAccess.get_file_as_bytes(packed).size() / 1000.0), packed.ends_with("tour-test.sprocket"))
 	App.new_project()
-	_expect("a new project has an empty tape and default tempo", not App.engine.tape_has(0) and int(App.song["bpm"]) == 100)
+	expect("a new project has an empty tape and default tempo", not App.engine.tape_has(0) and int(App.song["bpm"]) == 100)
 	var opened: bool = await App.load_project("tour-test")
-	_expect("opening brings back the tape", opened and App.engine.tape_has(0))
-	_expect("opening brings back tempo and pattern", int(App.song["bpm"]) == 124 and App.cur_pattern()["notes"][2] != null)
+	expect("opening brings back the tape", opened and App.engine.tape_samples(0) == tape)
+	expect("opening brings back tempo and pattern", int(App.song["bpm"]) == 124 and App.cur_pattern()["notes"][2] != null)
+	expect("opening brings back FAM", _plain(App.fam()) == fam)
+	App.new_project()
+	opened = await App.open_project_file(packed)
+	expect("a received file opens under a name of its own", opened and App.project_name == "tour-test-2")
+	expect("with the same tape, exactly", App.engine.tape_samples(0) == tape)
+	expect("and the same FAM", _plain(App.fam()) == fam)
+	var junk := "user://junk.sprocket"
+	for bytes: PackedByteArray in [PackedByteArray(), "hello".to_utf8_buffer(), FileAccess.get_file_as_bytes(packed).slice(0, 3000), FileAccess.get_file_as_bytes(packed).slice(3000)]:
+		var f := FileAccess.open(junk, FileAccess.WRITE)
+		f.store_buffer(bytes)
+		f.close()
+		opened = await App.open_project_file(junk)
+		expect("a damaged file of %d bytes is refused" % bytes.size(), not opened)
+	DirAccess.remove_absolute(junk)
 	App.set_tempo(100.0)
 	var path: String = await App.export_wav(dir + "/export.wav", 1)
-	_expect("export wrote a WAV file", path != "" and FileAccess.file_exists(path))
-	print("FILES OK" if _fails == before else "FILES FAILED")
-
-
-func _run() -> void:
-	await _wait(0.6)
+	expect("export wrote a WAV file", path != "" and FileAccess.file_exists(path))
 	main.panels.close()
-	await _input_tests()
-	await _exercise()
+	App.delete_project("tour-test")
+	App.delete_project("tour-test-2")
+	expect("deleted projects are gone", not App.list_projects().has("tour-test"))
+
+
+## Screens written on the device itself.
+func _mod_tests() -> void:
+	print("mod tests")
+	var Mods = load("res://core/mods.gd")
+	expect("the starter screen passes the check", Mods.check_script(App.mods.STARTER) == "")
+	expect("a screen with a mistake is refused", Mods.check_script(App.mods.STARTER.replace("func draw(c: CanvasItem) -> void:", "func draw(c: CanvasItem) -> void")) != "")
+	expect("something that is not a screen is refused", Mods.check_script("hello") != "")
+	main.panels._new_file("screens", "tour_screen", ".gd", App.mods.STARTER.replace("My First Screen", "Tour Screen"))
+	await wait(0.1)
+	main.panels._save_and_run()
+	await wait(0.1)
+	expect("Save and run shows the new screen", App.view_visual and main.screen.mod_id == "tour_screen" and main.screen.mod != null)
+	App.ping(60, 0.2)
+	await wait(0.2)
+	expect("and it hears the notes", main.screen.mod != null and not main.screen.mod.get("dots").is_empty())
+	main.screen.set_visual(false)
+	DirAccess.remove_absolute(App.mods.USER_DIR + "/screens/tour_screen.gd")
+	App.settings["visual"] = ""
+	main.panels._reload_mods()
+	main.panels.close()
+	expect("a deleted screen is gone after reloading", not App.mods.screens.has("tour_screen"))
+
+
+## Pictures of every screen, page and panel.
+func _shots() -> void:
+	App.new_project()
+	App.set_count_in(false)
 	App.press("a", 60)
 	App.press("b", 64)
 	App.press("c", 67)
-	await _wait(0.4)
-	await _shot("01_synth_sawmill")
+	await wait(0.4)
+	await _shot("01_synth")
 	App.release_all()
 	for i in [1, 2, 3, 7]:
 		App.set_slot(i)
 		App.press("a", 62)
-		await _wait(0.35)
+		await wait(0.35)
 		await _shot("02_slot_%d" % (i + 1))
 		App.release_all()
 	App.set_slot(0)
@@ -292,14 +287,14 @@ func _run() -> void:
 	App.set_chord(1)
 	App.set_page(2)
 	App.press("a", 65)
-	await _wait(0.3)
+	await wait(0.3)
 	await _shot("03_lock_chord_envelope")
 	App.release_all()
 	App.set_lock(false)
 	App.set_chord(0)
 	App.set_mode("drum")
 	App.toggle_play()
-	await _wait(1.3)
+	await wait(1.3)
 	await _shot("04_drum")
 	App.set_mode("seq")
 	App.set_step(0, [60], 2)
@@ -307,53 +302,110 @@ func _run() -> void:
 	App.set_step(8, [72], 4)
 	App.set_step(14, [59], 1)
 	App.select_step(4)
-	await _wait(0.5)
+	await wait(0.5)
 	await _shot("05_seq")
+	if App.engine.FULL:
+		await _fam_shots()
 	App.set_mode("tape")
-	App.set_count_in(false)
-	_expect("the COUNT-IN button's light follows", not (main.ctx["count"] as Control).get("lit"))
+	App.stop()
 	App.toggle_record()
-	await _wait(2.5)
-	await _shot("06_tape_recording")
+	await wait(0.6)
+	if App.engine.FULL:
+		App.fx_pad("t", 9)
+		await wait(0.7)
+		App.fx_release("t")
+		await wait(0.4)
+		App.fx_pad("t", 7)
+		await wait(0.5)
+		App.fx_release("t")
+	await wait(0.5)
+	await _shot("08_tape_recording")
 	App.stop()
 	App.set_mode("mix")
 	App.toggle_play()
-	await _wait(0.8)
-	await _shot("07_mix")
+	await wait(0.8)
+	await _shot("09_mix")
+	if App.engine.FULL:
+		App.set_mode("fx")
+		App.fx_pad("t", 9)
+		App.fx_pad("u", 2)
+		await wait(0.3)
+		await _shot("10_fx")
+		App.fx_release("t")
+		App.fx_release("u")
 	App.stop()
-	await _file_tests()
 	App.set_mode("synth")
 	for id in App.mods.visuals():
 		App.settings["visual"] = id
 		main.screen.set_visual(true)
 		for n in [48, 55, 60, 64, 67, 72, 79]:
 			App.ping(n, 0.5)
-			await _wait(0.12)
+			await wait(0.08)
 		App.hit_drum(0)
-		await _wait(0.5)
-		await _shot("08_" + id)
+		await wait(0.25)
+		await _shot("11_visual_" + String(id))
 	main.screen.set_visual(false)
-	main.panels.open("learn")
-	await _wait(0.3)
-	await _shot("09_panel_learn")
-	main.panels.open("mods")
-	await _wait(0.3)
-	await _shot("10_panel_mods")
-	main.panels.open("file")
-	await _wait(0.3)
-	await _shot("11_panel_file")
-	main.panels.close()
-	if main.lessons.lessons.size() > 0:
-		main.lessons.start(String(main.lessons.lessons[0]["id"]))
-		await _wait(0.4)
-		await _shot("12_lesson")
-		main.lessons.stop()
-	App.set_theme("daylight")
-	await _wait(0.3)
-	await _shot("13_theme_daylight")
-	App.set_theme("terminal")
-	await _wait(0.3)
-	await _shot("14_theme_terminal")
+	App.settings["visual"] = ""
+	for t: String in App.mods.themes:
+		App.set_theme(t)
+		await wait(0.1)
+		await _shot("12_theme_" + t)
 	App.set_theme("dusk")
-	print("tour done")
-	App.shutdown(1 if _fails > 0 else 0)
+	for p in ["learn", "file", "export", "sampler", "mods", "setup", "about", "sound"]:
+		main.panels.open(p)
+		await wait(0.2)
+		await _shot("13_panel_" + p)
+	App.set_mode("fam")
+	App.set_part("voice")
+	main.panels.open("famsound")
+	await wait(0.2)
+	await _shot("13_panel_famsound")
+	App.set_part("kick")
+	main.panels.open("famsound")
+	await wait(0.2)
+	await _shot("13_panel_famkick")
+	main.panels._new_file("screens", "tour_screen", ".gd", App.mods.STARTER)
+	await wait(0.2)
+	await _shot("13_panel_editor")
+	main.panels.close()
+	DirAccess.remove_absolute(App.mods.USER_DIR + "/screens/tour_screen.gd")
+	App.set_mode("synth")
+	await _lesson_shots()
+
+
+func _fam_shots() -> void:
+	App.set_mode("fam")
+	App.Dice.new(5)
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
+	for l in App.fam_lane_names():
+		App.set_lane(l)
+		await wait(0.25)
+		await _shot("06_fam_" + l)
+	App.set_surface("keys")
+	App.press("a", 60)
+	await wait(0.2)
+	await _shot("06_fam_keys")
+	App.release_all()
+	App.set_cable(3, 1, 80)
+	App.set_cable(6, 5, -60)
+	App.set_surface("cables")
+	await wait(0.2)
+	await _shot("06_fam_cables")
+	App.set_surface("dice")
+	await wait(0.2)
+	await _shot("06_fam_dice")
+	App.set_part("kick")
+	App.set_surface("steps")
+	await wait(0.2)
+	await _shot("07_fam_kick")
+
+
+func _lesson_shots() -> void:
+	for i in main.lessons.lessons.size():
+		var l: Dictionary = main.lessons.lessons[i]
+		main.lessons.start(String(l["id"]))
+		await wait(0.35)
+		await _shot("20_lesson_%02d" % (i + 1))
+		main.lessons.stop()
+	App.set_mode("synth")

@@ -31,3 +31,18 @@ static func label(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Col
 		ci.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 	else:
 		ci.draw_string(font, p, s, align as HorizontalAlignment, width, size, color)
+
+
+## Like label(), but shrinks the words (and then cuts them) to fit `width`.
+static func fit(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color, width: float, align: int = 1) -> void:
+	var font := ThemeDB.fallback_font
+	var fs := size
+	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	while tw > width and fs > 9:
+		fs -= 1
+		tw = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var t := s
+	while tw > width and t.length() > 2:
+		t = t.left(-1)
+		tw = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	ci.draw_string(font, Vector2(pos.x - tw * 0.5 if align == 1 else pos.x, pos.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, color)

@@ -27,7 +27,7 @@ func draw(c: CanvasItem) -> void:
 	var mix := x - seg
 	var ta: PackedFloat32Array = app.engine.wave_table(seg, 3)
 	var tb: PackedFloat32Array = app.engine.wave_table(seg + 1, 3)
-	var left := Rect2(14, 44, w * 0.5 - 24, h - 92)
+	var left := Rect2(14, 38, w * 0.5 - 24, h - 82)
 	var mid := left.position.y + left.size.y * 0.5
 	c.draw_line(Vector2(left.position.x, mid), Vector2(left.end.x, mid), Color(col("dim"), 0.4), 1.0)
 	var fat := float(k[1])
@@ -51,7 +51,7 @@ func draw(c: CanvasItem) -> void:
 			var py := mid + (fposmod(sin(i * 78.233 + time * 5.0) * 12543.3, 1.0) - 0.5) * left.size.y * 0.8
 			c.draw_circle(Vector2(px, py), 1.4, Color(col("ink"), 0.6))
 	# --- the filter: everything to the right of the slope is cut away
-	var right := Rect2(w * 0.5 + 10, 44, w * 0.5 - 24, h - 92)
+	var right := Rect2(w * 0.5 + 10, 38, w * 0.5 - 24, h - 82)
 	var fc := float(k[2])
 	var q := 0.5 + float(k[3]) * 9.0
 	var snap := float(k[4])
@@ -72,13 +72,13 @@ func draw(c: CanvasItem) -> void:
 			c.draw_polyline(pts, col("b"), 2.5, true)
 		else:
 			c.draw_polyline(pts, Color(col("c"), 0.55), 1.5, true)
-	text(c, Vector2(left.position.x, h - 28), "WAVE", 10, col("dim"))
-	text(c, Vector2(right.position.x, h - 28), "FILTER   low notes pass - high notes cut", 10, col("dim"))
+	text(c, Vector2(left.position.x, h - 30), "WAVE", 10, col("dim"))
+	text(c, Vector2(right.position.x, h - 30), "FILTER   lows pass, highs are cut", 10, col("dim"))
 	# --- what is actually coming out right now
 	var wv := wave()
 	var n := wv.size()
 	if n > 400 and level() > 0.004:
 		var pts := PackedVector2Array()
 		for i in 120:
-			pts.append(Vector2(14 + (w - 28) * i / 119.0, h - 12 - wv[n - 480 + i * 4] * 14.0))
+			pts.append(Vector2(14 + (w - 28) * i / 119.0, h - 13 - clampf(wv[n - 480 + i * 4], -1.0, 1.0) * 10.0))
 		c.draw_polyline(pts, Color(col("ink"), 0.7), 1.2, true)

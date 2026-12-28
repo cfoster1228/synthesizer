@@ -102,19 +102,19 @@ Drawing helpers:
 
 | Helper | |
 |---|---|
-| `col("ink")` | A theme colour: `ink`, `dim`, `bg`, `a`, `b`, `c`, `d` |
-| `text(c, pos, "words", size, colour, align)` | `align` 0 left, 1 centred, 2 right |
-| `rounded(c, rect, radius, colour)` | Filled rounded rectangle |
+| `col("ink")` | A theme color: `ink`, `dim`, `bg`, `a`, `b`, `c`, `d` |
+| `text(c, pos, "words", size, color, align)` | `align` 0 left, 1 centered, 2 right |
+| `rounded(c, rect, radius, color)` | Filled rounded rectangle |
 | `header(c, "left", "right")` | A title line like the built-in screens have |
 
 Everything else is Godot's own 2D drawing on `c`:
-`c.draw_line(from, to, colour, width)`, `c.draw_circle(centre, radius, colour)`,
-`c.draw_rect(rect, colour)`, `c.draw_arc(...)`, `c.draw_polyline(points, colour, width)`,
-`c.draw_colored_polygon(points, colour)`. To draw a picture file, load it once
+`c.draw_line(from, to, color, width)`, `c.draw_circle(center, radius, color)`,
+`c.draw_rect(rect, color)`, `c.draw_arc(...)`, `c.draw_polyline(points, color, width)`,
+`c.draw_colored_polygon(points, color)`. To draw a picture file, load it once
 in `start()` with `Image.load_from_file(path)` and
 `ImageTexture.create_from_image(image)`, then `c.draw_texture(texture, position)`.
 
-Use the theme colours where you can, so your screen follows the chosen theme.
+Use the theme colors where you can, so your screen follows the chosen theme.
 
 ### Replacing a built-in screen
 
@@ -148,7 +148,7 @@ tape position and the track pictures.
 
 ## 2. Themes
 
-A theme is a list of colours. Copy `mods/themes/dusk.json` into your mods
+A theme is a list of colors. Copy `mods/themes/dusk.json` into your mods
 folder's `themes/`, rename it, and change the values:
 
 ```json
@@ -162,19 +162,19 @@ folder's `themes/`, rename it, and change the values:
 }
 ```
 
-You only need to list the colours you want to change.
+You only need to list the colors you want to change.
 
-| Colour | Used for |
+| Color | Used for |
 |---|---|
 | `body`, `panel`, `panel_lo`, `edge` | The case and its recesses |
 | `label`, `label_dim` | Text on the case |
 | `button`, `button_on`, `button_text`, `button_text_on` | Buttons, unlit and lit |
 | `key_white`, `key_white_down`, `key_black`, `key_black_down`, `key_text` | Piano keys |
-| `in_scale`, `out_scale` | Scale-lock dots and greyed keys |
+| `in_scale`, `out_scale` | Scale-lock dots and grayed keys |
 | `hint` | Lesson highlights |
 | `rec`, `play` | The record and play symbols |
 | `screen_bg`, `screen_ink`, `screen_dim` | Screen background, main ink, faint ink |
-| `screen_a`, `screen_b`, `screen_c`, `screen_d` | The four accent inks; also the four knob colours |
+| `screen_a`, `screen_b`, `screen_c`, `screen_d` | The four accent inks; also the four knob colors |
 
 ---
 
@@ -276,7 +276,7 @@ The rest of the project is ordinary Godot. Good places to start reading:
 | `core/audio/synth.gd` | The sound engines. Each `_render_...` function is one engine's inner loop |
 | `core/audio/fx.gd` | The effects |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
-| `core/app.gd` | Keyboard layout (`PIANO_KEYS`), default colours, everything the buttons do |
+| `core/app.gd` | Keyboard layout (`PIANO_KEYS`), default colors, everything the buttons do |
 | `ui/main.gd` | Where every control sits |
 
 Two things to know before editing the audio code:

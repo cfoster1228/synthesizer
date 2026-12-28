@@ -32,6 +32,14 @@ func _ready() -> void:
 	App.drum_played.connect(_on_drum)
 	App.notice.connect(_on_notice)
 	App.step_reached.connect(_on_step)
+	App.kick_played.connect(func(_v: float):
+		if not App.engine.playing:
+			_s["kicked"] = true)
+	App.dice_rolled.connect(func(what: String):
+		_s["roll"] = what)
+	App.changed.connect(func(what: String):
+		if what == "fx" and active():
+			_s["pads_held"] = int(_s.get("pads_held", 0)) | App.held_fx_bits())
 	load_all()
 
 
@@ -101,6 +109,27 @@ func start(id: String) -> void:
 	current = lessons[i]
 	completed = false
 	_enter(0)
+
+
+## How many white keys this lesson needs, counted from the C on the left.
+func keys_needed() -> int:
+	var top := 0
+	var base := (int(App.song["octave"]) + 1) * 12
+	for st in current.get("steps", []):
+		var w = st.get("wait", {})
+		var all := _ints(st.get("keys", []))
+		if w is Dictionary:
+			for key in ["seq", "chord"]:
+				if w.has(key):
+					all.append_array(_ints(w[key]))
+			if w.has("note"):
+				all.append(int(w["note"]))
+		for n in all:
+			top = maxi(top, int(n) - base)
+	if top <= 0:
+		return 0
+	@warning_ignore("integer_division")
+	return (top / 12) * 7 + [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7][top % 12]
 
 
 func stop() -> void:
@@ -208,6 +237,7 @@ func _set_hint() -> void:
 		"keys": keys, "next": nxt,
 		"controls": st.get("controls", []),
 		"pads": _ints(st.get("pads", [])),
+		"fx": _ints(st.get("fx", [])),
 		"steps": _ints(st.get("steps", [])),
 	}
 
@@ -278,6 +308,38 @@ func _do(action) -> void:
 			App.engine.rewind()
 		"visual":
 			App.request_view.emit(bool(v))
+		"part":
+			App.set_part(String(v))
+		"lane":
+			App.set_lane(String(v))
+		"surface":
+			App.set_surface(String(v))
+		"fam_on":
+			App.set_pattern_run("fam_on", bool(v))
+		"kick_on":
+			App.set_pattern_run("kick_on", bool(v))
+		"fam_sound":            # ["fam_sound", "voice" or "kick", number]
+			App.set_part(String(v))
+			App.set_fam_sound(int(a[2]))
+		"fam_steps":            # ["fam_steps", "voice" or "kick", [16 x 0, 1 or 2]]
+			var on: Array = a[2]
+			for i in mini(on.size(), Cfg.STEPS):
+				App.set_fam_step(i, int(on[i]), String(v))
+		"fam_notes":            # scale steps for the voice, 0 is the lowest
+			for i in mini((v as Array).size(), Cfg.STEPS):
+				App.fam()["v"]["deg"][i] = int(v[i])
+			App.apply_fam()
+			App.changed.emit("fam")
+		"fam_len":              # ["fam_len", "voice" or "kick", steps]
+			App.fam()["v" if String(v) == "voice" else "k"]["len"] = clampi(int(a[2]), 1, Cfg.STEPS)
+			App.apply_fam()
+			App.changed.emit("fam")
+		"cable":                # ["cable", input, source, amount]
+			App.set_cable(int(v), int(a[2]), int(a[3]) if a.size() > 3 else 100)
+		"dice_seed":
+			App.dice = App.Dice.new(int(v))
+		"select_fx":
+			App.select_fx(int(v))
 
 
 func _play_demo(demo, delay: float) -> void:
@@ -492,6 +554,59 @@ func _check() -> bool:
 				ok = int(App.slot()["fx"]) == int(v)
 			"fx_on":
 				ok = (int(App.slot()["fx"]) != 0) == bool(v)
+			"part":
+				ok = App.part == String(v)
+			"lane":
+				ok = App.surface == "steps" and App.lane == String(v)
+			"surface":
+				ok = App.surface == String(v)
+			"fam_steps":                 # at least this many steps switched on
+				ok = _count_on(App.fam()["v"]["on"], 1) >= int(v)
+			"kick_steps":
+				ok = _has_steps(App.fam()["k"]["on"], v, 1)
+			"kick_count":
+				ok = _count_on(App.fam()["k"]["on"], 1) >= int(v)
+			"accents":
+				ok = _count_on(App.fam_lanes()["on"], 2) >= int(v)
+			"locks":
+				var locked := 0
+				for l in App.fam_lanes()["locks"]:
+					if not (l as Dictionary).is_empty():
+						locked += 1
+				ok = locked >= int(v)
+			"lane_used":                 # some step has a value that is not the usual one
+				ok = _lane_used(String(v))
+			"cable":                     # [input, source] or just any cable (true)
+				ok = false
+				var cables: Array = App.fam()["cables"]["c"]
+				if v is Array:
+					ok = int(cables[int(v[0])][0]) == int(v[1])
+				else:
+					for c in cables:
+						ok = ok or int(c[0]) > 0
+			"maker":
+				ok = int(App.maker()[0]) == int(v)
+			"length":
+				ok = int(App.fam_lanes()["len"]) == int(v)
+			"roll":
+				ok = String(_s.get("roll", "")) == String(v) or (v is bool and _s.has("roll"))
+			"kicked":
+				ok = bool(_s.get("kicked", false))
+			"pads_tried":                # how many different FX pads were held
+				var bits := int(_s.get("pads_held", 0))
+				var n := 0
+				while bits > 0:
+					n += bits & 1
+					bits >>= 1
+				ok = n >= int(v)
+			"pad":
+				ok = (int(_s.get("pads_held", 0)) >> int(v)) & 1 == 1
+			"fx_on_tape":
+				ok = App.engine.fx_used() == bool(v)
+			"finisher":
+				ok = int(App.song["rack"]["on"][int(v)]) != 0
+			"fam_on":
+				ok = bool(App.song["fam_on"]) == bool(v)
 			"drum_on":
 				ok = bool(App.song["drum_on"]) == bool(v)
 			"seq_on":
@@ -501,6 +616,42 @@ func _check() -> bool:
 		if not ok:
 			return false
 	return true
+
+
+func _count_on(row: Array, at_least: int) -> int:
+	var n := 0
+	for x in row:
+		if int(x) >= at_least:
+			n += 1
+	return n
+
+
+func _has_steps(row: Array, wanted, at_least: int) -> bool:
+	for i in _ints(wanted):
+		if int(row[i]) < at_least:
+			return false
+	return true
+
+
+func _lane_used(lane: String) -> bool:
+	var f: Dictionary = App.fam_lanes()
+	for i in Cfg.STEPS:
+		if int(f["on"][i]) == 0:
+			continue
+		match lane:
+			"loud":
+				if float(f["vel"][i]) < 0.6:
+					return true
+			"length":
+				if float(f["gate"][i]) > 0.0:
+					return true
+			"repeat":
+				if int(f["rat"][i]) > 0:
+					return true
+			"chance":
+				if int(f["cond"][i]) > 0:
+					return true
+	return false
 
 
 func _check_knob(i: int, w: Dictionary) -> bool:

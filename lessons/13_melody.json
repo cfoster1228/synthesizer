@@ -6,7 +6,7 @@
 	"summary": "Repeats, steps and leaps; motifs; and ending a phrase on home.",
 	"steps": [
 		{
-			"say": "A melody is the part you hum. Good ones mix three moves: repeating a note, stepping to a neighbour, and leaping further. Play C, C, D, E: a repeat and two steps.",
+			"say": "A melody is the part you hum. Good ones mix three moves: repeating a note, stepping to a neighbor, and leaping further. Play C, C, D, E: a repeat and two steps.",
 			"wait": {
 				"seq": [
 					60,
@@ -208,7 +208,7 @@
 					65
 				]
 			},
-			"after": "Same shape, new notes. Ears love recognising a shape."
+			"after": "Same shape, new notes. Ears love recognizing a shape."
 		},
 		{
 			"say": "Finish the thought by coming home: E, D, C.",

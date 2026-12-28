@@ -1,7 +1,7 @@
 /* From Sprocket's 44.1 kHz to whatever rate the sound card runs at.
  *
  * A windowed-sinc filter in 256 finely spaced versions, with a line drawn
- * between neighbours: 24 multiplies per sample and side. */
+ * between neighbors: 24 multiplies per sample and side. */
 #include "sprocket.h"
 #include <math.h>
 #include <string.h>

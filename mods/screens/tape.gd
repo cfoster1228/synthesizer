@@ -46,14 +46,14 @@ func update(dt: float) -> void:
 		_views[t] = app.tape_overview(t, win[0], win[1], cols)
 
 
-func _reel(c: CanvasItem, centre: Vector2, fill: float, spin: float) -> void:
-	var tape_r := 14.0 + 20.0 * fill
-	c.draw_circle(centre, tape_r, Color(col("c"), 0.85), true, -1.0, true)
-	c.draw_circle(centre, 12.0, col("bg"), true, -1.0, true)
-	c.draw_arc(centre, 36.0, 0.0, TAU, 40, Color(col("dim"), 0.6), 1.5, true)
+func _reel(c: CanvasItem, center: Vector2, fill: float, spin: float, z: float) -> void:
+	var tape_r := (14.0 + 20.0 * fill) * z
+	c.draw_circle(center, tape_r, Color(col("c"), 0.85), true, -1.0, true)
+	c.draw_circle(center, 12.0 * z, col("bg"), true, -1.0, true)
+	c.draw_arc(center, 36.0 * z, 0.0, TAU, 40, Color(col("dim"), 0.6), 1.5, true)
 	for i in 3:
 		var a := spin + TAU * i / 3.0
-		c.draw_line(centre + Vector2(cos(a), sin(a)) * 4.0, centre + Vector2(cos(a), sin(a)) * 11.0, col("ink"), 2.5, true)
+		c.draw_line(center + Vector2(cos(a), sin(a)) * 4.0 * z, center + Vector2(cos(a), sin(a)) * 11.0 * z, col("ink"), 2.5 * z, true)
 
 
 func draw(c: CanvasItem) -> void:
@@ -62,16 +62,18 @@ func draw(c: CanvasItem) -> void:
 	var span := float(win[1] - win[0])
 	var frac := clampf((e.pos - win[0]) / span, 0.0, 1.0)
 	# reels and the tape running between them
-	var left := Vector2(52, 56)
-	var right := Vector2(w - 52, 56)
-	c.draw_line(left + Vector2(0, 34), Vector2(w * 0.5 - 40, 96), Color(col("c"), 0.7), 2.0, true)
-	c.draw_line(right + Vector2(0, 34), Vector2(w * 0.5 + 40, 96), Color(col("c"), 0.7), 2.0, true)
-	c.draw_line(Vector2(w * 0.5 - 40, 96), Vector2(w * 0.5 + 40, 96), Color(col("c"), 0.7), 2.0, true)
-	_reel(c, left, 1.0 - frac, _angle)
-	_reel(c, right, frac, _angle)
-	rounded(c, Rect2(w * 0.5 - 14, 90, 28, 12), 3.0, col("ink"))
+	var z := clampf(h / 230.0, 0.55, 1.0)         # everything shrinks on a small screen
+	var left := Vector2(52, 50 * z + 6)
+	var right := Vector2(w - 52, 50 * z + 6)
+	var head := 96.0 * z
+	c.draw_line(left + Vector2(0, 34 * z), Vector2(w * 0.5 - 40, head), Color(col("c"), 0.7), 2.0, true)
+	c.draw_line(right + Vector2(0, 34 * z), Vector2(w * 0.5 + 40, head), Color(col("c"), 0.7), 2.0, true)
+	c.draw_line(Vector2(w * 0.5 - 40, head), Vector2(w * 0.5 + 40, head), Color(col("c"), 0.7), 2.0, true)
+	_reel(c, left, 1.0 - frac, _angle, z)
+	_reel(c, right, frac, _angle, z)
+	rounded(c, Rect2(w * 0.5 - 14, head - 6 * z, 28, 12 * z), 3.0, col("ink"))
 	var bbs: Array = e.position_bbs()
-	text(c, Vector2(w * 0.5, 50), "%d . %d . %d" % bbs, 24, col("ink"), 1)
+	text(c, Vector2(w * 0.5, 46 * z + 3), "%d . %d . %d" % bbs, int(24 * z + 1), col("ink"), 1)
 	var status := "STOPPED"
 	var status_col := col("dim")
 	if e.recording:
@@ -83,29 +85,29 @@ func draw(c: CanvasItem) -> void:
 	elif e.playing:
 		status = "PLAYING"
 		status_col = col("b")
-	text(c, Vector2(w * 0.5, 72), status, 11, status_col, 1)
+	text(c, Vector2(w * 0.5, 72 * z + 2), status, 11, status_col, 1)
 	if e.recording and fmod(time, 0.8) < 0.5:
-		c.draw_circle(Vector2(w * 0.5 - 86, 68), 5.0, col("a"), true, -1.0, true)
+		c.draw_circle(Vector2(w * 0.5 - 86, 72 * z - 2), 5.0, col("a"), true, -1.0, true)
 	# track lanes
 	var x0 := 44.0
 	var lw := w - 60.0
-	var y0 := 112.0
-	var lh := (h - y0 - 20.0) / 4.0
+	var y0 := 111.0 * z
+	var lh := (h - y0 - 18.0) / 4.0
 	var keys_c: PackedStringArray = ["a", "b", "c", "d"]
 	var armed := int(app.song["track"])
 	for t in 4:
 		var y := y0 + t * lh
 		var colr := col(keys_c[t])
 		var muted := int(app.song["mutes"][t]) != 0
-		rounded(c, Rect2(x0, y + 2, lw, lh - 4), 4.0, Color(col("dim"), 0.16))
-		c.draw_circle(Vector2(24, y + lh * 0.5), 9.0, colr if t == armed else Color(col("dim"), 0.4), true, -1.0, true)
-		text(c, Vector2(24, y + lh * 0.5 + 4.5), str(t + 1), 12, col("bg") if t == armed else col("ink"), 1)
+		rounded(c, Rect2(x0, y + 1, lw, lh - 2), 4.0, Color(col("dim"), 0.16))
+		c.draw_circle(Vector2(24, y + lh * 0.5), minf(9.0, lh * 0.46), colr if t == armed else Color(col("dim"), 0.4), true, -1.0, true)
+		text(c, Vector2(24, y + lh * 0.5 + minf(4.5, lh * 0.28)), str(t + 1), int(clampf(lh * 0.8, 8.0, 12.0)), col("bg") if t == armed else col("ink"), 1)
 		var view: PackedFloat32Array = _views[t]
 		var mid := y + lh * 0.5
 		for x in view.size():
 			var v := view[x]
 			if v > 0.002:
-				var hh := minf(sqrt(v) * lh * 0.55, lh * 0.5 - 3.0)
+				var hh := minf(sqrt(v) * lh * 0.55, lh * 0.5 - 1.5)
 				c.draw_line(Vector2(x0 + x, mid - hh), Vector2(x0 + x, mid + hh), Color(colr, 0.3 if muted else 0.95), 1.0)
 		if muted:
 			text(c, Vector2(x0 + lw - 6, mid + 4), "MUTED", 10, col("dim"), 2)

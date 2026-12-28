@@ -21,6 +21,7 @@ const Rack = preload("res://core/rack.gd")
 const Phone = preload("res://core/phone.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Files = preload("res://core/files.gd")
+const Zip = preload("res://core/zip.gd")
 const Mods = preload("res://core/mods.gd")
 
 signal note_played(note: int, vel: float)
@@ -42,6 +43,7 @@ signal request_view(on: bool)
 ## FAM plays David Amo's synth voice and kicks; FX holds his effects.
 signal kick_played(vel: float)
 signal voice_played(note: int)
+signal dice_rolled(what: String)
 
 const MODES: PackedStringArray = ["synth", "drum", "fam", "seq", "tape", "fx", "mix"]
 const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "seq": "SEQ", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
@@ -108,6 +110,7 @@ var _mic_player: AudioStreamPlayer
 var _mic_capture: AudioEffectCapture
 var _mic_data := PackedFloat32Array()
 var mic_recording := false
+const MIC_PERMISSION := "android.permission.RECORD_AUDIO"
 var headless := false
 ## True while a note is being played by a lesson demo rather than a person.
 var auto_note := false
@@ -385,6 +388,12 @@ func set_theme(id: String) -> void:
 			colors[key] = Color.html(value)
 	settings["theme"] = id
 	changed.emit("theme")
+
+
+## A light tap you can feel, on phones that can.
+func buzz(strength: float = 0.35) -> void:
+	if bool(settings.get("buzz", true)):
+		Phone.buzz(strength)
 
 
 func color(key: String) -> Color:
@@ -905,7 +914,7 @@ func knob_info() -> Array:
 
 static func _pan_text(p: float) -> String:
 	if absf(p) < 0.04:
-		return "centre"
+		return "center"
 	return ("L %d" if p < 0.0 else "R %d") % int(absf(p) * 100.0)
 
 
@@ -1355,9 +1364,9 @@ func _fam_knobs() -> Array:
 			continue
 		var kind := int(f["kick"]["kind"])
 		if part == "kick" and (id == -1 or (id == 0 and kind != Fam.KIND_FAM)):
-			var info := _knob("Kind", kind / 7.0, Fam.KINDS[kind], 8)
-			info["id"] = -1
-			out.append(info)
+			var chooser := _knob("Kind", kind / 7.0, Fam.KINDS[kind], 8)
+			chooser["id"] = -1
+			out.append(chooser)
 			continue
 		var values: Array = f["voice"]["p"] if part == "voice" else f["kick"]["d" if kind == Fam.KIND_FAM else "k"]
 		var v := float(values[id])
@@ -1564,6 +1573,7 @@ func roll(what: String) -> void:
 	_fam_changed()
 	changed.emit("page")
 	changed.emit("knobs")
+	dice_rolled.emit(what)
 
 
 func _new_voice(p: Array) -> void:
@@ -1667,11 +1677,16 @@ func fx_release(source: String) -> void:
 
 
 func _push_fx() -> void:
+	engine.fx_hold(held_fx_bits())
+	changed.emit("fx")
+
+
+## The FX pads held or latched right now, as bits.
+func held_fx_bits() -> int:
 	var bits := _fx_latched
 	for source in _fx_held:
 		bits |= 1 << int(_fx_held[source])
-	engine.fx_hold(bits)
-	changed.emit("fx")
+	return bits
 
 
 func set_fx_latch(on: bool) -> void:
@@ -1945,6 +1960,13 @@ func load_sample_file(path: String) -> bool:
 func mic_start() -> bool:
 	if mic_recording:
 		return true
+	if OS.get_name() == "Android" and not OS.get_granted_permissions().has(MIC_PERMISSION):
+		# the phone asks first; recording starts as soon as the answer is yes
+		var tree := get_tree()
+		if not tree.on_request_permissions_result.is_connected(_on_permission):
+			tree.on_request_permissions_result.connect(_on_permission)
+		OS.request_permission(MIC_PERMISSION)
+		return false
 	var bus := AudioServer.get_bus_index("Mic")
 	if bus < 0:
 		AudioServer.add_bus()
@@ -1965,6 +1987,15 @@ func mic_start() -> bool:
 	mic_recording = true
 	changed.emit("sample")
 	return true
+
+
+func _on_permission(permission: String, granted: bool) -> void:
+	if permission != MIC_PERMISSION:
+		return
+	if granted:
+		mic_start()
+	else:
+		toast.emit("Without the microphone the Sampler can still load WAV files.")
 
 
 func _mic_poll() -> void:
@@ -2118,6 +2149,80 @@ func load_project(project: String) -> bool:
 	changed.emit("knobs")
 	changed.emit("tape")
 	return true
+
+
+## A whole project in one file, ready to go to another phone or computer.
+## `show` opens the share sheet, or the folder on a computer.
+func send_project(show: bool = true) -> String:
+	if busy != "":
+		return ""
+	busy = "Packing"
+	progress = 0.0
+	song["name"] = project_name
+	song["fx_lane"] = Array(engine.fx_lane())
+	var parts := {
+		"song.json": JSON.stringify(song, "\t").to_utf8_buffer(),
+		"sample.wav": Files.wav_from_floats(_sample_without_guard()),
+	}
+	for t in Cfg.TRACKS:
+		var data: PackedFloat32Array = engine.tape_samples(t)
+		if not data.is_empty():
+			parts["track%d.wav" % (t + 1)] = Files.wav_from_floats(data)
+	await get_tree().process_frame
+	var path := export_folder().path_join("%s.sprocket" % project_name)
+	var err: int = await Zip.write(path, parts, func(done: float):
+		progress = done
+		await get_tree().process_frame)
+	busy = ""
+	if err != OK:
+		toast.emit("Could not write the project file.")
+		return ""
+	if not show:
+		return path
+	if Phone.can_share():
+		Phone.share(path, "application/octet-stream", path.get_file())
+	else:
+		toast.emit("Written to %s" % path)
+		if not Phone.on_phone():
+			OS.shell_show_in_file_manager(path)
+	return path
+
+
+## Open a project somebody sent. It joins the saved projects under its own name.
+func open_project_file(path: String) -> bool:
+	var names: PackedStringArray = ["song.json", "sample.wav"]
+	for t in Cfg.TRACKS:
+		names.append("track%d.wav" % (t + 1))
+	var parts := Zip.read(path, names)
+	var data = JSON.parse_string((parts.get("song.json", PackedByteArray()) as PackedByteArray).get_string_from_utf8()) if parts.has("song.json") else null
+	if not (data is Dictionary) or not data.has("slots"):
+		toast.emit("That is not a Sprocket project.")
+		return false
+	var base := Files.safe_name(String(data.get("name", "received")))
+	var project := base
+	var n := 2
+	while DirAccess.dir_exists_absolute(project_dir(project)):
+		project = "%s-%d" % [base, n]
+		n += 1
+	var dir := project_dir(project)
+	DirAccess.make_dir_recursive_absolute(dir)
+	for part_name: String in parts:
+		var f := FileAccess.open("%s/%s" % [dir, part_name], FileAccess.WRITE)
+		if f == null:
+			toast.emit("There is no room to store that project.")
+			return false
+		f.store_buffer(parts[part_name])
+		f.close()
+	return await load_project(project)
+
+
+func delete_project(project: String) -> void:
+	var dir := project_dir(project)
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for file in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + "/" + file)
+	DirAccess.remove_absolute(dir)
 
 
 func new_project() -> void:

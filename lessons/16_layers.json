@@ -41,7 +41,7 @@
 			]
 		},
 		{
-			"say": "I've picked a bass sound and moved the keys down an octave. Press PLAY and try a simple bass line with the drums: C for a bar, then F, then G, then C. Practise for a lap or two.",
+			"say": "I've picked a bass sound and moved the keys down an octave. Press PLAY and try a simple bass line with the drums: C for a bar, then F, then G, then C. Practice for a lap or two.",
 			"wait": {
 				"playing": true,
 				"bars": 2

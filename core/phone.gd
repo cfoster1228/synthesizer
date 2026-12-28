@@ -9,8 +9,12 @@ static func _android() -> Object:
 	return null
 
 
+## Set by tests and pictures that want the phone layout on a computer.
+static var pretend := false
+
+
 static func on_phone() -> bool:
-	return OS.get_name() == "Android" or OS.get_name() == "iOS"
+	return pretend or OS.get_name() == "Android" or OS.get_name() == "iOS"
 
 
 static func can_share() -> bool:
@@ -83,6 +87,11 @@ static func copy(from: String, to: String) -> bool:
 		b.store_buffer(a.get_buffer(mini(1 << 20, a.get_length() - a.get_position())))
 	b.close()
 	return b.get_error() == OK
+
+
+static func hide_keyboard() -> void:
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
 
 
 ## A short, light tap you can feel. `strength` runs from 0 to 1.

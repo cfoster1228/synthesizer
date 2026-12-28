@@ -74,7 +74,7 @@
 			}
 		},
 		{
-			"say": "Black keys borrow names from their neighbours. The black key just right of C is 'C sharp', written C#. Sharp means a little higher. Play C, then C#.",
+			"say": "Black keys borrow names from their neighbors. The black key just right of C is 'C sharp', written C#. Sharp means a little higher. Play C, then C#.",
 			"wait": {
 				"seq": [
 					60,

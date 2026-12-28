@@ -1,52 +1,58 @@
-extends Node
+extends "res://tests/tour.gd"
 ## Runs by itself on a phone (the "Android self-test" build): checks the
-## engine, the sound output and the files, takes pictures, then quits.
+## engine, the sound output, touch, files and the phone's own windows, takes
+## pictures, then quits. android/try_on_emulator.sh plays the person.
 ## On a computer:  godot --path . -- --selftest
-
-var main: Control
-var arg := ""
-var problems := 0
-const DIR := "user://selftest"
 
 
 func say(text: String) -> void:
 	print("SELFTEST ", text)
 
 
-func want(what: String, ok: bool) -> void:
-	say(("ok       " if ok else "PROBLEM  ") + what)
-	if not ok:
-		problems += 1
-
-
-func wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
-func shot(picture: String) -> void:
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	if img != null:
-		img.save_png("%s/%s.png" % [DIR, picture])
-
-
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(DIR)
+	dir = "user://selftest"
+	DirAccess.make_dir_recursive_absolute(dir)
+	_check.call_deferred()
+
+
+func _check() -> void:
 	await wait(1.0)
+	main.panels.close()
+	_describe()
+	await _shot_live("start")
 	await _sound()
+	await check_input()
+	await _file_tests()
+	await _mod_tests()
 	await _pictures()
-	say("finished with %d problems" % problems)
-	await wait(0.3)
+	if OS.get_name() == "Android":
+		await _phone_windows()
+	say("finished with %d problems" % fails)
+	await wait(0.5)
+	App.new_project()
 	App.shutdown(0)
+
+
+func _shot_live(picture: String) -> void:
+	await wait(0.35)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, picture])
+
+
+func _describe() -> void:
+	say("system %s %s, %s, %d cores, %s" % [OS.get_name(), OS.get_version(), Engine.get_architecture_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()])
+	say("screen %s at %d dpi, window %s, safe area %s" % [DisplayServer.screen_get_size(), DisplayServer.screen_get_dpi(), DisplayServer.window_get_size(), DisplayServer.get_display_safe_area()])
+	say("layout: %s, canvas %s, kept clear left/top/right/bottom %s, one white key is %.0f units wide" % ["phone" if main.compact else "large", get_viewport().get_visible_rect().size, main.insets, main.keys.size.x / main.keys.WHITES])
+	say("can share: %s, file picker: %s" % [Phone.can_share(), Phone.has_picker()])
 
 
 func _sound() -> void:
 	var e = App.engine
-	say("system %s %s, %s, %d cores" % [OS.get_name(), OS.get_version(), Engine.get_architecture_name(), OS.get_processor_count()])
-	say("screen %s at %d dpi, window %s, safe area %s" % [DisplayServer.screen_get_size(), DisplayServer.screen_get_dpi(), DisplayServer.window_get_size(), DisplayServer.get_display_safe_area()])
-	want("the fast engine is running", e.FULL)
+	expect("the fast engine is running", e.FULL)
+	if not e.FULL:
+		return
 	if OS.get_name() == "Android":
-		want("the phone's fast sound path is open", App.fast_output)
+		expect("the phone's fast sound path is open", App.fast_output)
 	say("fast path: rate %d, burst %d x %d, low latency %d, exclusive %d, delay %.1f ms, dropouts %d" % [e.fast_output_info(2), e.fast_output_info(3), e.fast_output_info(4), e.fast_output_info(7), e.fast_output_info(6), e.fast_output_info(1), e.fast_output_info(5)])
 	App.roll("groove")
 	App.toggle_play()
@@ -59,15 +65,56 @@ func _sound() -> void:
 	var real := (Time.get_ticks_usec() - t0) / 1000000.0
 	var played: float = (int(e.pos) - p0) / 44100.0
 	say("played %.2f s of music in %.2f s, engine load %.1f%%, delay %.1f ms, dropouts %d, %d frames per second" % [played, real, float(e.cpu_load) * 100.0, App.sound_delay() * 1000.0, e.fast_output_info(5), Engine.get_frames_per_second()])
-	want("music runs at the right speed", absf(played - real) < 0.25)
-	want("sound is coming out", float(e.out_peak) > 0.02)
+	expect("music runs at the right speed", absf(played - real) < 0.25)
+	expect("sound is coming out", float(e.out_peak) > 0.02)
 	App.release_all()
 	App.stop()
 
 
 func _pictures() -> void:
+	App.new_project()
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
 	for m in App.MODES:
 		App.set_mode(m)
-		await wait(0.4)
-		await shot(m)
+		await _shot_live(m)
+	App.set_mode("fam")
+	for s in ["cables", "dice"]:
+		App.set_surface(s)
+		await _shot_live("fam_" + s)
+	App.set_surface("steps")
 	App.set_mode("synth")
+	for p in ["learn", "setup", "mods"]:
+		main.panels.open(p)
+		await _shot_live("panel_" + p)
+	main.panels.close()
+	main.lessons.start("01_hello")
+	await _shot_live("lesson")
+	main.lessons.stop()
+
+
+## Windows that belong to the phone. The script outside watches for the words
+## "NOW SHOWING", takes a picture, and presses the right thing.
+func _phone_windows() -> void:
+	say("NOW SHOWING permission")
+	App.mic_start()
+	var until := Time.get_ticks_msec() + 25000
+	while not App.mic_recording and Time.get_ticks_msec() < until:
+		await wait(0.2)
+	expect("saying yes to the microphone starts the recording", App.mic_recording)
+	await wait(1.5)
+	var heard: int = App._mic_data.size()
+	expect("the microphone delivers sound (%d samples)" % heard, heard > 1000)
+	App.mic_stop()
+	await wait(0.5)
+	App.send_project()
+	await wait(1.0)
+	say("NOW SHOWING share")
+	await wait(9.0)
+	var picked := [""]
+	var opened: bool = Phone.pick("Open a Sprocket project", PackedStringArray(["*.sprocket;Sprocket project;application/octet-stream"]), func(path: String): picked[0] = path)
+	expect("the file picker opens", opened)
+	await wait(1.0)
+	say("NOW SHOWING picker")
+	await wait(9.0)
+	say("picked: %s" % picked[0])

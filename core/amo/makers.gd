@@ -5,7 +5,7 @@
 #   https://github.com/davidamomusic/fm-kick    (kick/app.c, gen_into)
 # rewritten in GDScript for Sprocket. Changes: each maker keeps three of its
 # four knobs, bars do not vary by themselves, and it can fill any lane, not
-# only the kick. This file stays under his licence, core/amo/LICENSE.
+# only the kick. This file stays under his license, core/amo/LICENSE.
 extends RefCounted
 
 enum { HAND, EUCLID, POLY, METRIC, SYNCOPATE, BOUNCE, MIRROR, FRACTAL, BITS, ROLLS }

@@ -174,7 +174,7 @@
 			]
 		},
 		{
-			"say": "Notes don't have to sit side by side. Tap the step button labelled 3 and play a high C. Then tap the button labelled 4 and play G.",
+			"say": "Notes don't have to sit side by side. Tap the step button labeled 3 and play a high C. Then tap the button labeled 4 and play G.",
 			"wait": {
 				"steps_filled": 6
 			},

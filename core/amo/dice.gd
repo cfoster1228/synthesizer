@@ -7,7 +7,7 @@
 # rewritten in GDScript for Sprocket. The odds and ranges are his. Changes:
 # pitches become steps of the song's scale, loudness runs from 0 to 1, and the
 # tempo, the scale and the effects are left alone. This file stays under his
-# licence, core/amo/LICENSE.
+# license, core/amo/LICENSE.
 #
 # They are not evenly random: every roll follows a drum programmer's habits
 # (the first beat always plays, notes come from five-note scales, most knobs

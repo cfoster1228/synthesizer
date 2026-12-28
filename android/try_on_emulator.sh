@@ -7,18 +7,18 @@ APKS=$1; OUT=$2; API=${API:-34}
 PKG=io.github.cfoster1228.sprocket
 IMAGE="system-images;android-$API;google_apis;x86_64"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-mkdir -p "$OUT"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$OUT" "$ANDROID_AVD_HOME"
 say() { echo "[$SECONDS s] $*"; }
 fail() { say "STOP: $*"; echo "--- emulator"; tail -40 "$OUT/emulator.txt"; exit 1; }
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sudo chmod 666 /dev/kvm
 df -h / | tail -1
-yes | timeout 300 sdkmanager --install platform-tools emulator "$IMAGE" > "$OUT/sdkmanager.txt" 2>&1
-tail -2 "$OUT/sdkmanager.txt"
+yes | timeout 300 sdkmanager --install platform-tools emulator "$IMAGE" > /tmp/sdkmanager.txt 2>&1 || tail -c 600 /tmp/sdkmanager.txt
 say "phone image ready"
 echo no | avdmanager create avd -n phone -k "$IMAGE" -d pixel_6 --force 2>&1 | tail -1
-AVD=$(find ~ -path '*phone.avd/config.ini' 2>/dev/null | head -1)
+AVD="$ANDROID_AVD_HOME/phone.avd/config.ini"; ls -la "$AVD"
 # 1080 x 2424 at 420 dpi, like a Pixel 10
 sed -i -E '/^(hw.lcd|disk.dataPartition|hw.ramSize|hw.cpu.ncore|hw.audio)/d' "$AVD"
 printf 'hw.lcd.width=1080\nhw.lcd.height=2424\nhw.lcd.density=420\ndisk.dataPartition.size=3G\nhw.ramSize=3072\nhw.cpu.ncore=2\nhw.audioInput=yes\nhw.audioOutput=yes\n' >> "$AVD"
@@ -34,20 +34,37 @@ done
 say "phone is up: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), runs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
 sleep 5
 adb shell settings put global window_animation_scale 0
+# a camera hole in the middle of the short edge, like a Pixel's
+adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole; sleep 3
 
 wait_for_exit() {   # <seconds>: until the app closes itself
   for i in $(seq 1 "$1"); do [ -z "$(adb shell pidof $PKG | tr -d '\r')" ] && return 0; sleep 1; done; return 1
 }
 said() { adb logcat -d | grep -E " godot *:|Godot|AndroidRuntime|FATAL|libsprocket|AAudio.*(open|Open)" | sed -E 's/^[0-9-]+ //' | cut -c1-300; }
 
+waiting_for() {     # <seconds> <words>: until the app has said them
+  for i in $(seq 1 "$1"); do adb logcat -d -s godot | grep -q "$2" && return 0; sleep 1; done; say "never saw: $2"; return 1
+}
+tap_text() {        # press the button that has these words on it
+  adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1
+  local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -m1 -iE "text=\"($1)\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | grep -oE '[0-9]+' | tr '\n' ' ')
+  if [ -z "$b" ]; then say "no button \"$1\" on the screen"; return 1; fi
+  set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); say "pressed it at $((($1 + $3) / 2)) $((($2 + $4) / 2))"
+}
+
 say "=== self-test"
 adb install -r "$APKS/sprocket-selftest.apk" 2>&1 | tail -1
-adb shell pm grant $PKG android.permission.RECORD_AUDIO
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 6
 adb exec-out screencap -p > "$OUT/selftest_start.png"
-wait_for_exit 300 && say "self-test finished" || say "self-test still running after 5 minutes"
+if waiting_for 200 "NOW SHOWING permission"; then
+  sleep 2; adb exec-out screencap -p > "$OUT/window_permission.png"
+  tap_text "While using the app|Allow|Only this time"
+  waiting_for 40 "NOW SHOWING share" && sleep 2 && adb exec-out screencap -p > "$OUT/window_share.png" && adb shell input keyevent KEYCODE_BACK
+  waiting_for 40 "NOW SHOWING picker" && sleep 2 && adb exec-out screencap -p > "$OUT/window_picker.png" && adb shell input keyevent KEYCODE_BACK
+fi
+wait_for_exit 60 && say "self-test finished" || say "self-test still running after 5 minutes"
 adb logcat -d > "$OUT/selftest_log.txt"
 said | tail -90
 mkdir -p "$OUT/shots"

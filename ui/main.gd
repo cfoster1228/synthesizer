@@ -1,7 +1,11 @@
 extends Control
 ## Lays out the device and keeps every control in step with the App.
-## Positions are in a fixed 1280 x 720 design space; Godot scales the whole
-## thing to the window.
+##
+## One layout for every screen: modes down the left edge, record and play down
+## the right edge, and between them the notes strip, the screen, the knobs, a
+## row of controls for the current mode, and the keys (or pads, or steps).
+## Sizes are worked out from how big the screen really is, so that on a phone
+## everything stays wide enough for a finger.
 
 const W = preload("res://ui/widgets.gd")
 const Draw = preload("res://ui/draw.gd")
@@ -13,117 +17,122 @@ const Cfg = preload("res://core/config.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Song = preload("res://core/song.gd")
 const Fx = preload("res://core/audio/fx.gd")
-
-const SCREEN_RECT := Rect2(40, 98, 480, 240)
-const KNOB_X := 556.0
-const KNOB_W := 172.0
-const ROW1_Y := 354.0
-const ROW2_Y := 406.0
-const ROW_H := 44.0
-const KEYS_RECT := Rect2(24, 462, 1232, 248)
+const Fam = preload("res://core/fam.gd")
+const Rack = preload("res://core/rack.gd")
+const Phone = preload("res://core/phone.gd")
 
 var lessons: LessonPlayer
 var info: InfoBar
 var screen: ScreenView
 var panels: Panels
 var knobs: Array[W.Knob] = []
-var tabs: Array[W.Btn] = []
+var tabs: W.Tabs
 var mode_btns: Dictionary = {}
 var btn_rec: W.Btn
 var btn_play: W.Btn
 var btn_stop: W.Btn
 var btn_loop: W.Btn
 var btn_click: W.Btn
-var tempo: W.Selector
+var btn_menu: W.Btn
+var tempo: W.Tempo
 var context: Control
 var ctx: Dictionary = {}
 var keys: W.Keys
 var pads: W.Pads
+var lanes: W.Lanes
+var cables: W.Cables
+var dice: W.DiceBox
+var fxpads: W.FxPads
+
+## True for the phone layout.
+var compact := false
+## Room taken by the camera hole and rounded corners: left, top, right, bottom.
+var insets := Vector4.ZERO
+## Pretend to be a phone (for pictures and tests): --phone=2424x1080@420,130
+var _pretend := ""
+var _safe := Rect2i()
+var _look_again := 0
 var _rec_state := -1
 var _play_state := -1
+var _tray := Rect2()
+var _bezel := Rect2()
+var _leave_at := 0
+var _ctx_part := ""
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--phone="):
+			_pretend = a.trim_prefix("--phone=")
+			Phone.pretend = true
 	lessons = LessonPlayer.new()
 	lessons.name = "Lessons"
 	add_child(lessons)
 
 	info = InfoBar.new()
 	info.lessons = lessons
-	_place(info, Rect2(16, 6, 1248, 78))
-
+	add_child(info)
 	screen = ScreenView.new()
-	_place(screen, SCREEN_RECT)
-
+	add_child(screen)
 	for i in 4:
 		var k := W.Knob.new(i)
 		k.turned.connect(func(v: float): App.set_knob(i, v))
-		_place(k, Rect2(KNOB_X + i * KNOB_W, 92, KNOB_W - 8, 190))
+		add_child(k)
 		knobs.append(k)
-	for i in 5:
-		var t := W.Btn.new("", "page%d" % i)
-		t.small = true
-		t.hit.connect(func(): App.set_page(i))
-		_place(t, Rect2(KNOB_X + i * 137.0, 298, 131, 40))
-		tabs.append(t)
+	tabs = W.Tabs.new()
+	tabs.picked.connect(App.set_page)
+	add_child(tabs)
 
-	# row 1: modes, transport, tempo, panels
-	var x := 24.0
 	for m in App.MODES:
-		var b := W.Btn.new(String(App.MODE_TITLES[m]), "mode_" + m)
+		var b := _rail_btn(String(App.MODE_TITLES[m]), m, "mode_" + m)
 		b.hit.connect(func(): App.set_mode(m))
-		_place(b, Rect2(x, ROW1_Y, 88, ROW_H))
 		mode_btns[m] = b
-		x += 94.0
-	x += 12.0
-	btn_rec = _glyph_btn("rec", "rec", x, 68)
+	btn_rec = _rail_btn("REC", "rec", "rec")
 	btn_rec.accent = "rec"
 	btn_rec.hit.connect(App.toggle_record)
-	x += 74.0
-	btn_play = _glyph_btn("play", "play", x, 68)
+	btn_play = _rail_btn("PLAY", "play", "play")
 	btn_play.accent = "play"
 	btn_play.hit.connect(App.toggle_play)
-	x += 74.0
-	btn_stop = _glyph_btn("stop", "stop", x, 68)
+	btn_stop = _rail_btn("STOP", "stop", "stop")
 	btn_stop.hit.connect(App.stop)
-	x += 74.0
-	btn_loop = _glyph_btn("loop", "loop", x, 68)
+	btn_loop = _rail_btn("LOOP", "loop", "loop")
 	btn_loop.hit.connect(func(): App.set_loop_on(not bool(App.song["loop_on"])))
-	x += 74.0
-	btn_click = _glyph_btn("click", "click", x, 68)
+	btn_click = _rail_btn("CLICK", "click", "click")
 	btn_click.hit.connect(func(): App.set_metronome(not bool(App.song["metronome"])))
-	x += 80.0
-	tempo = W.Selector.new("TEMPO", "tempo")
-	tempo.step.connect(func(dir: int): App.set_tempo(float(App.song["bpm"]) + dir * 2.0))
-	_place(tempo, Rect2(x, ROW1_Y, 124, ROW_H))
-	x = 1018.0
-	for which in ["learn", "mods", "file"]:
-		var b := W.Btn.new(which.to_upper(), which)
-		b.hit.connect(func(): panels.open(which))
-		_place(b, Rect2(x, ROW1_Y, 74, ROW_H))
-		x += 80.0
+	tempo = W.Tempo.new()
+	add_child(tempo)
+	btn_menu = _rail_btn("MENU", "menu", "menu")
+	btn_menu.hit.connect(func(): panels.open("menu"))
 
 	context = Control.new()
 	context.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(context, Rect2(0, ROW2_Y, 1280, ROW_H))
-
+	add_child(context)
 	keys = W.Keys.new()
-	_place(keys, KEYS_RECT)
 	pads = W.Pads.new()
-	_place(pads, KEYS_RECT)
+	lanes = W.Lanes.new()
+	cables = W.Cables.new()
+	dice = W.DiceBox.new()
+	fxpads = W.FxPads.new()
+	for c: Control in [keys, pads, lanes, cables, dice, fxpads]:
+		add_child(c)
 
 	panels = Panels.new()
 	panels.lessons = lessons
 	panels.screen = screen
+	panels.main = self
 	add_child(panels)
 
 	App.changed.connect(_on_changed)
 	App.request_view.connect(screen.set_visual)
-	_build_context()
+	lessons.updated.connect(_on_lesson)
+	get_tree().root.size_changed.connect(fit)
+	fit()
 	_refresh_all()
 
 	var args := OS.get_cmdline_user_args()
 	# test helpers: "-- --tour=<folder>" takes screenshots, "-- --solve" plays every lesson
+	var testing := false
 	for a in args:
 		var helper := ""
 		if a.begins_with("--tour"):
@@ -133,44 +142,169 @@ func _ready() -> void:
 		elif a.begins_with("--selftest"):
 			helper = "res://tests/selftest.gd"
 		if helper != "":
+			testing = true
 			var node: Node = load(helper).new()
 			node.set("main", self)
 			node.set("arg", a)
 			add_child(node)
-	if args.is_empty() and (App.settings["lessons_done"] as Dictionary).is_empty() and not bool(App.settings.get("welcomed", false)):
+	if not testing and (App.settings["lessons_done"] as Dictionary).is_empty() and not bool(App.settings.get("welcomed", false)):
 		App.settings["welcomed"] = true
 		App.save_settings()
 		panels.open("learn")
 
 
-func _place(c: Control, r: Rect2) -> void:
+func _rail_btn(text: String, glyph: String, hint: String) -> W.Btn:
+	var b := W.Btn.new(text, hint)
+	b.glyph = glyph
+	b.tall = true
+	add_child(b)
+	return b
+
+
+# --------------------------------------------------------------- the layout
+
+## Work out how big one drawing unit is, then place everything.
+func fit() -> void:
+	var win := get_tree().root
+	var px := Vector2(win.size)
+	if px.x < 8.0 or px.y < 8.0:
+		return
+	var dpi := float(DisplayServer.screen_get_dpi())
+	var phone := Phone.on_phone()
+	var cut := Vector4.ZERO
+	if _pretend != "":
+		# WxH@dpi,hole : the picture is drawn at whatever size the window has
+		var parts := _pretend.replace("x", ",").replace("@", ",").split(",")
+		phone = true
+		dpi = float(parts[2]) * px.y / float(parts[1])
+		cut.x = float(parts[3]) * px.y / float(parts[1]) if parts.size() > 3 else 0.0
+	elif phone:
+		_safe = DisplayServer.get_display_safe_area()
+		if _safe.size.x > 0 and _safe.size.y > 0:
+			cut = Vector4(_safe.position.x, _safe.position.y, px.x - _safe.end.x, px.y - _safe.end.y)
+	# on a phone one unit is a "dp", 0.16 mm; a big tablet or a computer gets a 720-unit canvas
+	var unit := maxf(dpi, 60.0) / 160.0
+	compact = phone and px.y / unit < 560.0
+	if compact:
+		unit = px.y / clampf(px.y / unit, 392.0, 440.0)
+	else:
+		unit = minf(px.y / 720.0, px.x / 1160.0)
+	win.content_scale_size = Vector2i(roundi(px.x / unit), roundi(px.y / unit))
+	var edge := 14.0 if compact else 0.0          # rounded corners eat into the ends
+	insets = Vector4(
+		maxf(maxf(cut.x, 0.0) / unit, edge), maxf(cut.y, 0.0) / unit,
+		maxf(maxf(cut.z, 0.0) / unit, edge), maxf(cut.w, 0.0) / unit)
+	arrange(px / unit)
+
+
+func _put(c: Control, r: Rect2) -> void:
 	c.position = r.position
 	c.size = r.size
-	add_child(c)
+	c.queue_redraw()
 
 
-func _glyph_btn(glyph: String, hint: String, x: float, w: float) -> W.Btn:
-	var b := W.Btn.new("", hint)
-	b.glyph = glyph
-	_place(b, Rect2(x, ROW1_Y, w, ROW_H))
-	return b
+func arrange(area: Vector2) -> void:
+	var gap := 5.0 if compact else 9.0
+	var pad := 6.0 if compact else 14.0
+	var l := insets.x + (0.0 if compact else pad)
+	var r := area.x - insets.z - (0.0 if compact else pad)
+	var t := insets.y + pad
+	var b := area.y - insets.w - pad
+	var rail := 60.0 if compact else 96.0
+	var teaching: bool = lessons.active()
+	var strip := (66.0 if teaching else 38.0) if compact else (84.0 if teaching else 60.0)
+	var row := 42.0 if compact else 48.0
+	var bed := clampf((b - t) * 0.315, 116.0, 250.0) if compact else clampf((b - t) * 0.35, 180.0, 300.0)
+
+	# the two edges: seven buttons each
+	var h := (b - t - gap * 6.0) / 7.0
+	var i := 0
+	for m in App.MODES:
+		_put(mode_btns[m], Rect2(l, t + i * (h + gap), rail, h))
+		i += 1
+	i = 0
+	for c: Control in [btn_rec, btn_play, btn_stop, btn_loop, btn_click, tempo, btn_menu]:
+		_put(c, Rect2(r - rail, t + i * (h + gap), rail, h))
+		i += 1
+
+	# the middle, from the bottom up
+	var x := l + rail + gap + (3.0 if compact else 6.0)
+	var w := r - rail - gap - (3.0 if compact else 6.0) - x
+	for c: Control in [keys, pads, lanes, cables, dice, fxpads]:
+		_put(c, Rect2(x, b - bed, w, bed))
+	_put(context, Rect2(x, b - bed - gap - row, w, row))
+	_put(info, Rect2(x, t, w, strip))
+	var top := t + strip + gap
+	var mid := b - bed - gap - row - gap - top
+	_bezel = Rect2(x, top, floorf(w * (0.52 if compact else 0.5)), mid)
+	var rim := 4.0 if compact else 9.0
+	_put(screen, _bezel.grow(-rim))
+	_tray = Rect2(_bezel.end.x + gap + 2.0, top, x + w - _bezel.end.x - gap - 2.0, mid)
+	var tab_h := 34.0 if compact else 42.0
+	_put(tabs, Rect2(_tray.position.x + 3.0, top + 2.0, _tray.size.x - 6.0, tab_h))
+	var kw := (_tray.size.x - 6.0) / 4.0
+	for k in 4:
+		_put(knobs[k], Rect2(_tray.position.x + 3.0 + k * kw, top + tab_h + 3.0, kw, mid - tab_h - 5.0))
+	_size_keys()
+	_build_context()
+	panels.place(Rect2(l, t, r - l, b - t), compact)
+	queue_redraw()
+
+
+## How many white keys: as many as fit while each stays wide enough, unless a
+## lesson needs notes further up.
+func _size_keys() -> void:
+	var want := int(App.settings.get("keys_wide", 0))
+	if want == 0:
+		want = 10 if compact else 15
+	if lessons.active():
+		want = maxi(want, lessons.keys_needed())
+	keys.WHITES = clampi(want, 7, 22)
+	keys.refresh()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), App.color("body"))
 	# the screen sits in a bezel; the knobs in a shallow tray
-	Draw.box(self, Rect2(24, 90, 512, 256), App.color("panel_lo"), 14.0, 2.0, App.color("edge"))
-	Draw.box(self, Rect2(546, 90, 710, 256), App.color("panel"), 14.0)
-	draw_line(Vector2(24, ROW2_Y + ROW_H + 6), Vector2(1256, ROW2_Y + ROW_H + 6), App.color("panel"), 2.0)
+	Draw.box(self, _bezel, App.color("panel_lo"), 10.0 if compact else 14.0, 2.0, App.color("edge"))
+	Draw.box(self, _tray, App.color("panel"), 10.0 if compact else 14.0)
 
 
-# ---------------------------------------------------------- context row
+# ------------------------------------------------- the row under the screen
 
-func _add(c: Control, x: float, w: float) -> float:
-	c.position = Vector2(x, 0)
-	c.size = Vector2(w, ROW_H)
-	context.add_child(c)
-	return x + w + 8.0
+## Spread controls over the row: [control, share of the width, name in ctx].
+func _row(items: Array) -> void:
+	var gap := 5.0 if compact else 8.0
+	var total := 0.0
+	for it in items:
+		total += float(it[1])
+	var room := context.size.x - gap * (items.size() - 1)
+	var x := 0.0
+	for it in items:
+		var c: Control = it[0]
+		var w := room * float(it[1]) / total
+		c.position = Vector2(x, 0)
+		c.size = Vector2(w, context.size.y)
+		context.add_child(c)
+		x += w + gap
+		if it.size() > 2:
+			ctx[it[2]] = c
+
+
+func _btn(text: String, hint: String, action: Callable) -> W.Btn:
+	var b := W.Btn.new(text, hint)
+	b.font_size = 13 if compact else 15
+	b.hit.connect(action)
+	return b
+
+
+func _sel(caption: String, hint: String, step: Callable, open: Callable = Callable()) -> W.Selector:
+	var s := W.Selector.new(caption, hint)
+	s.step.connect(step)
+	if open.is_valid():
+		s.opens = true
+		s.open.connect(open)
+	return s
 
 
 func _build_context() -> void:
@@ -178,96 +312,56 @@ func _build_context() -> void:
 		context.remove_child(c)
 		c.queue_free()
 	ctx = {}
-	var x := 24.0
 	match App.mode:
 		"synth":
-			var eng := W.Selector.new("ENGINE", "engine")
-			eng.step.connect(App.step_engine)
-			x = _add(eng, x, 176)
-			ctx["engine"] = eng
-			var slots: Array = []
-			for i in Cfg.SLOTS:
-				var b := W.Btn.new(str(i + 1), "slot%d" % (i + 1))
-				b.hit.connect(func(): App.set_slot(i))
-				x = _add(b, x, 44) - 4.0
-				slots.append(b)
-			ctx["slots"] = slots
-			x += 6.0
-			var fx := W.Selector.new("EFFECT", "fx")
-			fx.step.connect(func(dir: int): App.set_fx(int(App.slot()["fx"]) + dir))
-			x = _add(fx, x, 124)
-			ctx["fx"] = fx
-			var oct := W.Selector.new("OCTAVE", "octave")
-			oct.step.connect(func(dir: int): App.set_octave(int(App.song["octave"]) + dir))
-			x = _add(oct, x, 88)
-			ctx["octave"] = oct
-			var lock := W.Btn.new("LOCK", "lock")
-			lock.hit.connect(func(): App.set_lock(not bool(App.song["lock"])))
-			x = _add(lock, x, 62)
-			ctx["lock"] = lock
-			var key := W.Selector.new("KEY", "key")
-			key.step.connect(func(dir: int): App.set_key(int(App.song["key"]) + dir))
-			x = _add(key, x, 82)
-			ctx["key"] = key
-			var scale_sel := W.Selector.new("SCALE", "scale")
-			scale_sel.step.connect(App.step_scale)
-			x = _add(scale_sel, x, 164)
-			ctx["scale"] = scale_sel
-			var chord := W.Btn.new("CHORD", "chord")
-			chord.hit.connect(func(): App.set_chord(int(App.song["chord"]) + 1))
-			x = _add(chord, x, 1256.0 - x)
-			ctx["chord"] = chord
+			_row([
+				[_sel("SOUND", "sound", func(dir: int): App.set_slot(posmod(int(App.song["slot"]) + dir, Cfg.SLOTS)), func(): panels.open("sound")), 164, "sound"],
+				[_sel("EFFECT", "fx", func(dir: int): App.set_fx(int(App.slot()["fx"]) + dir)), 112, "fx"],
+				[_sel("OCTAVE", "octave", func(dir: int): App.set_octave(int(App.song["octave"]) + dir)), 84, "octave"],
+				[_btn("LOCK", "lock", func(): App.set_lock(not bool(App.song["lock"]))), 54, "lock"],
+				[_sel("KEY", "key", func(dir: int): App.set_key(int(App.song["key"]) + dir)), 78, "key"],
+				[_sel("SCALE", "scale", App.step_scale), 134, "scale"],
+				[_btn("CHORD", "chord", func(): App.set_chord(int(App.song["chord"]) + 1)), 72, "chord"],
+			])
 		"drum", "seq":
 			var steps := W.Steps.new()
 			steps.step_hit.connect(_on_step_hit)
-			x = _add(steps, x, 872)
-			ctx["steps"] = steps
-			var pat := W.Selector.new("PATTERN", "pattern")
-			pat.step.connect(func(dir: int): App.set_pattern(posmod(int(App.song["pattern"]) + dir, Cfg.PATTERNS)))
-			x = _add(pat, x, 110)
-			ctx["pattern"] = pat
-			var run := W.Btn.new("RUN", "run")
-			var which := "drum_on" if App.mode == "drum" else "seq_on"
-			run.hit.connect(func(): App.set_pattern_run(which, not bool(App.song[which])))
-			x = _add(run, x, 70)
-			ctx["run"] = run
-			var clear := W.Btn.new("CLEAR", "clear")
-			clear.hit.connect(_on_clear)
-			x = _add(clear, x, 1256.0 - x)
-			ctx["clear"] = clear
+			_row([[steps, 100, "steps"]])
+		"fam":
+			_ctx_part = App.part
+			var items: Array = [
+				[_btn("VOICE", "part_voice", func(): App.set_part("voice")), 54, "voice"],
+				[_btn("KICK", "part_kick", func(): App.set_part("kick")), 48, "kick"],
+				[_sel("SOUND", "fam_sound", App.step_fam_sound, func(): panels.open("famsound")), 128, "sound"],
+			]
+			for l: String in App.fam_lane_names():
+				items.append([_btn(l.to_upper(), "lane_" + l, func(): App.set_lane(l)), 56, "lane_" + l])
+			items.append([_btn("KEYS", "surface_keys", func(): App.set_surface("keys")), 48, "keys"])
+			items.append([_btn("CABLES", "surface_cables", func(): App.set_surface("cables")), 60, "cables"])
+			items.append([_btn("DICE", "surface_dice", func(): App.set_surface("dice")), 48, "dice"])
+			_row(items)
+		"fx":
+			var items: Array = []
+			for i in Rack.NAMES.size() - Rack.LIVE:
+				items.append([_btn(Rack.NAMES[Rack.LIVE + i].to_upper(), "finish%d" % (i + 1), func(): App.toggle_finisher(i)), 74, "finish%d" % i])
+			items.append([_btn("STAY ON", "latch", func(): App.set_fx_latch(not App.fx_latch)), 84, "latch"])
+			items.append([_btn("CLEAR TAPE", "clear_fx", App.clear_fx_lane), 96, "clear_fx"])
+			_row(items)
 		"tape", "mix":
-			var tracks: Array = []
+			var items: Array = []
 			for t in Cfg.TRACKS:
-				var b := W.Btn.new("TRACK %d" % (t + 1), "track%d" % (t + 1))
-				b.hit.connect(func(): App.set_track(t))
-				x = _add(b, x, 96)
-				tracks.append(b)
-			ctx["tracks"] = tracks
-			x += 8.0
-			var mute := W.Btn.new("MUTE", "mute")
-			mute.hit.connect(func(): App.toggle_mute(int(App.song["track"])))
-			x = _add(mute, x, 80)
-			ctx["mute"] = mute
-			var undo := W.Btn.new("UNDO TAKE", "undo")
-			undo.hit.connect(App.undo_take)
-			x = _add(undo, x, 110)
-			var erase := W.Btn.new("ERASE", "erase")
-			erase.hit.connect(func(): App.erase_track(int(App.song["track"])))
-			x = _add(erase, x, 84)
-			var count := W.Btn.new("COUNT-IN", "count_in")
-			count.hit.connect(func(): App.set_count_in(not bool(App.song["count_in"])))
-			x = _add(count, x, 104)
-			ctx["count"] = count
-			var rew := W.Btn.new("", "rewind")
-			rew.glyph = "rewind"
-			rew.hit.connect(func():
+				items.append([_btn("TRACK %d" % (t + 1), "track%d" % (t + 1), func(): App.set_track(t)), 70, "track%d" % t])
+			items.append([_btn("MUTE", "mute", func(): App.toggle_mute(int(App.song["track"]))), 54, "mute"])
+			items.append([_btn("UNDO", "undo", App.undo_take), 54])
+			items.append([_btn("ERASE", "erase", func(): App.erase_track(int(App.song["track"]))), 58])
+			items.append([_btn("COUNT-IN", "count_in", func(): App.set_count_in(not bool(App.song["count_in"]))), 78, "count"])
+			var rew := _btn("", "rewind", func():
 				App.engine.rewind()
-				App.changed.emit("transport")
-			)
-			x = _add(rew, x, 60)
-			var export_btn := W.Btn.new("EXPORT WAV", "export")
-			export_btn.hit.connect(func(): App.export_wav("", 4))
-			_add(export_btn, 1256.0 - 132.0, 132)
+				App.changed.emit("transport"))
+			rew.glyph = "rewind"
+			items.append([rew, 44])
+			items.append([_btn("EXPORT", "export", func(): panels.open("export")), 68])
+			_row(items)
 	_refresh_context()
 
 
@@ -278,16 +372,20 @@ func _on_step_hit(i: int) -> void:
 		App.select_step(i)
 
 
-func _on_clear() -> void:
-	if App.mode == "drum":
-		App.clear_pattern("drums")
-	elif App.sel_step >= 0:
-		App.clear_step(App.sel_step)
-	else:
-		App.clear_pattern("notes")
-
-
 # -------------------------------------------------------------- refresh
+
+func _on_lesson() -> void:
+	# the lesson text needs more room than the notes strip
+	var tall := info.size.y > (52.0 if compact else 72.0)
+	if tall != lessons.active():
+		fit()
+		_refresh_all()
+	elif lessons.active():
+		var before := keys.WHITES
+		_size_keys()
+		if keys.WHITES != before:
+			keys.queue_redraw()
+
 
 func _on_changed(what: String) -> void:
 	match what:
@@ -304,22 +402,43 @@ func _on_changed(what: String) -> void:
 			_refresh_transport()
 			_refresh_context()
 			_refresh_knobs()
+		"layout":
+			_show_surface()
+			_refresh_context()
+		"fam":
+			if App.mode == "fam" and _ctx_part != App.part:
+				_build_context()               # the kick has other lanes than the voice
+			_show_surface()
+			_refresh_context()
+			lanes.queue_redraw()
+			cables.queue_redraw()
 		_:
 			_refresh_context()
 			if what == "scale" or what == "slot":
 				keys.refresh()
+				lanes.queue_redraw()
 				_refresh_knobs()
 			if what == "tape" or what == "mix" or what == "select":
 				_refresh_knobs()
 
 
+## What lies under the fingers in this mode.
+func _show_surface() -> void:
+	var m: String = App.mode
+	var s: String = App.surface if m == "fam" else ""
+	pads.visible = m == "drum"
+	fxpads.visible = m == "fx"
+	lanes.visible = s == "steps"
+	cables.visible = s == "cables"
+	dice.visible = s == "dice"
+	keys.visible = not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible)
+
+
 func _refresh_all() -> void:
 	for m in mode_btns:
 		(mode_btns[m] as W.Btn).set_lit(m == App.mode)
-	keys.visible = App.mode != "drum"
-	pads.visible = App.mode == "drum"
+	_show_surface()
 	keys.refresh()
-	pads.queue_redraw()
 	_refresh_knobs()
 	_refresh_transport()
 	_refresh_context()
@@ -333,19 +452,13 @@ func _refresh_knobs() -> void:
 	var infos: Array = App.knob_info()
 	for i in 4:
 		knobs[i].set_info(infos[i], i == App.sel_knob)
-	var pages := App.pages()
-	for i in tabs.size():
-		tabs[i].visible = i < pages.size()
-		if i < pages.size():
-			tabs[i].set_text(pages[i])
-			tabs[i].set_lit(i == App.page)
-			tabs[i].hint_name = "page_" + pages[i]
+	tabs.set_pages(App.pages(), App.page)
 
 
 func _refresh_transport() -> void:
 	btn_loop.set_lit(bool(App.song["loop_on"]))
 	btn_click.set_lit(bool(App.song["metronome"]))
-	tempo.set_text("%d" % int(App.song["bpm"]))
+	tempo.queue_redraw()
 	_rec_state = -1
 	_play_state = -1
 
@@ -353,12 +466,9 @@ func _refresh_transport() -> void:
 func _refresh_context() -> void:
 	match App.mode:
 		"synth":
-			if not ctx.has("engine"):
+			if not ctx.has("sound"):
 				return
-			(ctx["engine"] as W.Selector).set_text(String(App.engine_info()["name"]))
-			var slots: Array = ctx["slots"]
-			for i in slots.size():
-				(slots[i] as W.Btn).set_lit(i == int(App.song["slot"]))
+			(ctx["sound"] as W.Selector).set_text("%d  %s" % [int(App.song["slot"]) + 1, String(App.slot()["name"])])
 			(ctx["fx"] as W.Selector).set_text(Fx.NAMES[int(App.slot()["fx"])])
 			(ctx["octave"] as W.Selector).set_text(str(int(App.song["octave"])))
 			(ctx["lock"] as W.Btn).set_lit(bool(App.song["lock"]))
@@ -377,40 +487,81 @@ func _refresh_context() -> void:
 				for i in Cfg.STEPS:
 					levels[i] = int(pat["drums"][App.sel_drum][i])
 				(ctx["steps"] as W.Steps).set_state(levels, -1)
-				(ctx["run"] as W.Btn).set_lit(bool(App.song["drum_on"]))
 			else:
 				for i in Cfg.STEPS:
 					levels[i] = 0 if pat["notes"][i] == null else 1
 				(ctx["steps"] as W.Steps).set_state(levels, App.sel_step)
-				(ctx["run"] as W.Btn).set_lit(bool(App.song["seq_on"]))
-				(ctx["clear"] as W.Btn).set_text("ERASE STEP" if App.sel_step >= 0 else "CLEAR")
-			(ctx["pattern"] as W.Selector).set_text(str(int(App.song["pattern"]) + 1))
-		"tape", "mix":
-			if not ctx.has("tracks"):
+		"fam":
+			if not ctx.has("sound"):
 				return
-			var tracks: Array = ctx["tracks"]
+			(ctx["voice"] as W.Btn).set_lit(App.part == "voice")
+			(ctx["kick"] as W.Btn).set_lit(App.part == "kick")
+			(ctx["sound"] as W.Selector).set_text(App.fam_sound_name())
+			for l in App.fam_lane_names():
+				if ctx.has("lane_" + l):
+					(ctx["lane_" + l] as W.Btn).set_lit(App.surface == "steps" and App.lane == l)
+			for s in ["keys", "cables", "dice"]:
+				(ctx[s] as W.Btn).set_lit(App.surface == s)
+		"fx":
+			if not ctx.has("latch"):
+				return
+			for i in Rack.NAMES.size() - Rack.LIVE:
+				(ctx["finish%d" % i] as W.Btn).set_lit(int(App.song["rack"]["on"][i]) != 0)
+			(ctx["latch"] as W.Btn).set_lit(App.fx_latch)
+		"tape", "mix":
+			if not ctx.has("track0"):
+				return
 			var t_sel := int(App.song["track"])
-			for t in tracks.size():
-				(tracks[t] as W.Btn).set_lit(t == t_sel)
+			for t in Cfg.TRACKS:
+				(ctx["track%d" % t] as W.Btn).set_lit(t == t_sel)
 			(ctx["mute"] as W.Btn).set_lit(int(App.song["mutes"][t_sel]) != 0)
 			(ctx["count"] as W.Btn).set_lit(bool(App.song["count_in"]))
+	info.refresh_tools()
 
 
 func _process(_dt: float) -> void:
 	# things the audio thread changes on its own
 	var e = App.engine
+	var playing: bool = e.playing
 	var rec := 2 if e.recording else (1 if e.count_in_left > 0 else 0)
 	if rec == 1:
 		rec = 1 + (int(Time.get_ticks_msec() / 250.0) % 2) * 10
 	if rec != _rec_state:
 		_rec_state = rec
 		btn_rec.set_lit(rec == 2 or rec == 11)
-	var play := 1 if e.playing else 0
+	var play := 1 if playing else 0
 	if play != _play_state:
 		_play_state = play
-		btn_play.set_lit(e.playing)
+		btn_play.set_lit(playing)
 	if ctx.has("steps"):
-		(ctx["steps"] as W.Steps).set_playhead(e.cur_step if e.playing else -1)
+		(ctx["steps"] as W.Steps).set_playhead(e.cur_step if playing else -1)
+	if lanes.visible:
+		lanes.set_playhead((e.fam_step if App.part == "voice" else e.kick_step) if playing else -1)
+	# turning the phone round moves the camera hole to the other side
+	if Phone.on_phone() and _pretend == "":
+		var now := Time.get_ticks_msec()
+		if now > _look_again:
+			_look_again = now + 700
+			if DisplayServer.get_display_safe_area() != _safe:
+				fit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+
+## The phone's back gesture: close what is open, and leave only on purpose.
+func _go_back() -> void:
+	if panels.is_open():
+		panels.back()
+	elif screen.show_visual:
+		screen.set_visual(false)
+	elif Time.get_ticks_msec() < _leave_at:
+		App.shutdown()
+	else:
+		_leave_at = Time.get_ticks_msec() + 2500
+		App.toast.emit("Go back once more to leave. Everything is saved.")
 
 
 func _unhandled_input(ev: InputEvent) -> void:

@@ -31,11 +31,16 @@ static func write_float_mono(path: String, data: PackedFloat32Array) -> int:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
-	var bytes := data.to_byte_array()
-	f.store_buffer(wav_header(1, Cfg.SR, 32, bytes.size(), true))
-	f.store_buffer(bytes)
+	f.store_buffer(wav_from_floats(data))
 	f.close()
 	return OK
+
+
+static func wav_from_floats(data: PackedFloat32Array) -> PackedByteArray:
+	var bytes := data.to_byte_array()
+	var out := wav_header(1, Cfg.SR, 32, bytes.size(), true)
+	out.append_array(bytes)
+	return out
 
 
 static func read_float_mono(path: String) -> PackedFloat32Array:
@@ -44,6 +49,11 @@ static func read_float_mono(path: String) -> PackedFloat32Array:
 		return PackedFloat32Array()
 	var bytes := f.get_buffer(f.get_length())
 	f.close()
+	return floats_from_wav(bytes)
+
+
+## The same for a file that is already in memory.
+static func floats_from_wav(bytes: PackedByteArray) -> PackedFloat32Array:
 	# only our own kind of file: mono, 32-bit float, our sample rate, plain header
 	if bytes.size() < 48 or bytes.decode_u16(20) != 3 or bytes.decode_u16(34) != 32:
 		return PackedFloat32Array()
@@ -121,6 +131,15 @@ static func write_json(path: String, data: Variant) -> int:
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	return OK
+
+
+static func write_text(path: String, text: String) -> int:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_string(text)
 	f.close()
 	return OK
 

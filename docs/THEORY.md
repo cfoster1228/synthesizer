@@ -32,7 +32,7 @@ C  C#  D  D#  E  F  F#  G  G#  A  A#  B   (then C again)
 ```
 
 - The seven **white keys** are the letters A to G.
-- The five **black keys** are named from their neighbours: **sharp** (#)
+- The five **black keys** are named from their neighbors: **sharp** (#)
   means the key just above, **flat** (b) means the key just below. C# and Db
   are the same key.
 - C is the white key just left of each group of two black keys.
@@ -239,7 +239,7 @@ Half-time (slow and heavy)
 
 ## 10. Melody
 
-- Most melodies move by **step** (to the neighbouring scale note) with the
+- Most melodies move by **step** (to the neighboring scale note) with the
   occasional **leap**. After a leap, stepping back the other way sounds
   natural.
 - A **motif** is a short idea, three to five notes. Repeating it, moving it

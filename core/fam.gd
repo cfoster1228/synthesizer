@@ -42,7 +42,7 @@ const KICK_PAGES := [
 ]
 const KIND_KNOBS := [
 	["Tone", "Snap", "Sigh", "Boom"], ["Attack", "Shape", "Noise", "Squash"], ["Tone", "Click", "Snap", "Sigh"],
-	["Colour", "Pulse", "Reso", "Warmth"], ["Ratio", "Index", "Fade", "Feedback"], ["Curve", "Drive", "Bias", "Source"],
+	["Color", "Pulse", "Reso", "Warmth"], ["Ratio", "Index", "Fade", "Feedback"], ["Curve", "Drive", "Bias", "Source"],
 	["Length", "Grit", "Tone", "Amount"],
 ]
 const DRUM_PAGES := [

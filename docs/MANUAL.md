@@ -21,7 +21,7 @@ manual is the reference for when you want to look something up.
 ```
 
 - **Knobs**: drag up and down, or scroll over them. Hold Shift for fine
-  moves. Each knob has its own colour and its own shape in the middle.
+  moves. Each knob has its own color and its own shape in the middle.
 - **Pages**: the buttons under the knobs choose what the four knobs control.
 - **Screen**: shows what the current mode is doing. Tap it to switch to a
   visual; tap again to come back.

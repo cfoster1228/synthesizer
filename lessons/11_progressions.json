@@ -108,7 +108,7 @@
 			}
 		},
 		{
-			"say": "Four-note chords add one more third on top for a richer colour. Press CHORD again so it reads CHORD 4.",
+			"say": "Four-note chords add one more third on top for a richer color. Press CHORD again so it reads CHORD 4.",
 			"wait": {
 				"chord_mode": 2
 			},

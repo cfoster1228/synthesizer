@@ -6,7 +6,7 @@
 	"summary": "Program the most common drum beat in the world on the step buttons.",
 	"steps": [
 		{
-			"say": "Instead of playing drums by hand you can program them. The sixteen step buttons are one bar. The KICK is selected. Switch on the step buttons labelled 1 and 3.",
+			"say": "Instead of playing drums by hand you can program them. The sixteen step buttons are one bar. The KICK is selected. Switch on the step buttons labeled 1 and 3.",
 			"wait": {
 				"drum_steps": {
 					"0": [
@@ -70,7 +70,7 @@
 			"after": "A kick on beats 1 and 3."
 		},
 		{
-			"say": "Tap the SNARE pad to select it, then switch on the buttons labelled 2 and 4.",
+			"say": "Tap the SNARE pad to select it, then switch on the buttons labeled 2 and 4.",
 			"wait": {
 				"drum_steps": {
 					"1": [

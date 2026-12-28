@@ -56,7 +56,7 @@ core/            the instrument itself
   app.gd         the hub every other script talks to
 ui/              the on-screen device and the lesson player
 mods/screens/    every screen the device can show (edit these!)
-mods/themes/     colour themes
+mods/themes/     color themes
 lessons/         the course, one JSON file per lesson
 docs/            manual, theory handbook, modding guide
 tests/           automated checks (see docs/DESIGN.md)

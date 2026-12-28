@@ -49,7 +49,7 @@
 			"after": "Scale lock is on."
 		},
 		{
-			"say": "Look at the keys. Notes in the scale have a green dot; the big dots are home. Keys outside the scale turn grey and play the nearest scale note instead. Press a few black keys: no wrong notes.",
+			"say": "Look at the keys. Notes in the scale have a green dot; the big dots are home. Keys outside the scale turn gray and play the nearest scale note instead. Press a few black keys: no wrong notes.",
 			"wait": {
 				"notes": 4
 			}

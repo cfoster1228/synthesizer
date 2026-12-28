@@ -5,7 +5,7 @@
 #   https://github.com/davidamomusic/my-fam     (fam/app.c)
 #   https://github.com/davidamomusic/fm-kick    (kick/app.c)
 # The numbers are his, unchanged. Only the format is different (C tables turned
-# into GDScript for Sprocket) and a few names are spelled out. This file stays under his licence, core/amo/LICENSE.
+# into GDScript for Sprocket) and a few names are spelled out. This file stays under his license, core/amo/LICENSE.
 extends RefCounted
 
 ## The FAM voice: 24 knobs from 0 to 127, in the order of core/fam.gd's VOICE_KNOBS.
