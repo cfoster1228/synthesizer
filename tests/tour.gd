@@ -296,6 +296,8 @@ func _mod_tests() -> void:
 func _shots() -> void:
 	App.new_project()
 	App.set_count_in(false)
+	main.info.show_toast("")
+	main.info._toast_until = 0
 	App.press("a", 60)
 	App.press("b", 64)
 	App.press("c", 67)

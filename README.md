@@ -1,69 +1,101 @@
 # Sprocket
 
-A hackable pocket studio built in Godot 4: a synthesizer, a drum machine, a
-step sequencer and a four-track tape recorder in one window, with lessons
-that teach you to play it and the music theory behind what you're playing.
+A hackable pocket studio for an Android phone or a computer: a synthesizer,
+drum machines, sequencers, live effects and a four-track tape recorder in one,
+with lessons that teach you to play it and the music theory behind what you're
+playing. Made in Godot 4.
 
-Everything is plain GDScript. There is nothing to compile and no add-ons.
+![Sprocket on a phone](docs/phone.png)
 
-![layout](docs/layout.png)
+## Put it on a phone
 
-## Run it
+1. Get `sprocket.apk` onto the phone (it is built by GitHub, see
+   [below](#building-the-app)).
+2. Tap it. The first time, Android asks whether this app (Files, Chrome,
+   Claude...) may install apps: allow it, go back, and press *Install*. If
+   Play Protect says it doesn't know the developer, choose *Install anyway*.
+3. Open Sprocket and turn the phone sideways.
 
-1. Install [Godot 4](https://godotengine.org/download). Use 4.7: that is the
-   version this was run and tested on (4.7.2). The code avoids anything newer
-   than 4.4, but older versions have not been tried. The standard download is
-   fine; the .NET version is not needed.
+It needs Android 7 or newer and a 64-bit phone, and was fitted to the Pixel 10
+and Pixel 11 Pro. A newer version installs over the old one and keeps your
+music.
+
+## Run it on a computer
+
+1. Install [Godot 4.8](https://godotengine.org/download) (the standard
+   download; the .NET version is not needed).
 2. Open Godot, choose **Import**, and pick this folder's `project.godot`.
 3. Press **F5** (the play button, top right).
 
 The first run opens the lesson list. Lesson 1 takes three minutes.
 
-Use headphones or speakers. If the sound crackles, open **FILE** and raise the
-audio buffer; see [the manual](docs/MANUAL.md#troubleshooting).
-
 ## What's in the box
 
 | | |
 |---|---|
-| **Five sound engines** | Saw Mill (waves through a filter), Glass (bells), String (plucked), Pipes (organ), Sampler (any recorded sound) |
-| **Drum machine** | Eight synthesized drums, 16-step patterns with accents and swing |
-| **Step sequencer** | 16 steps of notes or chords per pattern, eight patterns |
+| **SYNTH** | Eight sounds, made five ways: waves through a filter, bells, plucked strings, organ pipes, and anything you record |
+| **DRUM** | Eight synthesized drums, 16-step patterns with accents and swing, and rhythm makers |
+| **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
+| **SEQ** | 16 steps of notes or chords per pattern, eight patterns |
+| **TAPE** | Four tracks: record, layer, undo a take, loop a section or run straight on |
+| **FX** | Twelve effects to hold while the music plays (stutter, filter, crush, echo...) and five finishers. The tape remembers what you did |
+| **MIX** | Levels, panning, reverb |
 | **Scale lock and chords** | Pick a key and scale; wrong notes become impossible and one key can play a whole chord |
-| **Four-track tape** | Record, layer, undo a take, loop a section or run straight on |
-| **Effects** | Echo, chorus, bit-crusher and filter sweep per sound; reverb on the mix |
-| **Lessons** | Twenty interactive lessons from "what is a note" to a finished, exported song |
-| **Theory on screen** | The top bar names every note, interval and chord you play |
-| **Mods** | Every screen is a small script you can replace; themes and lessons are plain files |
-| **Export** | 16-bit stereo WAV |
+| **Lessons** | Twenty-five interactive lessons, from "what is a note" to a finished, exported song |
+| **Theory on screen** | The strip along the top names every note, interval and chord you play |
+| **Mods** | Every screen is a small script you can replace, right on the phone; colors and lessons are plain files |
+| **Files** | Stereo WAV to share anywhere, and whole projects as one file to pass between phones |
 
-It plays from a computer keyboard, a mouse, or a touchscreen (several fingers
-at once).
+It plays from a touchscreen (many fingers at once), a mouse or a computer
+keyboard.
 
 ## Documents
 
-- [Manual](docs/MANUAL.md): every control, the keyboard shortcuts, the tape workflow
+- [Manual](docs/MANUAL.md): every control, the tape workflow, shortcuts, troubleshooting
 - [Music theory handbook](docs/THEORY.md): the reference that goes with the lessons
-- [Modding guide](docs/MODDING.md): write your own screens, themes and lessons
-- [Design notes and roadmap](docs/DESIGN.md): why it is built this way and what comes next
+- [Modding guide](docs/MODDING.md): write your own screens, colors and lessons
+- [Design notes and roadmap](docs/DESIGN.md): how it is built, what was tested, what comes next
 
 ## Folder map
 
 ```
-core/            the instrument itself
-  audio/         sound engine: synth, drums, effects, tape
+core/            the instrument: song, modes, files
+  audio/         the way to the sound engine, and the original engine in GDScript
+  amo/           David Amo's sounds, dice and rhythm makers
   music/         scales and chords
-  app.gd         the hub every other script talks to
 ui/              the on-screen device and the lesson player
-mods/screens/    every screen the device can show (edit these!)
-mods/themes/     color themes
-lessons/         the course, one JSON file per lesson
-docs/            manual, theory handbook, modding guide
-tests/           automated checks (see docs/DESIGN.md)
+mods/            the built-in screens and color themes (copy these!)
+lessons/         the course, one file per lesson
+native/          the sound engine in C; native/amo is David Amo's code
+addons/          the same engine, compiled
+android/         icon, signing key, and the virtual-phone test
+tests/           automatic checks (see docs/DESIGN.md)
 ```
 
-## Status
+## Building the app
 
-Version 0.1. The sound engine, lessons and screens have been run and checked
-automatically on Linux in Godot 4.7.2; see [what was and wasn't
-tested](docs/DESIGN.md#what-has-been-tested).
+GitHub builds it: open **Actions**, **Android app**, **Run workflow**. After
+about ten minutes the finished `sprocket.apk` is at the bottom of that run's
+page, tried out on a virtual phone.
+
+Or on a computer: in Godot, **Project, Export, Android**. Godot needs its
+Android export set up once
+([how](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)).
+
+The app is signed with the key in `android/sideload.keystore`, so that updates
+install over each other. That key is not secret. It is fine for putting the app
+on your own phones; before making this project public or offering the app to
+strangers, [make your own](android/README.md).
+
+## Credits and licenses
+
+FAM, the kicks, the rhythm makers and the FX pads come from
+[MY-FAM](https://github.com/davidamomusic/my-fam) and
+[FM-KICK](https://github.com/davidamomusic/fm-kick) by **David Amo**, used
+under the [Mozilla Public License 2.0](core/amo/LICENSE). Everything in
+`native/amo/` and `core/amo/`, and the files marked so in `native/src/`, stays
+under that license: if you pass on a changed version, its source has to come
+along. His code includes fast math by Charles Vestal, under the same license.
+Sprocket is not made or endorsed by either of them.
+
+Made with [Godot](https://godotengine.org/license), under the MIT license.

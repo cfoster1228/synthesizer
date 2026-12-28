@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, file: win64.exe.zip, run: "Godot_v4.8-stable_win64_console.exe" }
-          - { os: macos-latest, file: macos.universal.zip, run: "Godot.app/Contents/MacOS/Godot" }
+          - { os: macos-latest, file: macos.arm64.zip, run: "Godot.app/Contents/MacOS/Godot" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     defaults:
@@ -30,7 +30,8 @@ jobs:
         run: |
           mkdir -p ../godot && cd ../godot
           curl -sSfL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v${GODOT_VERSION}_${{ matrix.file }}"
-          unzip -q godot.zip && ls
+          if command -v unzip > /dev/null; then unzip -q godot.zip; else 7z x -y godot.zip > /dev/null; fi
+          ls
       - name: Play and check
         run: |
           G="../godot/${{ matrix.run }}"

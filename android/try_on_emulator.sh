@@ -32,12 +32,18 @@ for i in $(seq 1 110); do
   sleep 2
 done
 say "phone is up: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), runs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
-sleep 5
+sleep 10
 adb shell settings put global window_animation_scale 0
 adb shell settings put secure immersive_mode_confirmations confirmed    # "Viewing full screen, got it?"
 adb shell settings put secure show_ime_with_hard_keyboard 1
 # a camera hole in the middle of the short edge, like a Pixel's
-adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole; sleep 3
+adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole
+# the whole system reloads after that, and restarts any window that opens meanwhile
+for i in $(seq 1 18); do
+  sleep 5; LOAD=$(adb shell cat /proc/loadavg | cut -d. -f1)
+  [ "$i" -gt 3 ] && [ "${LOAD:-99}" -lt 4 ] && break
+done
+say "calm after $((i * 5)) s (load $LOAD)"
 
 wait_for_exit() {   # <seconds>: until the app closes itself
   for i in $(seq 1 "$1"); do [ -z "$(adb shell pidof $PKG | tr -d '\r')" ] && return 0; sleep 1; done; return 1
@@ -45,7 +51,14 @@ wait_for_exit() {   # <seconds>: until the app closes itself
 said() { adb logcat -d | grep -E " godot *:|Godot|AndroidRuntime|FATAL|libsprocket|AAudio.*(open|Open)" | sed -E 's/^[0-9-]+ //' | cut -c1-300; }
 
 waiting_for() {     # <seconds> <words>: until the app has said them
-  for i in $(seq 1 "$1"); do adb logcat -d -s godot | grep -q "$2" && return 0; sleep 1; done; say "never saw: $2"; return 1
+  for i in $(seq 1 "$1"); do adb logcat -d -s godot Godot | grep -q "$2" && return 0; sleep 1; done; say "never saw: $2"; return 1
+}
+open_app() {        # start it, and once more if Android threw it out while starting
+  for try in 1 2; do
+    adb logcat -c
+    adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
+    waiting_for 75 "OnGodotMainLoopStarted" && return 0
+  done; return 1
 }
 tap_text() {        # press the button that has these words on it
   adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1
@@ -56,10 +69,7 @@ tap_text() {        # press the button that has these words on it
 
 say "=== self-test"
 adb install -r "$APKS/sprocket-selftest.apk" 2>&1 | tail -1
-adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
-sleep 6
-adb exec-out screencap -p > "$OUT/selftest_start.png"
+open_app
 window() {          # <name>: wait for the app to show this window, take its picture
   waiting_for "${2:-60}" "NOW SHOWING $1" || return 1
   sleep 3; adb exec-out screencap -p > "$OUT/window_$1.png"
@@ -85,14 +95,21 @@ adb uninstall $PKG | tail -1
 
 say "=== the real app"
 adb install -r "$APKS/sprocket.apk" 2>&1 | tail -1
-adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 2>&1 | tail -1
-sleep 14
+open_app; sleep 8
 adb exec-out screencap -p > "$OUT/app_start.png"
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
+say "first minutes of a new player: scroll the lessons, start the first, play middle C"
+adb shell input swipe 1400 900 1400 300 500; sleep 3
+adb exec-out screencap -p > "$OUT/app_scrolled.png"
+adb shell input swipe 1400 300 1400 1000 500; sleep 3
+adb shell input tap 2232 557; sleep 5                   # Start
+adb exec-out screencap -p > "$OUT/app_lesson.png"
+adb shell input tap 2015 138; sleep 3                   # NEXT
+adb shell input tap 412 1000; sleep 1                   # middle C
+adb exec-out screencap -p > "$OUT/app_played.png"
 say "closing and coming back"
 adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 5
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 12
 adb exec-out screencap -p > "$OUT/app_back.png"
 adb logcat -d > "$OUT/app_log.txt"
 said | tail -40
