@@ -1,0 +1,102 @@
+{
+	"id": "sound_10_bass",
+	"course": "sound",
+	"unit": "D · Tone and space",
+	"title": "Kinds of bass",
+	"minutes": 5,
+	"summary": "Sub, growl, and the wub you asked about. Bring headphones.",
+	"steps": [
+		{
+			"say": "Headphones on. SUB is nearly a pure tone, felt more than heard. GROWL stacks slightly out-of-tune, buzzy copies on top. Jungle calls that a reese.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["BASS 1", "BASS 2", "DRUMS", "BED"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["bass_b"]]],
+				["level", 0, 0.9],
+				["tape", 1, [["bass_growl"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["drums_main"]]],
+				["level", 2, 0.6],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.6],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Sub", "do": [["level", 0, 0.9], ["level", 1, 0.0]]},
+				{"name": "Growl", "do": [["level", 0, 0.0], ["level", 1, 0.9]]}
+			]
+		},
+		{
+			"say": "WUB is a growl whose filter opens and shuts in time, eight times a bar here. This is the dubstep sound you meant.",
+			"wait": {"both": true},
+			"do": [["tape", 1, [["bass_wub"]]], ["level", 1, 0], ["play"]],
+			"ab": [
+				{"name": "Sub", "do": [["level", 0, 0.9], ["level", 1, 0.0]]},
+				{"name": "Wub", "do": [["level", 0, 0.0], ["level", 1, 0.9]]}
+			]
+		},
+		{
+			"say": "Make one. Hold a low note and turn WOBBLE, the third knob, past halfway.",
+			"wait": {"page": "MOTION", "knob": 2, "above": 0.5},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["slot", 4],
+				["lock", false],
+				["chord", 0],
+				["octave", 3],
+				["page", "MOTION"]
+			],
+			"controls": ["knob3"]
+		},
+		{
+			"say": "SPEED, the first knob, sets how fast it opens and shuts. Keep holding a note and turn it.",
+			"wait": {"knob": 0},
+			"controls": ["knob1"],
+			"after": "Slow is a sweep, fast is a purr."
+		},
+		{
+			"say": "Which one is the wub?",
+			"wait": {"pick": 1},
+			"do": [
+				["reset_slot", 4],
+				["mode", "tape"],
+				["tape", 0, [["bass_growl"]]],
+				["level", 0, 0.9],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Growl", "do": [["level", 0, 0.9], ["level", 1, 0.0]]},
+				{"name": "Wub", "do": [["level", 0, 0.0], ["level", 1, 0.9]]}
+			]
+		},
+		{
+			"say": "Too much low end is boomy; too little is thin. Check on headphones before calling it thin, because most phone and laptop speakers drop the sub entirely.",
+			"wait": "next"
+		},
+		{
+			"say": "The kit has a plain sub. A growl or a wub would be a good way to raise the stakes in a fight for position. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

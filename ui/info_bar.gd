@@ -16,6 +16,9 @@ var _back: W.Btn
 var _hear: W.Btn
 var _next: W.Btn
 var _close: W.Btn
+var _a: W.Btn                   # two versions of something, to switch between
+var _b: W.Btn
+var _pick: W.Btn
 var _pattern: W.Selector
 var _run: W.Btn
 var _clear: W.Btn
@@ -29,6 +32,12 @@ func _ready() -> void:
 	_hear = _make("HEAR IT", "lesson_hear", "")
 	_next = _make("NEXT", "lesson_next", "")
 	_close = _make("X", "lesson_close", "")
+	_a = _make("A", "lesson_a", "")
+	_b = _make("B", "lesson_b", "")
+	_pick = _make("THIS ONE", "lesson_pick", "")
+	_a.hit.connect(func(): lessons.hear(0))
+	_b.hit.connect(func(): lessons.hear(1))
+	_pick.hit.connect(func(): lessons.pick())
 	_back.hit.connect(func(): lessons.back())
 	_hear.hit.connect(func(): lessons.replay_demo())
 	_next.hit.connect(func(): lessons.next())
@@ -112,8 +121,19 @@ func _layout() -> void:
 	_next.visible = on
 	_hear.visible = on and lessons.has_demo()
 	_back.visible = on and lessons.index > 0 and not lessons.completed
+	var two: bool = on and lessons.has_ab()
+	_a.visible = two
+	_b.visible = two
+	_pick.visible = two and lessons.is_question() and not lessons.solved
+	var side_w := 40.0
+	if two:
+		for i in 2:
+			var b: W.Btn = [_a, _b][i]
+			b.set_text(lessons.ab_name(i))
+			b.set_lit(lessons.side == i)
+			side_w = maxf(side_w, 16.0 + 8.4 * b.text.length())
 	# from the edge inwards; a button that is not needed leaves no gap
-	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_back, 34.0], [_hear, 68.0]]:
+	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_back, 34.0], [_hear, 68.0], [_pick, 76.0], [_b, side_w], [_a, side_w]]:
 		if it[0].visible:
 			x -= float(it[1])
 			it[0].position = Vector2(x, y)
@@ -314,7 +334,7 @@ func _draw_lesson() -> void:
 	if lessons.completed:
 		Draw.label(self, Vector2(10, 36), "Lesson complete.", 19, ink)
 		var nid: String = lessons.next_lesson_id()
-		var tail := "That was the last one. Go make something." if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
+		var tail := String(lessons.current.get("ending", "That was the last one. Go make something.")) if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
 		Draw.label(self, Vector2(10, 56), tail, 13, App.color("label_dim"))
 	else:
 		var top := 17.0

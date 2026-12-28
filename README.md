@@ -50,6 +50,7 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 | **MIX** | Levels, panning, reverb |
 | **Scale lock and chords** | Pick a key and scale; wrong notes become impossible and one key can play a whole chord |
 | **Lessons** | Twenty-five interactive lessons, from "what is a note" to a finished, exported song |
+| **Talk about sound** | A second course, thirteen short listening lessons: compare two versions, learn the word for the difference |
 | **Theory on screen** | The strip along the top names every note, interval and chord you play |
 | **Mods** | Every screen is a small script you can replace, right on the phone; colors and lessons are plain files |
 | **Files** | Stereo WAV to share anywhere, and whole projects as one file to pass between phones |
@@ -61,6 +62,7 @@ keyboard.
 
 - [Manual](docs/MANUAL.md): every control, the tape workflow, shortcuts, troubleshooting
 - [Music theory handbook](docs/THEORY.md): the reference that goes with the lessons
+- [Words for sound](docs/SOUND_WORDS.md): the vocabulary of the second course, and how to give a note
 - [Modding guide](docs/MODDING.md): write your own screens, colors and lessons
 - [Design notes and roadmap](docs/DESIGN.md): how it is built, what was tested, what comes next
 
@@ -73,10 +75,11 @@ core/            the instrument: song, modes, files
   music/         scales and chords
 ui/              the on-screen device and the lesson player
 mods/            the built-in screens and color themes (copy these!)
-lessons/         the course, one file per lesson
+lessons/         both courses, one file per lesson; lessons/audio is what the second one compares
 native/          the sound engine in C; native/amo is David Amo's code
 addons/          the same engine, compiled
 android/         icon, signing key, and the virtual-phone test
+tools/           how the clips in lessons/audio were made
 tests/           automatic checks (see docs/DESIGN.md)
 ```
 

@@ -10,6 +10,7 @@ const Files = preload("res://core/files.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Cfg = preload("res://core/config.gd")
 const Phone = preload("res://core/phone.gd")
+const Clips = preload("res://core/clips.gd")
 
 signal updated
 
@@ -27,6 +28,11 @@ var completed := false
 var _s: Dictionary = {}
 var _advance_at := 0
 var _demo_run := 0
+## Two versions to switch between, for steps that have an "ab": which one is on,
+## and in which order they sit on the A and B buttons (a question mixes them).
+var side := 0
+var _order: Array = [0, 1]
+var _ease := {}                  # tape track -> the level it is gliding to
 
 
 func _ready() -> void:
@@ -59,6 +65,8 @@ func load_all() -> void:
 				data["title"] = String(data["id"]).capitalize()
 			if not data.has("unit"):
 				data["unit"] = "My lessons"
+			if not data.has("course"):
+				data["course"] = "play"
 			lessons.append(data)
 		elif FileAccess.file_exists(path):
 			App.mods.errors.append("%s is not a valid lesson file." % path.get_file())
@@ -93,17 +101,23 @@ func next_lesson_id() -> String:
 	if current.is_empty():
 		return ""
 	var i := lesson_index(String(current["id"]))
-	if i >= 0 and i + 1 < lessons.size():
+	if i >= 0 and i + 1 < lessons.size() and lessons[i + 1]["course"] == current["course"]:
 		return String(lessons[i + 1]["id"])
 	return ""
 
 
-## The first lesson not yet completed (or the first one).
-func suggested() -> String:
-	for l in lessons:
+## The lessons of one course: "play" (the instrument) or "sound" (talking about it).
+func in_course(course: String) -> Array:
+	return lessons.filter(func(l: Dictionary) -> bool: return l["course"] == course)
+
+
+## The first lesson of a course not yet completed (or its first one).
+func suggested(course: String = "play") -> String:
+	var list := in_course(course)
+	for l in list:
 		if not is_done(String(l["id"])):
 			return String(l["id"])
-	return String(lessons[0]["id"]) if lessons.size() > 0 else ""
+	return String(list[0]["id"]) if list.size() > 0 else ""
 
 
 ## Begin a lesson. Lessons change sounds, patterns and tape as they go, so
@@ -114,6 +128,7 @@ func start(id: String) -> void:
 		return
 	if not App.in_lesson_project():
 		await App.set_aside()
+	_put_clips_away()
 	current = lessons[i]
 	completed = false
 	_enter(0)
@@ -140,7 +155,30 @@ func keys_needed() -> int:
 	return (top / 12) * 7 + [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7][top % 12]
 
 
+## The lessons on sound fill the tape and move the mixer. Whatever comes next
+## starts with both as they were.
+func _put_clips_away() -> void:
+	_ease.clear()
+	if not App.song.has("track_names"):
+		return
+	App.stop()
+	App.engine.tape_clear()
+	App.song.erase("track_names")
+	var fresh := App.Song.new_song()
+	for key in ["levels", "pans", "mutes", "space", "room", "loop_start", "loop_bars"]:
+		App.song[key] = fresh[key]
+	App.apply_mix()
+	App.set_loop_on(true)
+	App.set_tempo(100.0)
+	App.set_metronome(true)
+	for run in ["drum_on", "seq_on", "fam_on", "kick_on"]:
+		App.set_pattern_run(run, true)
+
+
 func stop() -> void:
+	if App.song.has("track_names"):
+		App.stop()
+		Clips.forget()
 	current = {}
 	index = -1
 	completed = false
@@ -201,6 +239,11 @@ func _enter(i: int) -> void:
 	_set_hint()
 	if st.has("demo"):
 		_play_demo(st["demo"], 0.5)
+	_order = [0, 1]
+	if has_ab():
+		if is_question() and randf() < 0.5:
+			_order = [1, 0]
+		hear(0, 0.5)
 	if _wait_is_next():
 		solved = true
 	updated.emit()
@@ -212,6 +255,64 @@ func words() -> String:
 	if Phone.on_phone() and st.has("say_phone"):
 		return String(st["say_phone"])
 	return String(st.get("say", ""))
+
+
+# ------------------------------------------------------ listening to two things
+
+func has_ab() -> bool:
+	return active() and not completed and step().has("ab")
+
+
+## True when the step asks which of the two is which.
+func is_question() -> bool:
+	return _wait().has("pick")
+
+
+## What the two buttons say. A question keeps the answer to itself.
+func ab_name(i: int) -> String:
+	if is_question() and not solved:
+		return ["A", "B"][i]
+	return String(step()["ab"][_order[i]].get("name", ["A", "B"][i])).to_upper()
+
+
+## Switch to one of the two versions. The music runs on, so only the difference changes.
+func hear(i: int, delay: float = 0.0) -> void:
+	if not has_ab():
+		return
+	side = i
+	var it: Dictionary = step()["ab"][_order[i]]
+	for action in it.get("do", []):
+		_do(action)
+	_demo_run += 1
+	if it.has("demo"):
+		_play_demo(it["demo"], delay)
+	_s["heard"] = int(_s.get("heard", 0)) | (1 << i)
+	updated.emit()
+
+
+## The answer to a question: the version that is on right now.
+func pick() -> void:
+	if not has_ab() or solved:
+		return
+	if int(_s.get("heard", 0)) != 3:
+		_say("Listen to the other one first.", false)
+	elif _order[side] == int(_wait()["pick"]):
+		_s["picked"] = true
+	else:
+		_say(String(step().get("wrong", "It's the other one. Switch back and forth.")), false)
+
+
+func _glide(dt: float) -> void:
+	if _ease.is_empty():
+		return
+	for t: int in _ease.keys():
+		var now := move_toward(float(App.song["levels"][t]), float(_ease[t]), dt * 10.0)
+		App.song["levels"][t] = now
+		if is_equal_approx(now, float(_ease[t])):
+			_ease.erase(t)
+	App.apply_mix()
+	if _ease.is_empty():
+		App.changed.emit("knobs")
 
 
 func _cables_in() -> int:
@@ -296,7 +397,31 @@ func _do(action) -> void:
 		"octave":
 			App.set_octave(int(v))
 		"tempo":
-			App.set_tempo(float(v))
+			App.set_tempo(Clips.TEMPO if v is String else float(v))
+		"tape":                 # ["tape", track, [[clip, bar, bars, from bar], ...]]
+			App.engine.set_tape_samples(int(v), Clips.compose(a[2]))
+			App.changed.emit("tape")
+		"names":                # what is on each track; also empties the tape
+			App.engine.tape_clear()
+			App.song["track_names"] = v
+			App.changed.emit("tape")
+		"level":                # glides, so that switching never clicks
+			_ease[int(v)] = float(a[2])
+			if not App.engine.playing:
+				_glide(1.0)
+		"pan":
+			App.song["pans"][int(v)] = float(a[2])
+			App.apply_mix()
+			App.changed.emit("knobs")
+		"mutes":                # the tracks to mute; the others are heard
+			for t in Cfg.TRACKS:
+				App.song["mutes"][t] = 1 if _ints(v).has(t) else 0
+			App.apply_mix()
+			App.changed.emit("mix")
+		"space":
+			App.song["space"] = float(v)
+			App.apply_mix()
+			App.changed.emit("knobs")
 		"pattern":
 			App.set_pattern(int(v))
 		"clear":
@@ -483,7 +608,8 @@ func _on_step(step_i: int) -> void:
 		_s["bars"] = int(_s.get("bars", -1)) + 1
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_glide(dt)
 	if not active() or completed:
 		return
 	if solved:
@@ -495,8 +621,12 @@ func _process(_dt: float) -> void:
 		solved = true
 		var praise: PackedStringArray = ["Yes.", "That's it.", "Nice.", "Got it.", "Exactly."]
 		var word := String(step().get("after", praise[index % praise.size()]))
+		if has_ab() and not step().has("after"):
+			word = "Go back and forth as often as you like, then NEXT."
 		_say(word, true)
 		App.hint = {}
+		if has_ab():                           # stay, to listen again now that the answer is known
+			return
 		# leave time to read what there is to say; NEXT is there for the impatient
 		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 50, 900, 4600)
 
@@ -590,6 +720,14 @@ func _check() -> bool:
 				ok = App.last_export != String(_s["export"])
 			"visual":
 				ok = App.view_visual == bool(v)
+			"both":                      # both versions of an "ab" have been on
+				ok = int(_s.get("heard", 0)) == 3
+			"pick":
+				ok = bool(_s.get("picked", false))
+			"muted":                     # exactly these tracks are muted
+				ok = true
+				for t in Cfg.TRACKS:
+					ok = ok and (int(App.song["mutes"][t]) != 0) == _ints(v).has(t)
 			"loop":
 				ok = bool(App.song["loop_on"]) == bool(v)
 			"fx":

@@ -29,6 +29,7 @@ func draw(c: CanvasItem) -> void:
 	var travel := bottom - top
 	var sel := int(app.song["track"])
 	var step := (w - 104.0) / 4.0
+	var names: Array = app.song.get("track_names", [])
 	for t in 4:
 		var x := 10.0 + (t + 0.5) * step
 		var colr := col(keys_c[t])
@@ -47,7 +48,7 @@ func draw(c: CanvasItem) -> void:
 		var pan := float(app.song["pans"][t])
 		c.draw_line(Vector2(x - 22, h - 27), Vector2(x + 22, h - 27), Color(col("dim"), 0.6), 2.0)
 		dot(c, Vector2(x + pan * 22.0, h - 27), 5.0, colr)
-		text(c, Vector2(x, h - 8), ("MUTED" if muted else "TRACK %d" % (t + 1)), 10, col("ink") if t == sel else col("dim"), 1)
+		text(c, Vector2(x, h - 8), ("MUTED" if muted else String(names[t]) if t < names.size() else "TRACK %d" % (t + 1)), 10, col("ink") if t == sel else col("dim"), 1)
 	# the way out: level, volume, and the size of the room
 	var mx := w - 54.0
 	c.draw_line(Vector2(w - 92.0, top - 8.0), Vector2(w - 92.0, h - 10.0), Color(col("dim"), 0.4), 1.0)

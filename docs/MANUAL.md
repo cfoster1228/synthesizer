@@ -225,7 +225,7 @@ how large the imaginary room is.
 
 | Page | |
 |---|---|
-| **Lessons** | The course. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Lessons** | Two courses: *Play the instrument*, and *Talk about sound*, which has a word list of its own. Starting a lesson saves what you were working on and plays in a fresh project |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
 | **Export** | A finished stereo WAV of the loop (as many rounds as you choose) or, with LOOP off, of the whole tape. On a phone, **Share** passes it to any other app |
 | **Sampler** | Record from the microphone or load a WAV file |

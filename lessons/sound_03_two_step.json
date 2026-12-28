@@ -1,0 +1,72 @@
+{
+	"id": "sound_03_two_step",
+	"course": "sound",
+	"unit": "B · Drums",
+	"title": "The two-step",
+	"minutes": 5,
+	"summary": "Build the beat behind most of your fifteen tracks, ghost notes included.",
+	"steps": [
+		{
+			"say": "Most of your tracks share one skeleton, the two-step. These sixteen buttons are one bar. For the KICK, switch on 1 and the lit button after 3.",
+			"wait": {"drum_steps": {"0": [0, 10]}},
+			"do": [
+				["stop"],
+				["names", []],
+				["mode", "drum"],
+				["pattern", 7],
+				["clear", "all"],
+				["tempo", 172],
+				["metronome", false],
+				["loop", true, 0, 4],
+				["drum_on", true],
+				["select_drum", 0]
+			],
+			"steps": [0, 10]
+		},
+		{
+			"say": "Press the SNARE pad, then the buttons marked 2 and 4.",
+			"wait": {"drum_steps": {"1": [4, 12]}},
+			"pads": [1],
+			"steps": [4, 12],
+			"after": "Snare on 2 and 4 is called the backbeat."
+		},
+		{
+			"say": "The HAT keeps time: every number and every '&', eight in all.",
+			"wait": {"drum_steps": {"2": [0, 2, 4, 6, 8, 10, 12, 14]}},
+			"pads": [2],
+			"steps": [0, 2, 4, 6, 8, 10, 12, 14]
+		},
+		{
+			"say": "Press PLAY.",
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Kick, snare, and a second kick that comes a little late. That is the two-step."
+		},
+		{
+			"say": "Select the SNARE again and tap its two hits once more. Yellow is an accent: louder.",
+			"wait": {"drum_accents": {"1": [4, 12]}},
+			"pads": [1],
+			"steps": [4, 12]
+		},
+		{
+			"say": "Now ghost notes: quiet snares around the loud ones. Add the two lit buttons.",
+			"wait": {"drum_steps": {"1": [7, 9]}},
+			"pads": [1],
+			"steps": [7, 9],
+			"after": "You feel them more than you hear them. They make a beat roll instead of march."
+		},
+		{
+			"say": "HALF puts the snare on beat 3 only. The tempo hasn't moved, yet it feels half as fast. That is half-time, a good trick for a slow stretch.",
+			"wait": {"both": true},
+			"ab": [
+				{"name": "Full", "do": [["drum_step", 1, 4, 2], ["drum_step", 1, 12, 2], ["drum_step", 1, 8, 0]]},
+				{"name": "Half", "do": [["drum_step", 1, 4, 0], ["drum_step", 1, 12, 0], ["drum_step", 1, 8, 2]]}
+			]
+		},
+		{
+			"say": "Skeleton, backbeat, ghost notes, half-time. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

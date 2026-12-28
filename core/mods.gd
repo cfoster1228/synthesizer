@@ -24,6 +24,12 @@ const BUILTIN_LESSONS: PackedStringArray = [
 	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_fam",
 	"21_kick", "22_never_same", "23_cables", "24_fx", "25_mods",
 ]
+## The second course: words for what you hear.
+const SOUND_LESSONS: PackedStringArray = [
+	"sound_01_layers", "sound_02_clocks", "sound_03_two_step", "sound_04_loose", "sound_05_roots",
+	"sound_06_color", "sound_07_bright", "sound_08_near_far", "sound_09_punch", "sound_10_bass",
+	"sound_11_width", "sound_12_changes", "sound_13_notes",
+]
 const USER_DIR := "user://mods"
 
 const STARTER := """extends "res://core/screen_mod.gd"
@@ -186,6 +192,8 @@ func visuals() -> PackedStringArray:
 func lesson_paths() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id in BUILTIN_LESSONS:
+		out.append("res://lessons/%s.json" % id)
+	for id in SOUND_LESSONS:
 		out.append("res://lessons/%s.json" % id)
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)

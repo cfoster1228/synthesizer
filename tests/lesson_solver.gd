@@ -48,7 +48,7 @@ func _run() -> void:
 	if arg.contains("="):
 		only = arg.split("=")[1].split(",")
 	for l in lp.lessons:
-		if not only.is_empty() and not only.has(String(l["id"]).left(2)):
+		if not only.is_empty() and not Array(only).any(func(o: String) -> bool: return String(l["id"]).begins_with(o)):
 			continue
 		await lp.start(String(l["id"]))
 		await _frames(2)
@@ -221,6 +221,21 @@ func _solve(lp: Node) -> void:
 					App.select_step(App.sel_step)
 				App.select_step(first_empty)
 			await _tap(60 + guard)
+	if w.has("both") or w.has("pick"):
+		lp.hear(1)
+		await _frames(6)
+		if w.has("pick"):
+			# a wrong answer has to be turned down, and the right one found
+			lp.hear(1 - lp._order.find(int(w["pick"])))
+			lp.pick()
+			if lp._s.has("picked"):
+				push_error("a wrong pick was accepted")
+			lp.hear(lp._order.find(int(w["pick"])))
+			lp.pick()
+	if w.has("muted"):
+		for t in 4:
+			if (int(App.song["mutes"][t]) != 0) != w["muted"].has(float(t)):
+				App.toggle_mute(t)
 	if w.has("track_empty"):
 		App.undo_take()
 	if w.has("take"):

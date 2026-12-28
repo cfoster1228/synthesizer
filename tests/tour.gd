@@ -4,7 +4,7 @@ extends "res://tests/hands.gd"
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, strip, exercise, files, speed, shots)
+##                                       (input, sound, strip, exercise, files, speed, shots)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Song = preload("res://core/song.gd")
@@ -14,7 +14,7 @@ const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "strip", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "sound", "strip", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -36,6 +36,8 @@ func _run() -> void:
 	if parts.has("input"):
 		App.new_project()
 		await check_input()
+	if parts.has("sound"):
+		await check_two_versions()
 	if parts.has("strip"):
 		await check_strip()
 	if parts.has("exercise"):
@@ -444,6 +446,32 @@ func _fam_shots() -> void:
 	await _shot("07_fam_kick")
 
 
+## The second course: its list, its words, and a comparison before and after the answer.
+func _sound_shots() -> void:
+	main.panels._course = "sound"
+	main.panels._picked = ""
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("21_course_sound")
+	main.panels.open("words")
+	await wait(0.2)
+	await _shot("21_words")
+	main.panels._course = "play"
+	main.panels.close()
+	main.lessons.start("sound_01_layers")
+	await wait(0.3)
+	App.toggle_play()
+	await wait(0.6)
+	await _shot("21_layers")
+	main.lessons.start("sound_07_bright")
+	await wait(0.6)
+	await _shot("21_compare")
+	main.lessons._enter(4)
+	await wait(0.3)
+	await _shot("21_question")
+	main.lessons.stop()
+
+
 func _lesson_shots() -> void:
 	# the teacher's remarks, and messages while a panel is open
 	main.lessons.start("01_hello")
@@ -465,6 +493,7 @@ func _lesson_shots() -> void:
 	main.panels._editor = null
 	main.panels.close()
 	main.info._toast_until = 0
+	await _sound_shots()
 	for i in main.lessons.lessons.size():
 		var l: Dictionary = main.lessons.lessons[i]
 		main.lessons.start(String(l["id"]))

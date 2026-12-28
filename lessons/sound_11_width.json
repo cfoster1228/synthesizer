@@ -1,0 +1,99 @@
+{
+	"id": "sound_11_width",
+	"course": "sound",
+	"unit": "D · Tone and space",
+	"title": "Width and balance",
+	"minutes": 5,
+	"summary": "Left and right, how loud each layer is, and a trick your ears play.",
+	"steps": [
+		{
+			"say": "With headphones: NARROW keeps the bed in the middle of your head. WIDE spreads it out to both sides.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS", "BASS", "BED LEFT", "BED RIGHT"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.65],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.65],
+				["tape", 2, [["bed_left"]]],
+				["level", 2, 0.42],
+				["tape", 3, [["bed_right"]]],
+				["level", 3, 0.42],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Narrow", "do": [["pan", 2, 0.0], ["pan", 3, 0.0], ["level", 2, 0.42], ["level", 3, 0.42]]},
+				{"name": "Wide", "do": [["pan", 2, -1.0], ["pan", 3, 1.0], ["level", 2, 0.65], ["level", 3, 0.65]]}
+			]
+		},
+		{
+			"say": "Which one is wide?",
+			"wait": {"pick": 1},
+			"ab": [
+				{"name": "Narrow", "do": [["pan", 2, 0.0], ["pan", 3, 0.0], ["level", 2, 0.42], ["level", 3, 0.42]]},
+				{"name": "Wide", "do": [["pan", 2, -1.0], ["pan", 3, 1.0], ["level", 2, 0.65], ["level", 3, 0.65]]}
+			]
+		},
+		{
+			"say": "Low sounds stay in the middle, and beds go wide. That leaves the center free for the kick, the snare, and later your co-driver's voice.",
+			"wait": "next"
+		},
+		{
+			"say": "Two mixes, A and B. Listen to both and decide which one you like better.",
+			"wait": {"both": true},
+			"do": [
+				["names", ["DRUMS", "BASS", "BED", "AIR"]],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.5],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.5],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.5],
+				["tape", 3, [["texture_air"]]],
+				["level", 3, 0.5],
+				["play"]
+			],
+			"ab": [
+				{"name": "A", "do": [["level", 0, 0.5], ["level", 1, 0.5], ["level", 2, 0.5], ["level", 3, 0.5]]},
+				{"name": "B", "do": [["level", 0, 0.8], ["level", 1, 0.8], ["level", 2, 0.8], ["level", 3, 0.8]]}
+			],
+			"after": "Same mix. B is only louder. Louder nearly always seems better, so match the volume before you judge."
+		},
+		{
+			"say": "Balance is how loud the layers are against each other. Turn the drums, the first knob, down below half.",
+			"wait": {"mode": "mix", "page": "LEVELS", "knob": 0, "below": 0.45},
+			"do": [["mode", "mix"], ["page", "LEVELS"], ["level", 1, 0.8]],
+			"controls": ["knob1"],
+			"after": "Now the bed is in front and the drums are behind it."
+		},
+		{
+			"say": "For how much, let's agree on three sizes. \"A touch\" is just noticeable, about 1 dB. \"Clearly\" is about 3. \"A lot\" is 6 or more.",
+			"wait": "next"
+		},
+		{
+			"say": "Wide or narrow, in front or behind, a touch or a lot. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

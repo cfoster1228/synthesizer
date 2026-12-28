@@ -1,0 +1,99 @@
+{
+	"id": "sound_06_color",
+	"course": "sound",
+	"unit": "C · Harmony",
+	"title": "The color of a chord",
+	"minutes": 5,
+	"summary": "Plain, rich and hollow chords, and the line between lonely and empty.",
+	"steps": [
+		{
+			"say": "Hold A, C and E together. That is A minor with nothing added: a plain chord.",
+			"wait": {"chord": [57, 60, 64]},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["slot", 6],
+				["lock", false],
+				["chord", 0],
+				["octave", 3],
+				["key", 9],
+				["scale", "minor"]
+			]
+		},
+		{
+			"say": "Now put a B in: A, B, C, E. The B sits right against the C and rubs a little.",
+			"wait": {"chord": [57, 59, 60, 64]},
+			"after": "A minor add 9. That rub is what \"bittersweet\" is made of. It's the kit's home chord."
+		},
+		{
+			"say": "Take the B out again and put F at the bottom: F, A, C, E.",
+			"wait": {"chord": [53, 57, 60, 64]},
+			"after": "F major 7. A whole A minor chord is inside it, so moving between the two barely feels like moving."
+		},
+		{
+			"say": "The kit's bed, both ways. PLAIN has three-note chords. RICH has the extra notes, which musicians call color.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["BASS", "BED 1", "BED 2", "AIR"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["bass_b"]]],
+				["level", 0, 0.6],
+				["tape", 1, [["bed_plain"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.0],
+				["tape", 3, [["texture_air"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Plain", "do": [["level", 1, 0.8], ["level", 2, 0.0]]},
+				{"name": "Rich", "do": [["level", 1, 0.0], ["level", 2, 0.8]]}
+			]
+		},
+		{
+			"say": "HOLLOW leaves out the third, the note that makes a chord sad or happy. Only roots and fifths remain: open and cold.",
+			"wait": {"both": true},
+			"do": [["tape", 1, [["bed_hollow"]]], ["level", 1, 0], ["play"]],
+			"ab": [
+				{"name": "Hollow", "do": [["level", 1, 0.8], ["level", 2, 0.0]]},
+				{"name": "Rich", "do": [["level", 1, 0.0], ["level", 2, 0.8]]}
+			]
+		},
+		{
+			"say": "Which one is hollow?",
+			"wait": {"pick": 0},
+			"ab": [
+				{"name": "Hollow", "do": [["level", 1, 0.8], ["level", 2, 0.0]]},
+				{"name": "Rich", "do": [["level", 1, 0.0], ["level", 2, 0.8]]}
+			],
+			"after": "Right. It has no opinion about how you feel."
+		},
+		{
+			"say": "You asked for mild loneliness in the megastructures, so the kit is rich: there is feeling, but nobody in the room. Hollow says nobody was ever here. Both may be useful.",
+			"wait": "next"
+		},
+		{
+			"say": "Plain, rich, hollow, tense, bittersweet: all of them are about which notes, not which sound. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

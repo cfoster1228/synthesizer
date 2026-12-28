@@ -230,6 +230,8 @@ Each step can have:
 | `hide_keys` | `true` to not light the answer |
 | `pads`, `steps` | Drum pads (0 to 7) and step buttons (0 to 15) to light up |
 | `fx` | FX pads (0 to 11) to light up |
+| `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
+| `wrong` | What to say to a wrong answer, for a step with `pick` |
 | `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen` |
 
 ### `wait` conditions
@@ -273,6 +275,9 @@ Several can be combined; all must be true.
 | `{"finisher": 1}`, `{"latch": true}`, `{"fx_on_tape": true}` | A finisher (0 to 4) is on; STAY ON is on; pads are on the tape |
 | `{"visual": true}` | The screen is showing a visual |
 | `{"export": true}` | A file has been exported |
+| `{"muted": [0, 1]}` | Exactly those tracks are muted |
+| `{"both": true}` | Both versions of an `ab` have been heard |
+| `{"pick": 1}` | A question: the buttons are mixed up and say only A and B, and THIS ONE was pressed while version 1 played (0 is the first) |
 
 ### `do` instructions
 
@@ -290,6 +295,13 @@ For FAM and the effects: `part`, `lane`, `surface`, `fam_on`, `kick_on`,
 `fam_len` (`"voice"` or `"kick"`, steps), `cable` (input 0 to 7, source 0 to 7,
 amount 0 to 127 with 64 in the middle),
 `unplug`, `dice_seed`, `select_fx`, `fx_latch`, `clear_fx`, `finishers_off`.
+
+For listening lessons: `names` (what is on each tape track; also empties the tape),
+`tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
+it, the last three optional), `level` (track, 0 to 1; glides), `pan` (track, -1 to 1),
+`mutes` (the muted tracks), `space` (0 to 1), and `["tempo", "clips"]` for the clips' own
+tempo. A lesson can also have `"course": "sound"` to appear in the second course, and an
+`"ending"`, said after the last lesson.
 
 The built-in lessons in `lessons/` use all of these.
 

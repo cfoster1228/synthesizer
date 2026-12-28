@@ -1,0 +1,86 @@
+{
+	"id": "sound_01_layers",
+	"course": "sound",
+	"unit": "A · What you're hearing",
+	"title": "Layers",
+	"minutes": 4,
+	"summary": "Take the racer's music apart, one track at a time.",
+	"steps": [
+		{
+			"say": "This is the racer's test kit, on tape. It is a stack of loops playing together. Each one is called a layer, or a stem. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS", "BASS", "BED", "AIR"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["texture_air"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"]
+			],
+			"controls": ["play"],
+			"after": "Four layers: drums, bass, bed and air."
+		},
+		{
+			"say": "Take the drums away: press TRACK 1, then MUTE.",
+			"wait": {"muted": [0]},
+			"controls": ["track1", "mute"],
+			"after": "What is left is the backing you picked these tracks for."
+		},
+		{
+			"say": "Mute the bass too: TRACK 2, MUTE.",
+			"wait": {"muted": [0, 1]},
+			"controls": ["track2", "mute"],
+			"after": "This is the bed, or pad: long chords that never stop. It sets the mood and the place."
+		},
+		{
+			"say": "Now mute the bed, TRACK 3.",
+			"wait": {"muted": [0, 1, 2]},
+			"controls": ["track3", "mute"],
+			"after": "Very faint, no notes in it: that kind of sound is called texture. It keeps silence from sounding switched off."
+		},
+		{
+			"say": "Bring back the bed and the bass, and leave the drums muted. The same two buttons undo a mute.",
+			"wait": {"muted": [0]},
+			"controls": ["track2", "track3", "mute"],
+			"after": "Bed and bass without drums. When a track drops to this halfway, it's a breakdown."
+		},
+		{
+			"say": "Now everything.",
+			"wait": {"muted": []},
+			"controls": ["track1", "mute"],
+			"after": "The full mix. Your fifteen tracks spend 71% of their bars here."
+		},
+		{
+			"say": "Two layers the kit doesn't have yet: a lead, which is the tune you'd hum, and a voice. HEAR IT plays a simple lead over the loop.",
+			"wait": "next",
+			"do": [["slot", 5]],
+			"demo": [[76, 0.35], [79, 0.35], [81, 0.7], [79, 0.35], [76, 1.05], [null, 0.35], [74, 0.35], [72, 0.35], [69, 1.2]]
+		},
+		{
+			"say": "Drums, bass, bed, texture, lead, voice. \"The bed is too loud\" already tells me far more than \"it's too loud\". Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

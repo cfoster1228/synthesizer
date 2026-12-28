@@ -1,0 +1,141 @@
+{
+	"id": "sound_13_notes",
+	"course": "sound",
+	"unit": "F · Saying it",
+	"title": "Giving a note",
+	"minutes": 5,
+	"summary": "Put it together: say where, what, which way and how much.",
+	"ending": "That was the last one. Now go and listen to the kit again.",
+	"steps": [
+		{
+			"say": "A useful note has up to four parts. WHERE: which layer, and when. WHAT: a word from these lessons. WHICH WAY. HOW MUCH. \"The bed, from bar 9: muddy, clear it up a touch.\"",
+			"wait": "next"
+		},
+		{
+			"say": "\"Something's off\" is a fine start. Then mute layers until it goes away. One track here is wrong: find it, and leave only that one muted.",
+			"wait": {"muted": [0]},
+			"do": [
+				["stop"],
+				["mode", "tape"],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", false],
+				["kick_on", false],
+				["metronome", false],
+				["finishers_off"],
+				["clear_fx"],
+				["names", ["DRUMS", "BASS", "BED", "AIR"]],
+				["tempo", "clips"],
+				["loop", true, 0, 8],
+				["tape", 0, [["drums_harsh"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["texture_air"]]],
+				["level", 3, 0.8],
+				["pan", 0, 0.0],
+				["pan", 1, 0.0],
+				["pan", 2, 0.0],
+				["pan", 3, 0.0],
+				["mutes", []],
+				["space", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"controls": ["mute"],
+			"after": "The drums. They're harsh. Finding where is half of the note."
+		},
+		{
+			"say": "\"The drums are too far away.\" Which one is that note about?",
+			"wait": {"pick": 1},
+			"do": [
+				["mutes", []],
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_far"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Near", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Far", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "\"The bed is muddy.\" Which one?",
+			"wait": {"pick": 1},
+			"do": [
+				["names", ["DRUMS", "BASS", "BED 1", "BED 2"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_muddy"]]],
+				["level", 3, 0.0],
+				["play"]
+			],
+			"ab": [
+				{"name": "Clear", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Muddy", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "\"The beat is too stiff.\" Which one?",
+			"wait": {"pick": 1},
+			"do": [
+				["names", ["DRUMS 1", "DRUMS 2", "BASS", "BED"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["drums_stiff"]]],
+				["level", 1, 0.0],
+				["tape", 2, [["bass_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_b"]]],
+				["level", 3, 0.8],
+				["play"]
+			],
+			"ab": [
+				{"name": "Loose", "do": [["level", 0, 0.8], ["level", 1, 0.0]]},
+				{"name": "Stiff", "do": [["level", 0, 0.0], ["level", 1, 0.8]]}
+			]
+		},
+		{
+			"say": "\"The bed sounds hollow. Give it some color.\" Which one?",
+			"wait": {"pick": 1},
+			"do": [
+				["names", ["DRUMS", "BASS", "BED 1", "BED 2"]],
+				["tape", 0, [["drums_main"]]],
+				["level", 0, 0.8],
+				["tape", 1, [["bass_b"]]],
+				["level", 1, 0.8],
+				["tape", 2, [["bed_b"]]],
+				["level", 2, 0.8],
+				["tape", 3, [["bed_hollow"]]],
+				["level", 3, 0.0],
+				["play"]
+			],
+			"ab": [
+				{"name": "Rich", "do": [["level", 2, 0.8], ["level", 3, 0.0]]},
+				{"name": "Hollow", "do": [["level", 2, 0.0], ["level", 3, 0.8]]}
+			]
+		},
+		{
+			"say": "Pointing beats describing. \"More like tunnel vision, less like DNR\" or \"the demo at 1:10\" can say more than any adjective. And when you have no word at all, say what it makes you picture.",
+			"wait": "next"
+		},
+		{
+			"say": "Every word is in the word list, next to these lessons. The kit stays on the tape: mute it, crush it, put it in a hall, and tell me what you find. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}
