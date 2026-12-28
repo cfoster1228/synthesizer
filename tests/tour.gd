@@ -402,6 +402,21 @@ func _fam_shots() -> void:
 
 
 func _lesson_shots() -> void:
+	# how small do the letters get? (count the room as if every button were there)
+	main.lessons.start("01_hello")
+	await wait(0.2)
+	var sizes := {}
+	for l: Dictionary in main.lessons.lessons:
+		for i in (l["steps"] as Array).size():
+			var st: Dictionary = l["steps"][i]
+			var text := String(st.get("say_phone", st["say"]) if Phone.on_phone() else st["say"])
+			var buttons := 120.0 + (73.0 if st.has("demo") else 0.0) + (39.0 if i > 0 else 0.0)
+			var fs: int = absi(main.info.lesson_font_size(text, main.info.size.x - buttons - 18.0))
+			sizes[fs] = int(sizes.get(fs, 0)) + 1
+			if fs < 13:
+				print("  small letters (%d): %s step %d, %d letters" % [fs, l["id"], i + 1, text.length()])
+	print("  letter sizes over all lesson steps: ", sizes)
+	main.lessons.stop()
 	for i in main.lessons.lessons.size():
 		var l: Dictionary = main.lessons.lessons[i]
 		main.lessons.start(String(l["id"]))

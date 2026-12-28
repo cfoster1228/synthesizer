@@ -247,13 +247,25 @@ func _draw_status() -> void:
 		Draw.fit(self, Vector2(x, cy + 19.0), words[1], 13, dim, right - x, 0)
 
 
+## How big the lesson's letters can be. Long texts first push out the heading
+## (the result is then negative), and only then get smaller letters.
+func lesson_font_size(text: String, room: float) -> int:
+	var font := ThemeDB.fallback_font
+	var fs := 14 if size.y < 74.0 else 16
+	if font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, fs).y <= size.y - 17.0:
+		return fs
+	while fs > 10 and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, fs).y > size.y - 7.0:
+		fs -= 1
+	return -fs
+
+
 func _draw_lesson() -> void:
 	var font := ThemeDB.fallback_font
 	var ink := App.color("label")
 	var gold := App.color("hint")
 	var cur: Dictionary = lessons.current
 	var tight := size.y < 74.0
-	Draw.label(self, Vector2(10, 13), ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper(), 10, gold)
+	var heading := true
 	var buttons := 74.0 + 34.0 + 12.0
 	if _hear.visible:
 		buttons += 73.0
@@ -265,13 +277,17 @@ func _draw_lesson() -> void:
 		var tail := "That was the last one. Go make something." if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
 		Draw.label(self, Vector2(10, 56), tail, 13, App.color("label_dim"))
 	else:
-		var text := String(lessons.step().get("say", ""))
+		var text: String = lessons.words()
 		var room := size.x - buttons - 18.0
-		var fs := 14 if tight else 16
-		# the longest texts get slightly smaller letters rather than losing words
-		while fs > 11 and font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, fs).y > size.y - 17.0:
-			fs -= 1
-		draw_multiline_string(font, Vector2(10, 17.0 + font.get_ascent(fs)), text, HORIZONTAL_ALIGNMENT_LEFT, room, fs, -1, ink)
+		var fs := lesson_font_size(text, room)
+		heading = fs > 0
+		fs = absi(fs)
+		var top := 17.0
+		if not heading:
+			top = (size.y - font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, fs).y) * 0.5
+		draw_multiline_string(font, Vector2(10, top + font.get_ascent(fs)), text, HORIZONTAL_ALIGNMENT_LEFT, room, fs, -1, ink)
+	if heading:
+		Draw.label(self, Vector2(10, 13), ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper(), 10, gold)
 	# progress dots, and a word about what you just played
 	var n: int = lessons.step_count()
 	var rx := size.x - 8.0

@@ -6,88 +6,50 @@
 	"summary": "Play your first notes, turn a knob, and try the ready-made sounds.",
 	"steps": [
 		{
-			"say": "Welcome. This strip is your teacher: it says what to try, listens to what you play, and moves on when you get it. SKIP jumps ahead, the arrow goes back, X leaves the lesson. Press NEXT to begin.",
+			"say": "Welcome. This strip is your teacher: it says what to try, listens while you play, and moves on when you get it. SKIP jumps ahead, the arrow goes back, X leaves. Press NEXT.",
 			"wait": "next",
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
 			]
 		},
 		{
 			"say": "Those are piano keys along the bottom. Click or tap the glowing one. On a computer keyboard, the letter A plays the same key.",
-			"wait": {
-				"note": 60
-			},
+			"say_phone": "Those are piano keys along the bottom. Tap the glowing one.",
+			"wait": {"note": 60},
 			"after": "That note is called C. This one is 'middle C'."
 		},
 		{
 			"say": "Hold a key and the sound keeps going; let go and it fades. Play any five keys, some short, some long.",
-			"wait": {
-				"notes": 5
-			}
+			"wait": {"notes": 5}
 		},
 		{
 			"say": "Where you press a key matters: near its bottom edge is loud, near the top is soft. (Computer keys always play medium.) Tap the glowing key gently near the top, then firmly near the bottom.",
-			"wait": {
-				"notes": 2
-			},
-			"keys": [
-				64
-			]
+			"say_phone": "Where you touch a key matters: near its bottom edge is loud, near the top is soft. Tap the glowing key near the top, then near the bottom.",
+			"wait": {"notes": 2},
+			"keys": [64]
 		},
 		{
 			"say": "The four knobs change the sound. Drag a knob up and down, or scroll over it. Hold a note and turn the third knob, CUTOFF: the tone goes from dull to bright.",
-			"wait": {
-				"knob": 2
-			},
-			"controls": [
-				"knob3"
-			]
+			"say_phone": "The four knobs change the sound. Drag up or down on a knob. Hold a note and turn the third one, CUTOFF: the tone goes from dull to bright.",
+			"wait": {"knob": 2},
+			"controls": ["knob3"]
 		},
 		{
-			"say": "The screen draws what the knobs do. In the row just above the keys, the buttons numbered 1 to 8 are eight ready-made sounds. Press 2.",
-			"wait": {
-				"slot": 1
-			},
-			"controls": [
-				"slot2"
-			],
+			"say": "The screen draws what the knobs do. SOUND, in the row above the keys, holds eight ready-made sounds. Press its right arrow.",
+			"wait": {"slot": 1},
+			"controls": ["sound"],
 			"after": "That one is a bell."
 		},
 		{
-			"say": "Try the other numbers. Play a few notes on each (ten notes in all) and find one you like.",
-			"wait": {
-				"notes": 10
-			}
+			"say": "Step on through the others, or tap the name itself for the whole list. Play a few notes on each (ten in all) and find one you like.",
+			"wait": {"notes": 10}
 		},
 		{
 			"say": "One more thing: when no lesson is running, this strip names every note and chord you play. That's lesson one done.",

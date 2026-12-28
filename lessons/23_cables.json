@@ -1,0 +1,66 @@
+{
+	"id": "24_cables",
+	"unit": "8 · FAM",
+	"title": "Patch cables",
+	"minutes": 4,
+	"summary": "Connect things that move to things that can be moved, like on a wall of modular synths.",
+	"steps": [
+		{
+			"say": "Old synthesizers were walls of boxes joined by cables, and what you plugged into what was the sound. FAM has a small wall. Press PLAY, then CABLES.",
+			"wait": {"playing": true, "surface": "cables"},
+			"do": [
+				["stop"],
+				["mode", "fam"],
+				["pattern", 6],
+				["clear", "fam"],
+				["clear", "drums"],
+				["clear", "notes"],
+				["part", "voice"],
+				["lane", "note"],
+				["loop", true, 0, 4],
+				["metronome", false],
+				["drum_on", false],
+				["seq_on", false],
+				["fam_on", true],
+				["kick_on", true],
+				["key", 9],
+				["scale", "minor"],
+				["tempo", 112],
+				["fam_sound", "voice", 0],
+				["fam_sound", "kick", 3],
+				["fam_steps", "kick", [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]],
+				["part", "voice"],
+				["fam_steps", "voice", [2, 0, 1, 1, 0, 1, 0, 1, 2, 0, 1, 0, 1, 0, 1, 1]],
+				["fam_notes", [7, 7, 7, 9, 7, 11, 7, 7, 7, 7, 6, 7, 4, 7, 5, 6]],
+				["lane", "note"],
+				["unplug"]
+			],
+			"controls": ["play", "surface_cables"]
+		},
+		{
+			"say": "The top row are things that change by themselves: the note, the loudness, luck, the kick. The bottom row are things they can move. Drag from Random down to Cutoff.",
+			"wait": {"cable": [3, 6]},
+			"controls": ["cables"],
+			"after": "Every note now opens the filter by a different amount."
+		},
+		{
+			"say": "AMOUNT, the third knob, is how strongly it pulls. Left of the middle it pulls the other way, and the cable is drawn dashed. Turn it.",
+			"wait": {"page": "CABLE", "knob": 2},
+			"controls": ["knob3"]
+		},
+		{
+			"say": "Now from Kick to Pitch A. The drum bends the tune each time it lands, so the two parts move as one.",
+			"wait": {"cable": [0, 7]},
+			"controls": ["cables"]
+		},
+		{
+			"say": "To pull a cable out, drag its lower end away from the socket. Take that last one out again.",
+			"wait": {"unplugged": true}
+		},
+		{
+			"say": "There are 56 ways to plug in just one cable. CABLES on the DICE page tries some for you, and UNDO takes them back. Press STOP when you've explored.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

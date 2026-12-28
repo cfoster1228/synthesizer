@@ -7,225 +7,52 @@
 	"steps": [
 		{
 			"say": "A melody is the part you hum. Good ones mix three moves: repeating a note, stepping to a neighbor, and leaping further. Play C, C, D, E: a repeat and two steps.",
-			"wait": {
-				"seq": [
-					60,
-					60,
-					62,
-					64
-				]
-			},
+			"wait": {"seq": [60, 60, 62, 64]},
 			"do": [
-				[
-					"stop"
-				],
-				[
-					"mode",
-					"synth"
-				],
-				[
-					"slot",
-					0
-				],
-				[
-					"lock",
-					false
-				],
-				[
-					"chord",
-					0
-				],
-				[
-					"octave",
-					4
-				],
-				[
-					"key",
-					0
-				],
-				[
-					"scale",
-					"major"
-				],
-				[
-					"slot",
-					5
-				],
-				[
-					"lock",
-					true
-				]
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"],
+				["slot", 5],
+				["lock", true]
 			]
 		},
 		{
 			"say": "Now a leap up and a walk back down: G, E, D, C.",
-			"wait": {
-				"seq": [
-					67,
-					64,
-					62,
-					60
-				]
-			},
+			"wait": {"seq": [67, 64, 62, 60]},
 			"after": "Leaps grab attention; steps smooth things over."
 		},
 		{
 			"say": "Rhythm matters as much as pitch. HEAR IT plays those eight notes twice: first all the same length, then with long and short notes. The second one sounds like a tune.",
 			"wait": "next",
-			"demo": [
-				[
-					60,
-					0.3
-				],
-				[
-					60,
-					0.3
-				],
-				[
-					62,
-					0.3
-				],
-				[
-					64,
-					0.3
-				],
-				[
-					67,
-					0.3
-				],
-				[
-					64,
-					0.3
-				],
-				[
-					62,
-					0.3
-				],
-				[
-					60,
-					0.5
-				],
-				[
-					null,
-					0.5
-				],
-				[
-					60,
-					0.45
-				],
-				[
-					60,
-					0.15
-				],
-				[
-					62,
-					0.3
-				],
-				[
-					64,
-					0.6
-				],
-				[
-					67,
-					0.45
-				],
-				[
-					64,
-					0.15
-				],
-				[
-					62,
-					0.3
-				],
-				[
-					60,
-					0.9
-				]
-			]
+			"demo": [[60, 0.3], [60, 0.3], [62, 0.3], [64, 0.3], [67, 0.3], [64, 0.3], [62, 0.3], [60, 0.5], [null, 0.5], [60, 0.45], [60, 0.15], [62, 0.3], [64, 0.6], [67, 0.45], [64, 0.15], [62, 0.3], [60, 0.9]]
 		},
 		{
 			"say": "Melody notes sound most settled when they belong to the chord underneath. Over a C chord, those are C, E and G. HEAR IT holds a low C chord while a melody lands on chord notes.",
 			"wait": "next",
-			"demo": [
-				[
-					[
-						48,
-						55
-					],
-					0.01,
-					3.9
-				],
-				[
-					72,
-					0.4
-				],
-				[
-					74,
-					0.2
-				],
-				[
-					76,
-					0.6
-				],
-				[
-					79,
-					0.4
-				],
-				[
-					77,
-					0.2
-				],
-				[
-					76,
-					0.6
-				],
-				[
-					74,
-					0.3
-				],
-				[
-					72,
-					0.9
-				]
-			]
+			"demo": [[[48, 55], 0.01, 3.9], [72, 0.4], [74, 0.2], [76, 0.6], [79, 0.4], [77, 0.2], [76, 0.6], [74, 0.3], [72, 0.9]]
 		},
 		{
 			"say": "A short idea that comes back is called a motif. Play this one: E, E, G.",
-			"wait": {
-				"seq": [
-					64,
-					64,
-					67
-				]
-			}
+			"wait": {"seq": [64, 64, 67]}
 		},
 		{
 			"say": "Repeat it one step lower: D, D, F.",
-			"wait": {
-				"seq": [
-					62,
-					62,
-					65
-				]
-			},
+			"wait": {"seq": [62, 62, 65]},
 			"after": "Same shape, new notes. Ears love recognizing a shape."
 		},
 		{
 			"say": "Finish the thought by coming home: E, D, C.",
-			"wait": {
-				"seq": [
-					64,
-					62,
-					60
-				]
-			},
+			"wait": {"seq": [64, 62, 60]},
 			"after": "Question, answer, home. You just wrote a phrase."
 		},
 		{
 			"say": "Your turn. Invent a motif of three or four notes, repeat it higher or lower, then end on C. Play at least twelve notes.",
-			"wait": {
-				"notes": 12
-			}
+			"wait": {"notes": 12}
 		},
 		{
 			"say": "Keep these in your pocket: repeat things, move mostly by step, save leaps for moments that matter, and land on chord notes. Lock is still on; switch it off in the row above the keys if you want.",

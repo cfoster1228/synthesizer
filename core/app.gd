@@ -2091,6 +2091,7 @@ func list_projects() -> PackedStringArray:
 
 func save_project(project: String) -> bool:
 	project_name = Files.safe_name(project)
+	song.erase("lesson")                      # worth a name: from now on it is a project like any other
 	var dir := project_dir(project_name)
 	DirAccess.make_dir_recursive_absolute(dir)
 	busy = "Saving"
@@ -2149,6 +2150,42 @@ func load_project(project: String) -> bool:
 	changed.emit("knobs")
 	changed.emit("tape")
 	return true
+
+
+## Lessons play in a project of their own, so they never touch real work.
+func in_lesson_project() -> bool:
+	return bool(song.get("lesson", false))
+
+
+## Save whatever is being worked on, then start a fresh project for lessons.
+func set_aside() -> void:
+	if _has_work():
+		var keep := project_name
+		if keep == "untitled":
+			keep = "my-song"
+			var n := 2
+			while DirAccess.dir_exists_absolute(project_dir(keep)):
+				keep = "my-song-%d" % n
+				n += 1
+		await save_project(keep)
+		new_project()
+		toast.emit("Your own project is safe: it was saved as \"%s\"." % keep)
+	song["lesson"] = true
+
+
+## Has anything been made that would be a pity to lose?
+func _has_work() -> bool:
+	if project_name != "untitled":
+		return true
+	for t in Cfg.TRACKS:
+		if engine.tape_has(t):
+			return true
+	var plain := Song.repair(JSON.parse_string(JSON.stringify(Song.new_song())))
+	var now := Song.repair(JSON.parse_string(JSON.stringify(song)))
+	for key in ["patterns", "slots", "kit"]:
+		if JSON.stringify(plain[key]) != JSON.stringify(now[key]):
+			return true
+	return false
 
 
 ## A whole project in one file, ready to go to another phone or computer.

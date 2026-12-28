@@ -1,0 +1,53 @@
+{
+	"id": "20_mods",
+	"unit": "10 · Make it yours",
+	"title": "Make it yours",
+	"minutes": 4,
+	"summary": "Visuals, colors, and writing your own screen, right here on the device.",
+	"steps": [
+		{
+			"say": "Everything on the device's screen is drawn by a small script, and you can add your own. First, tap the screen itself.",
+			"wait": {"visual": true},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["lock", false],
+				["chord", 0],
+				["octave", 4],
+				["key", 0],
+				["scale", "major"]
+			],
+			"controls": ["screen"],
+			"after": "That is a visual. It stays until you tap again."
+		},
+		{
+			"say": "Play a few notes: the visual reacts. MENU, then Mods, lets you choose another one. Have a look, close the window, and press NEXT.",
+			"wait": "next",
+			"controls": ["menu"]
+		},
+		{
+			"say": "Mods also changes the colors of the whole device. And under 'Your own files' is my_first_screen.gd, a starter screen that is yours to change. Tap its name and it opens for editing.",
+			"wait": "next",
+			"controls": ["menu"]
+		},
+		{
+			"say": "It is about thirty lines. note_on() runs when you play a note, update() moves things, draw() paints them with circles, lines and words. Change a number or a color, press 'Save and run', and play. If there is a mistake, nothing breaks.",
+			"wait": "next",
+			"controls": ["menu"]
+		},
+		{
+			"say": "A screen can replace a built-in one too: return \"tape\" from kind() and your script becomes the tape deck. Colors and lessons (like this one) are small text files as well. The guide is docs/MODDING.md in the project on GitHub.",
+			"wait": "next"
+		},
+		{
+			"say": "Tap the screen to go back to the working view.",
+			"wait": {"visual": false},
+			"controls": ["screen"]
+		},
+		{
+			"say": "That's the course. MENU, Lessons repeats any of it. Now go and make something.",
+			"wait": "next"
+		}
+	]
+}
