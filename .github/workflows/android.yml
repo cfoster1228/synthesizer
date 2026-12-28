@@ -1,0 +1,49 @@
+name: Android app
+
+on:
+  push:
+    branches: [fam-and-android]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: What is on this machine
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" "$ANDROID_HOME/ndk" || true
+          ls -la /dev/kvm || true
+          java -version 2>&1; nproc; free -g | head -2; df -h / | tail -1
+      - name: Godot editor and Android templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT_VERSION"
+          curl -sSfL -o godot.zip "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          curl -sSfL -o templates.tpz "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          ls -la templates.tpz
+          dir="$HOME/.local/share/godot/export_templates/$(godot --version | cut -d. -f1-2).stable"
+          mkdir -p "$dir" && unzip -q -j templates.tpz "templates/android_*.apk" "templates/version.txt" -d "$dir"
+          rm templates.tpz && ls -la "$dir" && cat "$dir/version.txt"
+      - name: Build the app
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/android/sideload.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: sprocket
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: sprocket
+        run: |
+          mkdir -p build
+          godot --headless --path . --import 2>&1 | tail -20
+          godot --headless --path . --export-release Android build/sprocket.apk 2>&1 | tail -40
+          ls -la build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sprocket-apk
+          path: build/sprocket.apk
+          if-no-files-found: error
