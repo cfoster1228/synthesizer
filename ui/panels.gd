@@ -580,7 +580,7 @@ func _build_export() -> void:
 # ---------------------------------------------------------------- sampler
 
 func _build_sampler() -> void:
-	var seconds: float = App.engine.sample_len / float(Cfg.SR)
+	var seconds: float = App.sample_snapshot().size() / float(Cfg.SR)
 	_body.add_child(_label("The Sampler plays any recorded sound on the keys. The one in it now is %.1f seconds long." % seconds, true, 14))
 	var row := _row()
 	_body.add_child(row)

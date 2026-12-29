@@ -24,6 +24,12 @@ const Files = preload("res://core/files.gd")
 const Zip = preload("res://core/zip.gd")
 const Mods = preload("res://core/mods.gd")
 const Songs = preload("res://core/songs.gd")
+const Patterns = preload("res://core/patterns.gd")
+const Chain = preload("res://core/chain.gd")
+const Sounds = preload("res://core/sounds.gd")
+const Library = preload("res://core/library.gd")
+const Midi = preload("res://core/midi.gd")
+const Box = preload("res://core/box.gd")
 
 signal note_played(note: int, vel: float)
 signal note_released(note: int)
@@ -31,10 +37,10 @@ signal drum_played(index: int)
 signal step_reached(step: int)
 ## Something changed; `what` says which part so displays can refresh:
 ## mode, page, knobs, slot, pattern, steps, scale, transport, tape, mix,
-## song, theme, mods, select, sample, fam, fx, layout, map
+## song, theme, mods, select, sample, fam, fx, layout, map, chain, kit
 signal changed(what: String)
 signal knob_moved(index: int, value: float)
-## Things the engine reports: take_done, drums_printed, seq_printed, fam_printed, tape_end
+## Things the engine reports: take_done, drums_printed, seq_printed, fam_printed, tape_end, song_end, section
 signal notice(kind: String)
 signal toast(text: String)
 ## Ask the screen to show the visual (true) or the working screen (false).
@@ -46,8 +52,8 @@ signal kick_played(vel: float)
 signal voice_played(note: int)
 signal dice_rolled(what: String)
 
-const MODES: PackedStringArray = ["synth", "drum", "fam", "seq", "tape", "fx", "mix"]
-const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "seq": "SEQ", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
+const MODES: PackedStringArray = ["synth", "drum", "fam", "seq", "song", "tape", "fx", "mix"]
+const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "seq": "SEQ", "song": "SONG", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
 
 ## Computer keys laid out like a piano: the home row is the white keys.
 const PIANO_KEYS: Array[Key] = [
@@ -71,7 +77,22 @@ var mods: Mods
 var mode := "synth"
 var page := 0
 var sel_drum := 0
+## The step of the current note track that keys write to (-1 for none), counted
+## from the start of the pattern.
 var sel_step := -1
+## The drum hit touched last: its knobs are on the STEP page.
+var sel_hit := -1
+## Which bar of the pattern the sixteen steps show.
+var bar := 0
+## Is the big grid open?
+var big := false
+## CATCH: what is played while the pattern runs goes into the pattern.
+var catching := false
+## SONG: the section being edited. MIX: the fader touched last (see Chain.PARTS).
+var sel_section := 0
+var sel_part := 0
+## Which dozen pads FX shows.
+var fx_bank := 0
 var sel_knob := 0
 ## FAM: which part the knobs and steps belong to ("voice" or "kick"), which
 ## lane the steps show, and what is under your fingers ("steps", "keys",
@@ -103,6 +124,12 @@ var busy := ""
 var progress := 0.0
 var project_name := "untitled"
 var last_export := ""
+## Recordings of the sounds that have one of their own: slot -> samples.
+var samples: Dictionary = {}
+var _samples_dirty := true
+var library: Library
+var midi: Midi
+var box: Box
 
 var _player: AudioStreamPlayer
 var _held: Dictionary = {}
@@ -149,17 +176,16 @@ func _ready() -> void:
 	engine.target_fill = int(settings["buffer"])
 	mods = Mods.new(self)
 	mods.scan()
+	library = Library.new(self)
+	midi = Midi.new(self)
+	box = Box.new(self)
 	set_theme(String(settings["theme"]))
 	song = Song.new_song()
 	var auto = Files.read_json("user://autosave.json")
 	if auto is Dictionary and auto.has("slots"):
 		song = Song.repair(auto)
 		project_name = String(song.get("name", "untitled"))
-	engine.set_sample(make_default_sample())
-	if FileAccess.file_exists("user://autosave_sample.wav"):
-		var smp := Files.read_float_mono("user://autosave_sample.wav")
-		if smp.size() > 64:
-			set_sample(smp)
+	_read_samples("user://autosave_")
 	var blank := true
 	for t in Cfg.TRACKS:
 		var path := "user://autosave_track%d.wav" % (t + 1)
@@ -171,6 +197,8 @@ func _ready() -> void:
 		song.erase("track_names")
 	apply_song()
 	_start_audio()
+	midi.start()
+	box.start()
 
 
 ## The fast engine is a plug-in. Should it fail to load, the original engine
@@ -302,6 +330,7 @@ func _process(_dt: float) -> void:
 			_tell_fam_step()
 	if mic_recording:
 		_mic_poll()
+	box.poll()
 	var now := Time.get_ticks_msec()
 	if engine.FULL:
 		if now > _skip_check_at:
@@ -367,7 +396,14 @@ func _on_notice(kind: String) -> void:
 			changed.emit("transport")
 		"pattern_changed":
 			song["pattern"] = engine.pattern
+			_in_range()
 			changed.emit("pattern")
+			changed.emit("steps")
+		"song_end":
+			changed.emit("transport")
+			changed.emit("chain")
+		"section":
+			changed.emit("chain")
 	notice.emit(kind)
 
 
@@ -430,23 +466,41 @@ func fam() -> Dictionary:
 	return cur_pattern()["fam"]
 
 
+## The steps of the note track being worked on. `make` gives an empty one its steps.
+func cur_notes(make: bool = false) -> Array:
+	return Patterns.notes(cur_pattern(), int(song["lane"]), make)
+
+
 ## Push the whole project into the audio engine.
 func apply_song() -> void:
-	apply_patch()
+	engine.song_on = false
+	for i in Cfg.SLOTS:
+		_push_sample(i)
+	engine.set_patch(0, Song.pack_sound(slot(), int(song["slot"])))
+	for t in Patterns.LANES:
+		apply_track(t)
 	for d in Cfg.DRUMS:
 		apply_drum(d)
-	apply_patterns()
+	for i in Cfg.PATTERNS:
+		apply_pattern(i)
+	_apply_runs()
+	engine.pattern = int(song["pattern"])
 	for i in Cfg.PATTERNS:
 		apply_fam(i)
 	apply_mix()
+	apply_parts()
 	apply_rack()
+	apply_chain()
 	engine.set_fx_lane(_floats(song["fx_lane"]))
 	engine.set_tempo(float(song["bpm"]))
-	engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
+	_apply_loop()
 	engine.swing = float(song["swing"])
 	engine.metronome = bool(song["metronome"])
 	engine.count_in_beats = 4 if bool(song["count_in"]) else 0
 	engine.rec_track = int(song["track"])
+	bar = 0
+	sel_hit = -1
+	sel_section = 0
 	changed.emit("song")
 
 
@@ -457,42 +511,42 @@ static func _floats(a: Array) -> PackedFloat32Array:
 	return out
 
 
+## The chosen sound goes to the keys and to every note track that plays it.
 func apply_patch() -> void:
-	var s := slot()
-	engine.set_patch(Song.engine_index(String(s["engine"])), _floats(s["k"]), _floats(s["env"]), _floats(s["mot"]), int(s["fx"]), _floats(s["fxp"]))
+	var i := int(song["slot"])
+	var p := Song.pack_sound(slot(), i)
+	engine.set_patch(0, p)
+	for t in Patterns.LANES:
+		if int(song["tracks"][t]) == i:
+			engine.set_patch(t + 1, p)
+
+
+func apply_track(t: int) -> void:
+	var i := int(song["tracks"][t])
+	engine.set_patch(t + 1, Song.pack_sound(song["slots"][i], i))
 
 
 func apply_drum(d: int) -> void:
 	engine.set_drum(d, _floats(song["kit"][d]))
 
 
-func apply_patterns() -> void:
-	var list: Array = []
-	for pat: Dictionary in song["patterns"]:
-		var rows: Array = []
-		for r: Array in pat["drums"]:
-			var row := PackedInt32Array()
-			for x in r:
-				row.append(int(x))
-			rows.append(row)
-		var notes: Array = []
-		for st in pat["notes"]:
-			if st == null or not (st is Dictionary) or (st["n"] as Array).is_empty():
-				notes.append(null)
-			else:
-				var ns := PackedInt32Array()
-				for x in st["n"]:
-					ns.append(int(x))
-				notes.append({"n": ns, "len": float(st.get("len", 1)), "vel": float(st.get("vel", 0.8))})
-		list.append({"drums": rows, "notes": notes})
-	engine.set_patterns(list)
-	engine.pattern = int(song["pattern"])
+## Hand the drums and notes of pattern `i` (or the current one) to the engine.
+func apply_pattern(i: int = -1) -> void:
+	if i < 0:
+		i = int(song["pattern"])
+	var pat: Dictionary = song["patterns"][i]
+	engine.set_pattern_shape(i, Patterns.pack_shape(pat))
+	engine.set_pattern_drums(i, Patterns.pack_drums(pat))
+	for t in Patterns.LANES:
+		engine.set_pattern_notes(i, t, Patterns.pack_lane(pat, t))
+
+
+## Which of the live patterns run.
+func _apply_runs() -> void:
 	engine.drum_on = bool(song["drum_on"])
 	engine.seq_on = bool(song["seq_on"])
 	engine.fam_on = bool(song["fam_on"])
 	engine.kick_on = bool(song["kick_on"])
-	if not bool(song["seq_on"]):
-		engine.all_off(1)
 
 
 ## Hand FAM's steps and sound in pattern `i` (or the current one) to the engine.
@@ -506,6 +560,7 @@ func apply_fam(i: int = -1) -> void:
 
 func apply_rack() -> void:
 	engine.set_rack(Rack.pack(song["rack"]))
+	engine.set_rack2(Rack.pack2(song["rack2"]))
 	engine.set_finishers(Rack.finisher_bits(song["rack"]))
 
 
@@ -515,6 +570,35 @@ func apply_mix() -> void:
 	engine.master = float(song["master"])
 	engine.space = float(song["space"])
 	engine.room = float(song["room"])
+
+
+## The faders of the live parts, and the pump.
+func apply_parts() -> void:
+	for i in Chain.PARTS.size():
+		var p: Dictionary = song["parts"][Chain.PARTS[i]]
+		engine.set_part(i, 0, float(p["level"]))
+		engine.set_part(i, 1, float(p["pan"]))
+		engine.set_part(i, 2, float(p["width"]))
+		engine.set_part(i, 3, float(p["send"]))
+		engine.set_part(i, 4, float(p["pump"]))
+		engine.set_part(i, 5, float(p["mute"]))
+	var pump: Dictionary = song["pump"]
+	engine.set_pump(float(pump["amount"]), float(pump["time"]), int(pump["source"]) == 1)
+
+
+## The song goes to the engine bar by bar.
+func apply_chain() -> void:
+	engine.set_song(Chain.pack(song["chain"]))
+
+
+## Where the tape turns back: while a song plays, that is its own business.
+func _apply_loop() -> void:
+	if engine.song_on:
+		var chain: Array = song["chain"]
+		var i := clampi(sel_section, 0, chain.size() - 1)
+		engine.set_loop(bool(song.get("song_loop", false)), Chain.start_of(chain, i), int(chain[i]["bars"]))
+	else:
+		engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
 
 
 # ================================================================== notes
@@ -551,6 +635,8 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	emit_index = 0
 	if mode == "seq" and sel_step >= 0:
 		_write_step(ns, fresh, vel)
+	elif catching:
+		_catch_notes(source, ns, fresh, vel)
 	return ns
 
 
@@ -559,6 +645,7 @@ func release(source: String) -> void:
 		return
 	var ns: PackedInt32Array = _held[source]
 	_held.erase(source)
+	_catch_end(source)
 	if _held_fam.has(source):
 		_held_fam.erase(source)
 		for n in ns:
@@ -575,7 +662,9 @@ func release(source: String) -> void:
 			_count[n] = c
 	if _count.is_empty() and _step_open:
 		_step_open = false
-		sel_step = (sel_step + 1) % Cfg.STEPS
+		sel_step = (sel_step + 1) % Patterns.steps(cur_pattern())
+		@warning_ignore("integer_division")
+		bar = sel_step / Cfg.STEPS
 		changed.emit("select")
 
 
@@ -600,6 +689,8 @@ func sounding_notes() -> Array:
 func hit_drum(d: int, vel: float = 0.9) -> void:
 	engine.drum_hit(d, vel)
 	drum_played.emit(d)
+	if catching:
+		_catch_drum(d, vel)
 
 
 ## Play a note for a moment without anyone holding a key (used by lessons).
@@ -622,6 +713,11 @@ func scope_snapshot() -> PackedFloat32Array:
 
 
 # ========================================================= computer keys
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMIDI:
+		midi.event(event)
+
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
@@ -675,7 +771,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			release_all()
 			return
 	if code >= KEY_1 and code <= KEY_8:
-		select_number(code - KEY_1)
+		select_number(code - KEY_1 + (8 if k.shift_pressed and mode in ["seq", "fam", "drum"] else 0))
 		return
 	if mode == "fx":
 		var pad := FX_KEYS.find(code)
@@ -723,10 +819,16 @@ func select_number(i: int) -> void:
 		"synth":
 			set_slot(i)
 		"drum":
+			if i >= Cfg.DRUMS:
+				set_pattern(i)
+				return
 			select_drum(i)
 			hit_drum(i)
 		"seq", "fam":
 			set_pattern(i)
+		"song":
+			if i < (song["chain"] as Array).size():
+				select_section(i)
 		"fx":
 			if i < Rack.NAMES.size() - Rack.LIVE:
 				toggle_finisher(i)
@@ -744,11 +846,19 @@ func set_mode(m: String) -> void:
 	mode = m
 	page = 0
 	sel_step = -1
+	big = false
 	held_steps.clear()
 	_step_open = false
+	if m == "song":
+		if (song["chain"] as Array).is_empty():
+			song["chain"].append(Chain.section(int(song["pattern"]), 4, "Intro"))
+			apply_chain()
+		sel_section = clampi(sel_section, 0, song["chain"].size() - 1)
+	elif not engine.playing:
+		_song_run(false)
 	changed.emit("mode")
 	changed.emit("knobs")
-	if m in ["fam", "fx"] and not engine.FULL:
+	if m in ["fam", "fx", "song"] and not engine.FULL:
 		toast.emit("%s needs the fast sound engine, which could not be loaded on this computer." % MODE_TITLES[m])
 
 
@@ -759,9 +869,11 @@ func pages() -> PackedStringArray:
 			if (engine_info()["knobs"] as Array).size() > 4:
 				out.append("MORE")
 			out.append_array(PackedStringArray(["ENVELOPE", "MOTION", "EFFECT"]))
+			if engine.FULL:
+				out.append_array(PackedStringArray(["EFFECT 2", "ARP"]))
 			return out
 		"drum":
-			return PackedStringArray(["DRUM", "GROOVE", "MAKER"])
+			return PackedStringArray(["DRUM", "GROOVE", "MAKER", "STEP"])
 		"fam":
 			var out: PackedStringArray = []
 			for pg in Fam.pages(fam(), part):
@@ -771,13 +883,15 @@ func pages() -> PackedStringArray:
 			out.append_array(PackedStringArray(["GROOVE", "MAKER"]))
 			return out
 		"fx":
-			return PackedStringArray([Rack.NAMES[sel_fx].to_upper(), "MASTER"])
+			return PackedStringArray([fx_name(sel_fx).to_upper(), "MASTER"])
 		"seq":
-			return PackedStringArray(["STEP", "GROOVE"])
+			return PackedStringArray(["STEP", "GROOVE", "FEEL", "TRACK"])
+		"song":
+			return PackedStringArray(["SECTION", "GROOVE", "PUMP"])
 		"tape":
 			return PackedStringArray(["TRACK", "LOOP"])
 		_:
-			return PackedStringArray(["LEVELS", "PAN", "MASTER"])
+			return PackedStringArray(["LEVELS", "PAN", "MASTER", "PART", "PUMP"])
 
 
 func page_name() -> String:
@@ -811,9 +925,23 @@ func knob_info() -> Array:
 		return _fam_effect_knobs()
 	if mode == "fx" and page == 0:
 		return _fx_knobs()
+	if mode in ["seq", "drum", "song"] and pg in ["STEP", "FEEL", "TRACK", "SECTION"]:
+		return _step_knobs(pg)
 	match pg:
 		"MAKER":
 			return _maker_knobs()
+		"PART":
+			return _part_knobs()
+		"PUMP":
+			var pump: Dictionary = song["pump"]
+			out.append(_knob("Pump", float(pump["amount"]), "off" if float(pump["amount"]) < 0.01 else Song.pct(float(pump["amount"]))))
+			out.append(_knob("Length", (float(pump["time"]) - 0.25) / 0.75, "%.2f beat" % float(pump["time"])))
+			out.append(_knob("Set off by", float(pump["source"]), ["the kick", "every beat"][int(pump["source"])], 2))
+			if mode == "mix":
+				var obeys := int(song["parts"][Chain.PARTS[sel_part]]["pump"])
+				out.append(_knob(Chain.PART_NAMES[sel_part] + " obeys", obeys, ["no", "yes"][obeys], 2))
+			else:
+				out.append(_blank())
 		"CABLE":
 			var c: Array = fam()["cables"]["c"][sel_jack]
 			out.append(_knob("Into", sel_jack / 7.0, Fam.JACKS[sel_jack], 8))
@@ -831,9 +959,7 @@ func knob_info() -> Array:
 				var idx := base + i
 				if idx < names.size():
 					var v := float(s["k"][idx])
-					var steps := 0
-					if engine_id() == "glass" and idx == 0:
-						steps = Synth.FM_RATIOS.size()
+					var steps := Song.knob_steps(engine_id(), idx)
 					out.append(_knob(names[idx], v, Song.sound_text(engine_id(), idx, v), steps))
 				else:
 					out.append(_blank())
@@ -845,17 +971,28 @@ func knob_info() -> Array:
 			for i in 4:
 				var v := float(slot()["mot"][i])
 				out.append(_knob(Song.MOTION_KNOBS[i], v, Song.motion_text(i, v)))
-		"EFFECT":
-			var type := int(slot()["fx"])
+		"EFFECT", "EFFECT 2":
+			var second := "2" if pg == "EFFECT 2" else ""
+			var type := int(slot()["fx" + second])
 			for i in 4:
-				var v := float(slot()["fxp"][i])
+				var v := float(slot()["fxp" + second][i])
 				if type == Fx.OFF:
 					out.append(_blank())
 				else:
-					out.append(_knob(Fx.KNOBS[type][i], v, Song.fx_text(type, i, v), Fx.ECHO_DIVS.size() if (type == Fx.ECHO and i == 0) else 0))
+					out.append(_knob(Fx.KNOBS[type][i], v, Song.fx_text(type, i, v), Song.fx_steps(type, i)))
+		"ARP":
+			var a: Array = slot()["arp"]
+			out.append(_knob(Song.ARP_KNOBS[0], int(a[0]) / 6.0, Song.ARP_MODES[int(a[0])], 7))
+			if int(a[0]) == 0:
+				for i in 3:
+					out.append(_blank())
+			else:
+				out.append(_knob(Song.ARP_KNOBS[1], int(a[1]) / 5.0, Song.ARP_RATES[int(a[1])], 6))
+				out.append(_knob(Song.ARP_KNOBS[2], (int(a[2]) - 1) / 3.0, str(int(a[2])), 4) if int(a[0]) != 6 else _blank())
+				out.append(_knob(Song.ARP_KNOBS[3], float(a[3]), Song.pct(float(a[3]))))
 		"DRUM":
 			for i in 4:
-				var v := float(song["kit"][sel_drum][i])
+				var v := float(song["kit"][sel_drum][1 + i])
 				out.append(_knob(Drums.KNOBS[i], v, Song.pct(v)))
 		"GROOVE":
 			var sw := float(song["swing"])
@@ -873,20 +1010,6 @@ func knob_info() -> Array:
 			else:
 				out.append(_blank())
 				out.append(_blank())
-		"STEP":
-			var st = null
-			if sel_step >= 0:
-				st = cur_pattern()["notes"][sel_step]
-			if st == null:
-				for i in 4:
-					out.append(_blank())
-			else:
-				var ln := float(st.get("len", 1))
-				out.append(_knob("Length", (ln - 1.0) / 15.0, "%d step%s" % [int(ln), "" if int(ln) == 1 else "s"], 16))
-				var vel := float(st.get("vel", 0.8))
-				out.append(_knob("Loudness", vel, Song.pct(vel)))
-				out.append(_blank())
-				out.append(_blank())
 		"TRACK":
 			var t := int(song["track"])
 			var lv := float(song["levels"][t])
@@ -899,7 +1022,7 @@ func knob_info() -> Array:
 			var ls := int(song["loop_start"])
 			var lb := int(song["loop_bars"])
 			out.append(_knob("Start", ls / 31.0, "bar %d" % (ls + 1), 32))
-			out.append(_knob("Length", (lb - 1) / 15.0, "%d bar%s" % [lb, "" if lb == 1 else "s"], 16))
+			out.append(_knob("Length", minf((lb - 1) / 15.0, 1.0), "%d bar%s" % [lb, "" if lb == 1 else "s"], 16))
 			out.append(_blank())
 			out.append(_blank())
 		"LEVELS":
@@ -948,9 +1071,14 @@ func set_knob(i: int, value: float) -> void:
 		knob_moved.emit(i, v)
 		changed.emit("knobs")
 		return
+	if mode in ["seq", "drum", "song"] and pg in ["STEP", "FEEL", "TRACK", "SECTION"]:
+		_set_step_knob(pg, i, v)
+		knob_moved.emit(i, v)
+		changed.emit("knobs")
+		return
 	if mode == "fx" and page == 0:
-		var n := Rack.choices(sel_fx, i)
-		song["rack"]["k"][sel_fx][i] = int((roundf(v * (n - 1)) + 0.5) * 128.0 / n) if n > 0 else int(roundf(v * 127.0))
+		var n := Rack.choices(sel_fx, i) if sel_fx < Rack.NAMES.size() else Rack.choices2(sel_fx - Rack.NAMES.size(), i)
+		_fx_values()[i] = int((roundf(v * (n - 1)) + 0.5) * 128.0 / n) if n > 0 else int(roundf(v * 127.0))
 		apply_rack()
 		knob_moved.emit(i, v)
 		changed.emit("knobs")
@@ -958,6 +1086,15 @@ func set_knob(i: int, value: float) -> void:
 	match pg:
 		"MAKER":
 			_set_maker_knob(i, v)
+		"PART":
+			_set_part_knob(i, v)
+		"PUMP":
+			match i:
+				0: song["pump"]["amount"] = v
+				1: song["pump"]["time"] = 0.25 + 0.75 * v
+				2: song["pump"]["source"] = int(roundf(v))
+				3: song["parts"][Chain.PARTS[sel_part]]["pump"] = int(roundf(v))
+			apply_parts()
 		"CABLE":
 			var c: Array = fam()["cables"]["c"][sel_jack]
 			match i:
@@ -981,13 +1118,21 @@ func set_knob(i: int, value: float) -> void:
 		"MOTION":
 			slot()["mot"][i] = v
 			_push_sound()
-		"EFFECT":
+		"EFFECT", "EFFECT 2":
 			if steps > 1:
 				v = (roundf(v * (steps - 1)) + 0.5) / steps
-			slot()["fxp"][i] = v
+			slot()["fxp2" if pg == "EFFECT 2" else "fxp"][i] = v
+			_push_sound()
+		"ARP":
+			var a: Array = slot()["arp"]
+			match i:
+				0: a[0] = int(roundf(v * 6.0))
+				1: a[1] = int(roundf(v * 5.0))
+				2: a[2] = 1 + int(roundf(v * 3.0))
+				3: a[3] = maxf(v, 0.05)
 			_push_sound()
 		"DRUM":
-			song["kit"][sel_drum][i] = v
+			song["kit"][sel_drum][1 + i] = v
 			apply_drum(sel_drum)
 		"GROOVE":
 			if i == 0:
@@ -1001,17 +1146,6 @@ func set_knob(i: int, value: float) -> void:
 			elif i == 3:
 				fam()["octave"] = int(roundf(v * 5.0))
 				_fam_changed()
-		"STEP":
-			var st = null
-			if sel_step >= 0:
-				st = cur_pattern()["notes"][sel_step]
-			if st != null:
-				if i == 0:
-					st["len"] = 1 + int(roundf(v * 15.0))
-				elif i == 1:
-					st["vel"] = maxf(v, 0.05)
-				apply_patterns()
-				changed.emit("steps")
 		"TRACK":
 			var t := int(song["track"])
 			if i == 0:
@@ -1024,7 +1158,7 @@ func set_knob(i: int, value: float) -> void:
 				song["loop_start"] = int(roundf(v * 31.0))
 			elif i == 1:
 				song["loop_bars"] = 1 + int(roundf(v * 15.0))
-			engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
+			_apply_loop()
 			changed.emit("tape")
 		"LEVELS":
 			song["levels"][i] = v
@@ -1053,17 +1187,35 @@ static func _snap_pan(v: float) -> float:
 
 
 func _push_sound() -> void:
-	var s := slot()
-	engine.set_patch_knobs(_floats(s["k"]), _floats(s["env"]), _floats(s["mot"]), _floats(s["fxp"]))
+	apply_patch()
 
 
 # ============================================================ sound choices
 
+## Choose one of the project's eight sounds. The note track being worked on
+## plays it from now on.
 func set_slot(i: int) -> void:
-	song["slot"] = clampi(i, 0, Cfg.SLOTS - 1)
+	i = clampi(i, 0, Cfg.SLOTS - 1)
+	song["slot"] = i
+	song["tracks"][int(song["lane"])] = i
 	page = mini(page, pages().size() - 1)
 	apply_patch()
 	changed.emit("slot")
+	changed.emit("knobs")
+
+
+## Choose the note track to work on, A (0) to D (3). The keys play its sound.
+func set_note_track(t: int) -> void:
+	t = clampi(t, 0, Patterns.LANES - 1)
+	song["lane"] = t
+	song["slot"] = int(song["tracks"][t])
+	sel_part = 1 + t
+	sel_step = -1
+	_step_open = false
+	page = mini(page, pages().size() - 1)
+	apply_patch()
+	changed.emit("slot")
+	changed.emit("steps")
 	changed.emit("knobs")
 
 
@@ -1076,8 +1228,23 @@ func set_engine(id: String) -> void:
 	while k.size() < 8:
 		k.append(0.0)
 	s["k"] = k
+	s["trim"] = 1.0
 	s["name"] = String(Song.ENGINES[Song.engine_index(id)]["name"])
 	page = mini(page, pages().size() - 1)
+	_push_sample(int(song["slot"]))
+	apply_patch()
+	changed.emit("slot")
+	changed.emit("knobs")
+
+
+## Put a ready-made sound (see core/sounds.gd) into the chosen slot.
+func load_sound(sound: Dictionary) -> void:
+	var i := int(song["slot"])
+	song["slots"][i] = Song.repair_sound(sound.duplicate(true))
+	samples.erase(i)
+	_samples_dirty = true
+	page = mini(page, pages().size() - 1)
+	_push_sample(i)
 	apply_patch()
 	changed.emit("slot")
 	changed.emit("knobs")
@@ -1086,26 +1253,34 @@ func set_engine(id: String) -> void:
 ## Put a sound slot back to its factory preset.
 func reset_slot(i: int) -> void:
 	i = clampi(i, 0, Cfg.SLOTS - 1)
-	song["slots"][i] = (Song.PRESETS[i] as Dictionary).duplicate(true)
+	song["slots"][i] = Song.repair_sound((Song.PRESETS[i] as Dictionary).duplicate(true))
+	samples.erase(i)
+	_samples_dirty = true
+	_push_sample(i)
+	page = mini(page, pages().size() - 1)
+	for t in Patterns.LANES:
+		if int(song["tracks"][t]) == i:
+			apply_track(t)
 	if i == int(song["slot"]):
-		page = mini(page, pages().size() - 1)
 		apply_patch()
 	changed.emit("slot")
 	changed.emit("knobs")
 
 
 func step_engine(dir: int) -> void:
-	var i := posmod(Song.engine_index(engine_id()) + dir, Song.ENGINES.size())
-	set_engine(String(Song.ENGINES[i]["id"]))
+	var many := Song.ENGINES.size() if engine.FULL else Song.NEW_ENGINES
+	set_engine(String(Song.ENGINES[posmod(Song.engine_index(engine_id()) + dir, many)]["id"]))
 
 
-func set_fx(type: int) -> void:
+## The sound's effect; `second` is the one behind it.
+func set_fx(type: int, second: bool = false) -> void:
 	var s := slot()
-	type = posmod(type, Fx.NAMES.size())
-	if int(s["fx"]) == type:
+	var which := "fx2" if second else "fx"
+	type = posmod(type, Fx.NAMES.size() if engine.FULL else Fx.PHASER)
+	if int(s[which]) == type:
 		return
-	s["fx"] = type
-	s["fxp"] = (Fx.DEFAULTS[type] as Array).duplicate()
+	s[which] = type
+	s["fxp2" if second else "fxp"] = (Fx.DEFAULTS[type] as Array).duplicate()
 	apply_patch()
 	changed.emit("slot")
 	changed.emit("knobs")
@@ -1432,28 +1607,30 @@ func _push_fam_sound() -> void:
 func _fam_effect_knobs() -> Array:
 	var f := fam()
 	var type := int(f["fx"])
-	var out: Array = [_knob("Effect", type / 4.0, Fx.NAMES[type], 5)]
+	var top := Fx.NAMES.size() - 1
+	var out: Array = [_knob("Effect", type / float(top), Fx.NAMES[type], top + 1)]
 	for i in 3:
 		var k: int = [0, 1, 3][i]
 		if type == Fx.OFF:
 			out.append(_blank())
 		else:
 			var v := float(f["fxp"][k])
-			out.append(_knob(Fx.KNOBS[type][k], v, Song.fx_text(type, k, v), Fx.ECHO_DIVS.size() if (type == Fx.ECHO and k == 0) else 0))
+			out.append(_knob(Fx.KNOBS[type][k], v, Song.fx_text(type, k, v), Song.fx_steps(type, k)))
 	return out
 
 
 func _set_fam_effect(i: int, v: float) -> void:
 	var f := fam()
 	if i == 0:
-		var type := int(roundf(v * 4.0))
+		var type := int(roundf(v * (Fx.NAMES.size() - 1)))
 		if type != int(f["fx"]):
 			f["fx"] = type
 			f["fxp"] = (Fx.DEFAULTS[type] as Array).duplicate()
 	else:
 		var k: int = [0, 1, 3][i - 1]
-		if int(f["fx"]) == Fx.ECHO and k == 0:
-			v = (roundf(v * (Fx.ECHO_DIVS.size() - 1)) + 0.5) / Fx.ECHO_DIVS.size()
+		var n := Song.fx_steps(int(f["fx"]), k)
+		if n > 0:
+			v = (roundf(v * (n - 1)) + 0.5) / n
 		f["fxp"][k] = v
 	_push_fam_sound()
 
@@ -1695,9 +1872,9 @@ func _set_maker_knob(i: int, v: float) -> void:
 	var made := Makers.make(int(m[0]), [m[1], m[2], m[3]], _maker_length())
 	if mode == "drum":
 		var row: Array = cur_pattern()["drums"][sel_drum]
-		for q in Cfg.STEPS:
-			row[q] = int(made["on"][q])
-		apply_patterns()
+		for q in row.size():
+			row[q] = int(made["on"][q % Cfg.STEPS])
+		apply_pattern()
 		changed.emit("steps")
 	else:
 		var f := fam_lanes()
@@ -1709,30 +1886,52 @@ func _set_maker_knob(i: int, v: float) -> void:
 
 # ================================================================== FX pads
 
+## Effects are numbered: 0-11 the first dozen pads, 12-16 the finishing effects, 17-28 the second dozen.
+func fx_name(i: int) -> String:
+	return Rack.NAMES[i] if i < Rack.NAMES.size() else Rack.NAMES2[i - Rack.NAMES.size()]
+
+
+func fx_about(i: int) -> String:
+	return Rack.ABOUT[i] if i < Rack.NAMES.size() else Rack.ABOUT2[i - Rack.NAMES.size()]
+
+
+func _fx_values() -> Array:
+	return song["rack"]["k"][sel_fx] if sel_fx < Rack.NAMES.size() else song["rack2"][sel_fx - Rack.NAMES.size()]
+
+
 func _fx_knobs() -> Array:
 	var out: Array = []
+	var second := sel_fx - Rack.NAMES.size()
 	for i in 4:
-		var label: String = Rack.KNOBS[sel_fx][i]
+		var label: String = Rack.KNOBS[sel_fx][i] if second < 0 else Rack.KNOBS2[second][i]
 		if label == "":
 			out.append(_blank())
 			continue
-		var v := float(song["rack"]["k"][sel_fx][i])
-		var n := Rack.choices(sel_fx, i)
+		var v := float(_fx_values()[i])
+		var n := Rack.choices(sel_fx, i) if second < 0 else Rack.choices2(second, i)
 		var shown := clampi(int(v * n / 128.0), 0, n - 1) / float(n - 1) if n > 0 else v / 127.0
-		out.append(_knob(label, shown, Rack.text(sel_fx, i, v), n))
+		out.append(_knob(label, shown, Rack.text(sel_fx, i, v) if second < 0 else Rack.text2(second, i, v), n))
 	return out
 
 
-## A finger goes down on an FX pad (`source` is any unique name for it).
+## A finger goes down on FX pad `i`, 0-11 (`source` is any unique name for it).
 func fx_pad(source: String, i: int) -> void:
-	sel_fx = clampi(i, 0, Rack.NAMES.size() - 1)
+	i = clampi(i, 0, Rack.LIVE - 1)
+	sel_fx = i if fx_bank == 0 else Rack.NAMES.size() + i
+	var bit := i + fx_bank * Rack.LIVE
 	if fx_latch:
-		_fx_latched ^= 1 << i
+		_fx_latched ^= 1 << bit
 	else:
-		_fx_held[source] = i
+		_fx_held[source] = bit
 	_push_fx()
 	changed.emit("page")
 	changed.emit("knobs")
+
+
+## Show the first or the second dozen pads.
+func set_fx_bank(b: int) -> void:
+	fx_bank = posmod(b, 2) if engine.FULL else 0
+	changed.emit("fx")
 
 
 func fx_release(source: String) -> void:
@@ -1762,7 +1961,7 @@ func set_fx_latch(on: bool) -> void:
 
 
 func select_fx(i: int) -> void:
-	sel_fx = clampi(i, 0, Rack.NAMES.size() - 1)
+	sel_fx = clampi(i, 0, Rack.NAMES.size() + Rack.NAMES2.size() - 1)
 	page = 0
 	changed.emit("page")
 	changed.emit("knobs")
@@ -1782,7 +1981,8 @@ func set_pattern(i: int) -> void:
 	i = clampi(i, 0, Cfg.PATTERNS - 1)
 	song["pattern"] = i
 	held_steps.clear()
-	if engine.playing:
+	_in_range()
+	if engine.playing and not engine.song_on:
 		engine.queued_pattern = i
 	else:
 		engine.pattern = i
@@ -1790,27 +1990,177 @@ func set_pattern(i: int) -> void:
 	changed.emit("steps")
 
 
+## After a change of pattern: the bar and the step shown must exist.
+func _in_range() -> void:
+	var bars := Patterns.bars(cur_pattern())
+	bar = clampi(bar, 0, bars - 1)
+	if sel_step >= bars * Cfg.STEPS:
+		sel_step = -1
+		_step_open = false
+
+
+func set_bar(b: int) -> void:
+	bar = posmod(b, Patterns.bars(cur_pattern()))
+	changed.emit("steps")
+
+
+## Make the pattern 1, 2 or 4 bars long. What is there repeats in the new bars.
+func set_pattern_bars(n: int) -> void:
+	remember_pattern()
+	Patterns.set_bars(cur_pattern(), n)
+	_in_range()
+	# a loop shorter than the pattern would never reach its end
+	if not engine.song_on and int(song["loop_bars"]) < Patterns.bars(cur_pattern()):
+		song["loop_bars"] = Patterns.bars(cur_pattern())
+		_apply_loop()
+	_pattern_changed()
+
+
+## Something in the current pattern changed: tell the engine and the screens.
+func _pattern_changed() -> void:
+	apply_pattern()
+	changed.emit("steps")
+	changed.emit("knobs")
+
+
+# ---- taking things back
+
+var _pat_undo: Array = []
+var _pat_redo: Array = []
+var _remembered := 0
+
+## Keep a copy of the current pattern so that undo can bring it back. Quick
+## changes one after the other count as one.
+func remember_pattern(quick: bool = false) -> void:
+	var now := Time.get_ticks_msec()
+	if quick and now - _remembered < 1200 and not _pat_undo.is_empty() and _pat_undo.back()[0] == int(song["pattern"]):
+		_remembered = now
+		return
+	_remembered = now
+	_pat_undo.append([int(song["pattern"]), cur_pattern().duplicate(true)])
+	_pat_redo.clear()
+	if _pat_undo.size() > 40:
+		_pat_undo.pop_front()
+
+
+func can_undo_pattern() -> bool:
+	return not _pat_undo.is_empty()
+
+
+func undo_pattern() -> void:
+	if _pat_undo.is_empty():
+		toast.emit("Nothing to take back.")
+		return
+	_swap_pattern(_pat_undo, _pat_redo)
+
+
+func redo_pattern() -> void:
+	if not _pat_redo.is_empty():
+		_swap_pattern(_pat_redo, _pat_undo)
+
+
+func _swap_pattern(from: Array, to: Array) -> void:
+	var last: Array = from.pop_back()
+	to.append([last[0], (song["patterns"][last[0]] as Dictionary).duplicate(true)])
+	song["patterns"][last[0]] = last[1]
+	_remembered = 0
+	held_steps.clear()
+	apply_pattern(last[0])
+	apply_fam(last[0])
+	if int(song["pattern"]) != int(last[0]):
+		set_pattern(int(last[0]))
+	_in_range()
+	changed.emit("steps")
+	changed.emit("fam")
+	changed.emit("knobs")
+
+
+# ---- whole patterns
+
+var _pat_copy: Dictionary = {}
+
+func copy_pattern() -> void:
+	_pat_copy = cur_pattern().duplicate(true)
+	toast.emit("Pattern %d copied." % (int(song["pattern"]) + 1))
+
+
+func can_paste_pattern() -> bool:
+	return not _pat_copy.is_empty()
+
+
+func paste_pattern() -> void:
+	if _pat_copy.is_empty():
+		toast.emit("Copy a pattern first.")
+		return
+	remember_pattern()
+	song["patterns"][int(song["pattern"])] = _pat_copy.duplicate(true)
+	_in_range()
+	apply_fam()
+	changed.emit("fam")
+	_pattern_changed()
+
+
+## A small surprise: the same beat with a few changes. Accents move, a hit
+## doubles, a quiet one appears. The notes stay as they are.
+func vary_pattern() -> void:
+	remember_pattern()
+	var pat := cur_pattern()
+	var rows: Array = pat["drums"]
+	var n := Patterns.steps(pat)
+	for d in Cfg.DRUMS:
+		var row: Array = rows[d]
+		var used: Array = []
+		for s in n:
+			if int(row[s]) > 0:
+				used.append(s)
+		if used.is_empty():
+			continue
+		for q in maxi(1, used.size() / 4):
+			var s: int = used[randi() % used.size()]
+			match randi() % 4:
+				0:
+					if d in [Drums.HAT, Drums.SNARE, Drums.TICK]:
+						Patterns.set_extra(pat, d, s, 0, randi() % 3)
+				1:
+					var to := posmod(s + (1 if randf() < 0.5 else -1), n)
+					if int(row[to]) == 0 and d != Drums.KICK:
+						row[to] = 1
+						Patterns.set_extra(pat, d, to, 2, 0.35)
+				2:
+					if s % 4 != 0:
+						row[s] = 0
+				3:
+					row[s] = 3 - int(row[s])
+	_pattern_changed()
+
+
 func select_drum(d: int) -> void:
 	sel_drum = clampi(d, 0, Cfg.DRUMS - 1)
+	sel_hit = -1
 	changed.emit("select")
 	changed.emit("knobs")
 
 
-## Tap a drum step: off -> hit -> accent -> off.
+## Tap a drum step: off -> hit -> accent -> off. Steps count from the start of the pattern.
 func toggle_drum_step(step: int, d: int = -1) -> void:
 	if d < 0:
 		d = sel_drum
-	var row: Array = cur_pattern()["drums"][d]
-	row[step] = (int(row[step]) + 1) % 3
-	cur_pattern()["makers"][d][0] = 0
-	apply_patterns()
-	changed.emit("steps")
+	set_drum_step(d, step, (int(cur_pattern()["drums"][d][step]) + 1) % 3)
 
 
 func set_drum_step(d: int, step: int, value: int) -> void:
-	cur_pattern()["drums"][d][step] = clampi(value, 0, 2)
-	apply_patterns()
+	remember_pattern(true)
+	var pat := cur_pattern()
+	pat["drums"][d][step] = clampi(value, 0, 2)
+	pat["makers"][d][0] = 0
+	if value == 0:
+		pat["dx"].erase("%d,%d" % [d, step])
+	if d == sel_drum:
+		sel_hit = step
+	apply_pattern()
 	changed.emit("steps")
+	if mode == "drum" and page_name() == "STEP":
+		changed.emit("knobs")
 
 
 func select_step(step: int) -> void:
@@ -1818,55 +2168,103 @@ func select_step(step: int) -> void:
 	_step_open = false
 	changed.emit("select")
 	changed.emit("knobs")
-	if sel_step >= 0:
-		var st = cur_pattern()["notes"][sel_step]
+	if sel_step >= 0 and not engine.playing:
+		var st = Patterns.note_at(cur_pattern(), int(song["lane"]), sel_step)
 		if st != null:
 			for n in st["n"]:
 				ping(int(n), 0.25, float(st.get("vel", 0.8)))
 
 
 func _write_step(ns: PackedInt32Array, fresh: bool, vel: float) -> void:
-	var notes: Array = cur_pattern()["notes"]
+	remember_pattern(true)
+	var notes := cur_notes(true)
 	var st = notes[sel_step]
 	if st == null or fresh or not _step_open:
-		st = {"n": [], "len": 1 if st == null else int(st.get("len", 1)), "vel": vel}
+		var was: Dictionary = st if st != null else {"len": 1}
+		st = was.duplicate(true)
+		st["n"] = []
+		st["vel"] = vel
 		notes[sel_step] = st
 	for n in ns:
 		if not (st["n"] as Array).has(n):
 			(st["n"] as Array).append(n)
 	_step_open = true
-	apply_patterns()
-	changed.emit("steps")
-	changed.emit("knobs")
+	_pattern_changed()
 
 
-func set_step(step: int, notes: Array, length: int = 1, vel: float = 0.8) -> void:
-	if notes.is_empty():
-		cur_pattern()["notes"][step] = null
-	else:
-		cur_pattern()["notes"][step] = {"n": notes.duplicate(), "len": length, "vel": vel}
-	apply_patterns()
+## Write notes into a step of the current track ([] clears it).
+func set_step(step: int, notes: Array, length: float = 1, vel: float = 0.8) -> void:
+	remember_pattern(true)
+	cur_notes(true)[step] = null if notes.is_empty() else {"n": notes.duplicate(), "len": length, "vel": vel}
+	apply_pattern()
 	changed.emit("steps")
 
 
 func clear_step(step: int) -> void:
-	if step < 0:
+	if step < 0 or cur_notes().is_empty():
 		return
-	cur_pattern()["notes"][step] = null
-	apply_patterns()
-	changed.emit("steps")
-	changed.emit("knobs")
+	remember_pattern(true)
+	cur_notes()[step] = null
+	_pattern_changed()
+
+
+## Put a note into a step or take it out again, leaving the other notes there.
+func toggle_note(step: int, note: int, length: float = 1.0) -> bool:
+	remember_pattern(true)
+	var notes := cur_notes(true)
+	var st = notes[step]
+	var added := true
+	if st == null:
+		notes[step] = {"n": [note], "len": length, "vel": 0.8}
+	elif (st["n"] as Array).has(note):
+		added = false
+		(st["n"] as Array).erase(note)
+		if (st["n"] as Array).is_empty():
+			notes[step] = null
+	else:
+		(st["n"] as Array).append(note)
+	_pattern_changed()
+	return added
+
+
+func set_note_length(step: int, length: float) -> void:
+	var st = Patterns.note_at(cur_pattern(), int(song["lane"]), step)
+	if st != null and float(st["len"]) != length:
+		st["len"] = length
+		_pattern_changed()
+
+
+## "accent" or "slide" of a step, on or off.
+func toggle_mark(step: int, what: String) -> void:
+	var st = Patterns.note_at(cur_pattern(), int(song["lane"]), step)
+	if st == null:
+		toast.emit("There is no note in this step yet.")
+		return
+	remember_pattern(true)
+	if int(st.get(what, 0)) != 0:
+		st.erase(what)
+	else:
+		st[what] = 1
+	_pattern_changed()
 
 
 func clear_pattern(what: String = "all") -> void:
+	remember_pattern()
 	var pat := cur_pattern()
-	var e := Song.empty_pattern()
+	var e := Patterns.empty(Patterns.bars(pat))
 	if what == "all" or what == "drums":
 		pat["drums"] = e["drums"]
-	if what == "all" or what == "drums":
+		pat["dx"] = {}
 		pat["makers"] = e["makers"]
-	if what == "all" or what == "notes":
+	if what == "all":
 		pat["notes"] = e["notes"]
+		pat["more"] = e["more"]
+		pat["lens"] = e["lens"]
+	elif what == "notes":
+		if int(song["lane"]) == 0:
+			pat["notes"] = e["notes"]
+		else:
+			pat["more"][int(song["lane"]) - 1] = []
 	if what == "all" or what == "fam":
 		_remember_fam()
 		pat["fam"]["v"] = e["fam"]["v"]
@@ -1875,14 +2273,394 @@ func clear_pattern(what: String = "all") -> void:
 		held_steps.clear()
 		apply_fam()
 		changed.emit("fam")
-	apply_patterns()
-	changed.emit("steps")
+	_pattern_changed()
 
 
 func set_pattern_run(what: String, on: bool) -> void:
 	song[what] = on
-	apply_patterns()
+	_apply_runs()
 	changed.emit("pattern")
+
+
+# ---- the knobs of a step, a note track and a section
+
+func _step_knobs(pg: String) -> Array:
+	var out: Array = []
+	var pat := cur_pattern()
+	var lane_i := int(song["lane"])
+	if pg == "SECTION":
+		var chain: Array = song["chain"]
+		if chain.is_empty():
+			return [_blank(), _blank(), _blank(), _blank()]
+		var s: Dictionary = chain[clampi(sel_section, 0, chain.size() - 1)]
+		out.append(_knob("Pattern", int(s["pat"]) / float(Cfg.PATTERNS - 1), str(int(s["pat"]) + 1), Cfg.PATTERNS))
+		var at := 0
+		for i in Chain.LENGTHS.size():
+			if absi(Chain.LENGTHS[i] - int(s["bars"])) < absi(Chain.LENGTHS[at] - int(s["bars"])):
+				at = i
+		out.append(_knob("Bars", at / float(Chain.LENGTHS.size() - 1), str(int(s["bars"])), Chain.LENGTHS.size()))
+		out.append(_knob("Filter", int(s["sweep"]) / 2.0, Chain.SWEEPS[int(s["sweep"])], 3))
+		out.append(_knob("Ending", int(s["end"]) / float(Chain.ENDINGS.size() - 1), Chain.ENDINGS[int(s["end"])][0], Chain.ENDINGS.size()))
+		return out
+	if pg == "TRACK":
+		var part: Dictionary = song["parts"][Chain.PARTS[1 + lane_i]]
+		var len_now := int(pat["lens"][lane_i])
+		var all := Patterns.steps(pat)
+		out.append(_knob("Sound", int(song["slot"]) / float(Cfg.SLOTS - 1), String(slot()["name"]), Cfg.SLOTS))
+		out.append(_knob("Level", float(part["level"]), Song.pct(float(part["level"]))))
+		out.append(_knob("Width", float(part["width"]), Song.pct(float(part["width"]))))
+		out.append(_knob("Steps", ((len_now if len_now > 0 else all) - 1) / float(all - 1), str(len_now) if len_now > 0 else "all", all))
+		return out
+	if mode == "drum":
+		var hit := int(pat["drums"][sel_drum][sel_hit]) if sel_hit >= 0 and sel_hit < Patterns.steps(pat) else 0
+		if hit == 0:
+			return [_blank(), _blank(), _blank(), _blank()]
+		var x := Patterns.extras(pat, sel_drum, sel_hit)
+		out.append(_knob("Loudness", float(x[2]) if float(x[2]) > 0.0 else 0.72, Song.pct(float(x[2])) if float(x[2]) > 0.0 else "usual"))
+		out.append(_knob("Repeat", int(x[0]) / 3.0, "x%d" % (int(x[0]) + 1), 4))
+		out.append(_knob("Chance", int(x[1]) / float(Patterns.CHANCES.size() - 1), Patterns.CHANCES[int(x[1])], Patterns.CHANCES.size()))
+		out.append(_blank())
+		return out
+	var st = Patterns.note_at(pat, lane_i, sel_step)
+	if st == null:
+		return [_blank(), _blank(), _blank(), _blank()]
+	if pg == "STEP":
+		var ln := float(st["len"])
+		out.append(_knob("Length", (ln - 1.0) / 15.0, "%d step%s" % [int(ln), "" if int(ln) == 1 else "s"], 16))
+		out.append(_knob("Loudness", float(st["vel"]), Song.pct(float(st["vel"]))))
+		if engine.FULL:
+			out.append(_knob("Repeat", int(st.get("rat", 0)) / 3.0, "x%d" % (int(st.get("rat", 0)) + 1), 4))
+			var c := int(st.get("cond", 0))
+			out.append(_knob("Chance", c / float(Patterns.CHANCES.size() - 1), Patterns.CHANCES[c], Patterns.CHANCES.size()))
+		else:
+			out.append(_blank())
+			out.append(_blank())
+		return out
+	# FEEL
+	out.append(_knob("Accent", int(st.get("accent", 0)), "on" if int(st.get("accent", 0)) else "off", 2))
+	out.append(_knob("Slide", int(st.get("slide", 0)), "into the next" if int(st.get("slide", 0)) else "off", 2))
+	var cut := Song.cutoff_knob(engine_id())
+	if cut >= 0:
+		var locks: Dictionary = st.get("locks", {})
+		var has := locks.has(str(cut))
+		var v := float(locks[str(cut)]) if has else float(slot()["k"][cut])
+		var k := _knob("Cutoff here", v, Song.sound_text(engine_id(), cut, v) if has else "as set")
+		k["locked"] = has
+		out.append(k)
+	else:
+		out.append(_blank())
+	out.append(_blank())
+	return out
+
+
+func _set_step_knob(pg: String, i: int, v: float) -> void:
+	var pat := cur_pattern()
+	var lane_i := int(song["lane"])
+	if pg == "SECTION":
+		var s: Dictionary = song["chain"][sel_section]
+		match i:
+			0: s["pat"] = int(roundf(v * (Cfg.PATTERNS - 1)))
+			1: s["bars"] = Chain.LENGTHS[int(roundf(v * (Chain.LENGTHS.size() - 1)))]
+			2: s["sweep"] = int(roundf(v * 2.0))
+			3: s["end"] = int(roundf(v * (Chain.ENDINGS.size() - 1)))
+		_chain_changed()
+		return
+	if pg == "TRACK":
+		match i:
+			0: set_slot(int(roundf(v * (Cfg.SLOTS - 1))))
+			1, 2:
+				song["parts"][Chain.PARTS[1 + lane_i]]["level" if i == 1 else "width"] = v
+				apply_parts()
+				changed.emit("mix")
+			3:
+				var all := Patterns.steps(pat)
+				var n := 1 + int(roundf(v * (all - 1)))
+				pat["lens"][lane_i] = 0 if n >= all else n
+				_pattern_changed()
+		return
+	remember_pattern(true)
+	if mode == "drum":
+		match i:
+			0: Patterns.set_extra(pat, sel_drum, sel_hit, 2, maxf(v, 0.05))
+			1: Patterns.set_extra(pat, sel_drum, sel_hit, 0, roundf(v * 3.0))
+			2: Patterns.set_extra(pat, sel_drum, sel_hit, 1, roundf(v * (Patterns.CHANCES.size() - 1)))
+		apply_pattern()
+		changed.emit("steps")
+		return
+	var st: Dictionary = Patterns.note_at(pat, lane_i, sel_step)
+	if pg == "STEP":
+		match i:
+			0: st["len"] = 1 + int(roundf(v * 15.0))
+			1: st["vel"] = maxf(v, 0.05)
+			2: st["rat"] = int(roundf(v * 3.0))
+			3: st["cond"] = int(roundf(v * (Patterns.CHANCES.size() - 1)))
+	else:
+		match i:
+			0: st["accent"] = int(roundf(v))
+			1: st["slide"] = int(roundf(v))
+			2:
+				if not (st.get("locks") is Dictionary):
+					st["locks"] = {}
+				st["locks"][str(Song.cutoff_knob(engine_id()))] = v
+	apply_pattern()
+	changed.emit("steps")
+
+
+## Every step of the current track plays the sound as it is set again.
+func clear_note_locks() -> void:
+	remember_pattern()
+	for st in cur_notes():
+		if st != null:
+			(st as Dictionary).erase("locks")
+	_pattern_changed()
+
+
+# ---- CATCH: playing into the pattern while it runs
+
+var _catch_open: Dictionary = {}
+var _catch_new: Dictionary = {}
+
+func set_catch(on: bool) -> void:
+	catching = on
+	_catch_open.clear()
+	_catch_new.clear()
+	if on:
+		remember_pattern()
+		sel_step = -1
+		toast.emit("Catching: what you play goes into the pattern." if engine.playing else "Press PLAY, then play along: it goes into the pattern.")
+	changed.emit("select")
+	changed.emit("transport")
+
+
+## The step that was sounding when the finger came down, or -1.
+func _step_now() -> int:
+	if not engine.playing or engine.offline:
+		return -1
+	var sps: float = engine.samples_per_step()
+	var pos: int = engine.pos
+	var at: int = engine.pat_step
+	if engine.pos != pos:                      # the engine took a step just now: look again
+		pos = engine.pos
+		at = engine.pat_step
+	var heard := (pos - int(engine.comp)) / sps         # where the ear is
+	var began := floorf((pos - 1) / sps) - at           # where the pattern began
+	return posmod(int(roundf(heard - began)), Patterns.steps(cur_pattern()))
+
+
+func _catch_notes(source: String, ns: PackedInt32Array, fresh: bool, vel: float) -> void:
+	var step := _step_now()
+	if step < 0 or not mode in ["seq", "synth"]:
+		return
+	var notes := cur_notes(true)
+	var st = notes[step]
+	var now := Time.get_ticks_msec()
+	if st == null or (fresh and now - int(_catch_new.get(step, 0)) > 400):
+		st = {"n": [], "len": 1, "vel": vel}
+		notes[step] = st
+	_catch_new[step] = now
+	for n in ns:
+		if not (st["n"] as Array).has(n):
+			(st["n"] as Array).append(n)
+	_catch_open[source] = [step, now]
+	_pattern_changed()
+
+
+func _catch_end(source: String) -> void:
+	if not _catch_open.has(source):
+		return
+	var from: Array = _catch_open[source]
+	_catch_open.erase(source)
+	var steps := (Time.get_ticks_msec() - int(from[1])) / 1000.0 * Cfg.SR / float(engine.samples_per_step())
+	var st = Patterns.note_at(cur_pattern(), int(song["lane"]), int(from[0]))
+	if st != null:
+		st["len"] = clampi(int(roundf(steps)), 1, Patterns.steps(cur_pattern()))
+		_pattern_changed()
+
+
+func _catch_drum(d: int, vel: float) -> void:
+	var step := _step_now()
+	if step < 0:
+		return
+	cur_pattern()["drums"][d][step] = 2 if vel > 0.95 else 1
+	apply_pattern()
+	changed.emit("steps")
+
+
+# ==================================================================== song
+
+func select_section(i: int) -> void:
+	var chain: Array = song["chain"]
+	if chain.is_empty():
+		return
+	sel_section = clampi(i, 0, chain.size() - 1)
+	if engine.song_on and bool(song.get("song_loop", false)):
+		_apply_loop()
+	elif not engine.playing:
+		engine.seek(roundi(Chain.start_of(chain, sel_section) * Cfg.STEPS * engine.samples_per_step()))
+	changed.emit("chain")
+	changed.emit("knobs")
+
+
+func cur_section() -> Dictionary:
+	var chain: Array = song["chain"]
+	return chain[clampi(sel_section, 0, chain.size() - 1)] if not chain.is_empty() else {}
+
+
+func _chain_changed() -> void:
+	apply_chain()
+	if engine.song_on:
+		_apply_loop()
+	changed.emit("chain")
+	changed.emit("knobs")
+
+
+## A new section after the chosen one: a copy of it, or the next pattern.
+func add_section(copy: bool = false) -> void:
+	var chain: Array = song["chain"]
+	if Chain.total(chain) >= Chain.MAX_BARS:
+		toast.emit("The song is as long as it can get.")
+		return
+	var s: Dictionary
+	if copy and not chain.is_empty():
+		s = cur_section().duplicate(true)
+	else:
+		var pat := int(song["pattern"]) if chain.is_empty() else int(cur_section()["pat"])
+		s = Chain.section(pat, 4, Chain.NAMES[mini(chain.size(), Chain.NAMES.size() - 1)])
+	sel_section = clampi(sel_section + 1, 0, chain.size())
+	chain.insert(sel_section, s)
+	_chain_changed()
+
+
+func remove_section() -> void:
+	var chain: Array = song["chain"]
+	if chain.size() <= 1:
+		toast.emit("A song needs at least one section.")
+		return
+	chain.remove_at(sel_section)
+	sel_section = clampi(sel_section, 0, chain.size() - 1)
+	_chain_changed()
+
+
+func move_section(by: int) -> void:
+	var chain: Array = song["chain"]
+	var to := clampi(sel_section + by, 0, chain.size() - 1)
+	if to == sel_section:
+		return
+	var s: Dictionary = chain[sel_section]
+	chain.remove_at(sel_section)
+	chain.insert(to, s)
+	sel_section = to
+	_chain_changed()
+
+
+## Let a part of the chosen section rest, or play again.
+func toggle_section_part(part: String) -> void:
+	var off: Array = cur_section().get("off", [])
+	if off.has(part):
+		off.erase(part)
+	else:
+		off.append(part)
+	_chain_changed()
+
+
+func rename_section(text: String) -> void:
+	cur_section()["name"] = text.strip_edges().left(16)
+	changed.emit("chain")
+
+
+## Repeat the chosen section over and over (true) or play the song through.
+func set_song_loop(on: bool) -> void:
+	song["song_loop"] = on
+	_apply_loop()
+	changed.emit("transport")
+
+
+## From here on PLAY means the song (true) or the pattern (false).
+func _song_run(on: bool) -> void:
+	on = on and engine.FULL and not (song["chain"] as Array).is_empty()
+	if bool(engine.song_on) == on:
+		return
+	engine.song_on = on
+	_apply_loop()
+	if not on:
+		engine.pattern = int(song["pattern"])
+
+
+## How long the song is, in samples.
+func song_samples() -> int:
+	return int(Chain.total(song["chain"]) * Cfg.STEPS * engine.samples_per_step())
+
+
+# =================================================================== parts
+
+## Choose a fader: a part (0 to 7, see Chain.PARTS).
+func select_part(i: int) -> void:
+	sel_part = clampi(i, 0, Chain.PARTS.size() - 1)
+	changed.emit("mix")
+	changed.emit("knobs")
+
+
+func set_part_level(i: int, v: float) -> void:
+	song["parts"][Chain.PARTS[i]]["level"] = clampf(v, 0.0, 1.0)
+	engine.set_part(i, 0, clampf(v, 0.0, 1.0))
+	changed.emit("mix")
+
+
+func toggle_part_mute(i: int) -> void:
+	var p: Dictionary = song["parts"][Chain.PARTS[i]]
+	p["mute"] = 0 if int(p["mute"]) != 0 else 1
+	engine.set_part(i, 5, float(p["mute"]))
+	changed.emit("mix")
+
+
+func _part_knobs() -> Array:
+	var p: Dictionary = song["parts"][Chain.PARTS[sel_part]]
+	var name := Chain.PART_NAMES[sel_part]
+	var lv := float(p["level"])
+	return [
+		_knob(name + " level", lv, Song.pct(lv)),
+		_knob("Pan", float(p["pan"]) * 0.5 + 0.5, _pan_text(float(p["pan"]))),
+		_knob("Width", float(p["width"]), Song.pct(float(p["width"]))),
+		_knob("Space", float(p["send"]) * 0.5, Song.pct(float(p["send"]))),
+	]
+
+
+func _set_part_knob(i: int, v: float) -> void:
+	var p: Dictionary = song["parts"][Chain.PARTS[sel_part]]
+	match i:
+		0: p["level"] = v
+		1: p["pan"] = _snap_pan(v)
+		2: p["width"] = v
+		3: p["send"] = v * 2.0
+	apply_parts()
+	changed.emit("mix")
+
+
+# ==================================================================== kits
+
+func set_kit(kit: Array, kit_name: String) -> void:
+	song["kit"] = kit.duplicate(true)
+	song["kit_name"] = kit_name
+	for d in Cfg.DRUMS:
+		apply_drum(d)
+	changed.emit("kit")
+	changed.emit("select")
+	changed.emit("knobs")
+
+
+## Put another kind of drum on a pad. It starts with its knobs in the middle.
+func set_drum_kind(d: int, kind: int) -> void:
+	var was: Array = song["kit"][d]
+	song["kit"][d] = [clampi(kind, 0, Sounds.KINDS.size() - 1), 0.5, 0.5, 0.5, float(was[4])]
+	song["kit_name"] = "Mine"
+	apply_drum(d)
+	changed.emit("kit")
+	changed.emit("select")
+	changed.emit("knobs")
+
+
+func drum_name(d: int) -> String:
+	return Sounds.KINDS[int(song["kit"][d][0])] if engine.FULL else Drums.NAMES[d]
 
 
 # =============================================================== transport
@@ -1890,13 +2668,17 @@ func set_pattern_run(what: String, on: bool) -> void:
 func toggle_play() -> void:
 	if engine.playing or engine.count_in_left > 0:
 		engine.stop_transport()
+		if mode != "song":
+			_song_run(false)
 	else:
+		_song_run(mode == "song")
 		engine.play()
 	changed.emit("transport")
 
 
 func stop() -> void:
 	engine.stop_transport()
+	_song_run(mode == "song")
 	changed.emit("transport")
 
 
@@ -1921,6 +2703,8 @@ func map_go(bar: float) -> void:
 
 func toggle_record() -> void:
 	engine.rec_track = int(song["track"])
+	if not engine.playing:
+		_song_run(mode == "song")
 	engine.toggle_record()
 	changed.emit("transport")
 
@@ -1935,7 +2719,7 @@ func set_track(t: int) -> void:
 
 func set_loop_on(on: bool) -> void:
 	song["loop_on"] = on
-	engine.set_loop(on, int(song["loop_start"]), int(song["loop_bars"]))
+	_apply_loop()
 	changed.emit("tape")
 
 
@@ -2012,6 +2796,7 @@ static func make_default_sample() -> PackedFloat32Array:
 	return out
 
 
+## Give the chosen sound a recording of its own.
 func set_sample(data: PackedFloat32Array) -> void:
 	if data.size() < 64:
 		return
@@ -2023,12 +2808,98 @@ func set_sample(data: PackedFloat32Array) -> void:
 	var copy := data.duplicate()
 	for i in copy.size():
 		copy[i] *= g
-	engine.set_sample(copy)
+	samples[int(song["slot"])] = copy
+	_samples_dirty = true
+	_push_sample(int(song["slot"]))
 	changed.emit("sample")
 
 
+## The recording the chosen sound plays.
 func sample_snapshot() -> PackedFloat32Array:
-	return engine.get_sample()
+	return engine.slot_sample(int(song["slot"]))
+
+
+static var _aah := PackedFloat32Array()
+
+## Hand slot `i` what it plays: its own recording, or something to start with:
+## a sung note for the Sampler, a drum break for the Chopper. Draw gets its wave.
+func _push_sample(i: int) -> void:
+	var s: Dictionary = song["slots"][i]
+	var id := String(s["engine"])
+	engine.set_wave(i, _floats(s["wave"]) if id == "draw" else PackedFloat32Array())
+	if samples.has(i):
+		engine.set_slot_sample(i, samples[i])
+	elif id == "chopper":
+		engine.set_slot_beat(i, Library.break_beat(int(s.get("break", 0))))
+	elif id == "sampler":
+		if _aah.is_empty():
+			_aah = make_default_sample()
+		engine.set_slot_sample(i, _aah)
+	else:
+		engine.set_slot_sample(i, PackedFloat32Array())
+
+
+## The wave drawn by hand for the Draw engine: 64 heights from -1 to 1.
+func set_drawing(points: Array) -> void:
+	slot()["wave"] = points
+	engine.set_wave(int(song["slot"]), _floats(points))
+	changed.emit("sample")
+
+
+## Play the drum pattern into the chosen sound's sample, to be cut up by the
+## Chopper: what jungle producers did with other people's records.
+func drums_to_sample() -> bool:
+	if Patterns.drums_empty(cur_pattern()):
+		toast.emit("There is no beat in this pattern yet.")
+		return false
+	var sps: float = engine.samples_per_step()
+	var n := Patterns.steps(cur_pattern())
+	var out := PackedFloat32Array([n * sps])
+	for d in Cfg.DRUMS:
+		var p: Array = song["kit"][d]
+		var row: Array = cur_pattern()["drums"][d]
+		for s in n:
+			if int(row[s]) > 0:
+				var late := float(song["swing"]) * sps * 0.5 if s % 2 == 1 else 0.0
+				var loud := float(p[4]) * float(p[4]) * (1.0 if int(row[s]) == 2 else 0.72)
+				out.append_array(PackedFloat32Array([int(p[0]), float(p[1]), float(p[2]), float(p[3]), loud, s * sps + late]))
+	var i := int(song["slot"])
+	engine.set_slot_beat(i, out)
+	samples[i] = engine.slot_sample(i)
+	_samples_dirty = true
+	changed.emit("sample")
+	return true
+
+
+## Read the recordings that belong to a project. `from` is a folder or the
+## beginning of a file name.
+func _read_samples(from: String) -> void:
+	samples = {}
+	for i in Cfg.SLOTS:
+		var path := "%ssample%d.wav" % [from, i + 1]
+		if FileAccess.file_exists(path):
+			var data := Files.read_float_mono(path)
+			if data.size() > 64:
+				samples[i] = data
+	# before version 3 there was one recording for the whole project
+	if samples.is_empty() and FileAccess.file_exists(from + "sample.wav"):
+		var data := Files.read_float_mono(from + "sample.wav")
+		if data.size() > 64:
+			for i in Cfg.SLOTS:
+				if String(song["slots"][i]["engine"]) == "sampler":
+					samples[i] = data
+	_samples_dirty = false
+
+
+func _write_samples(to: String) -> void:
+	for i in Cfg.SLOTS:
+		var path := "%ssample%d.wav" % [to, i + 1]
+		if samples.has(i):
+			Files.write_float_mono(path, samples[i])
+		elif FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	if FileAccess.file_exists(to + "sample.wav"):
+		DirAccess.remove_absolute(to + "sample.wav")
 
 
 func load_sample_file(path: String) -> bool:
@@ -2133,7 +3004,9 @@ func autosave() -> void:
 	song["name"] = project_name
 	song["fx_lane"] = Array(engine.fx_lane())
 	Files.write_json("user://autosave.json", song)
-	Files.write_float_mono("user://autosave_sample.wav", _sample_without_guard())
+	if _samples_dirty:
+		_samples_dirty = false
+		_write_samples("user://autosave_")
 	autosave_tape()
 	save_settings()
 
@@ -2154,10 +3027,6 @@ func autosave_tape() -> void:
 				DirAccess.remove_absolute(path)
 		else:
 			Files.write_float_mono(path, data)
-
-
-func _sample_without_guard() -> PackedFloat32Array:
-	return engine.get_sample()
 
 
 func project_dir(project: String) -> String:
@@ -2186,7 +3055,7 @@ func save_project(project: String) -> bool:
 	song["name"] = project_name
 	song["fx_lane"] = Array(engine.fx_lane())
 	var ok := Files.write_json(dir + "/song.json", song) == OK
-	Files.write_float_mono(dir + "/sample.wav", _sample_without_guard())
+	_write_samples(dir + "/")
 	for t in Cfg.TRACKS:
 		var data: PackedFloat32Array = engine.tape_samples(t)
 		var path := "%s/track%d.wav" % [dir, t + 1]
@@ -2217,9 +3086,9 @@ func load_project(project: String) -> bool:
 	await get_tree().process_frame
 	song = Song.repair(data)
 	project_name = Files.safe_name(project)
-	var smp := Files.read_float_mono(dir + "/sample.wav")
-	if smp.size() > 64:
-		set_sample(smp)
+	_read_samples(dir + "/")
+	_samples_dirty = true
+	_forget_patterns()
 	for t in Cfg.TRACKS:
 		var samples := Files.read_float_mono("%s/track%d.wav" % [dir, t + 1])
 		engine.set_tape_samples(t, samples)
@@ -2285,8 +3154,9 @@ func send_project(show: bool = true) -> String:
 	song["fx_lane"] = Array(engine.fx_lane())
 	var parts := {
 		"song.json": JSON.stringify(song, "\t").to_utf8_buffer(),
-		"sample.wav": Files.wav_from_floats(_sample_without_guard()),
 	}
+	for i in samples:
+		parts["sample%d.wav" % (int(i) + 1)] = Files.wav_from_floats(samples[i])
 	for t in Cfg.TRACKS:
 		var data: PackedFloat32Array = engine.tape_samples(t)
 		if not data.is_empty():
@@ -2314,6 +3184,8 @@ func send_project(show: bool = true) -> String:
 ## Open a project somebody sent. It joins the saved projects under its own name.
 func open_project_file(path: String) -> bool:
 	var names: PackedStringArray = ["song.json", "sample.wav"]
+	for i in Cfg.SLOTS:
+		names.append("sample%d.wav" % (i + 1))
 	for t in Cfg.TRACKS:
 		names.append("track%d.wav" % (t + 1))
 	var parts := Zip.read(path, names)
@@ -2339,6 +3211,15 @@ func open_project_file(path: String) -> bool:
 	return await load_project(project)
 
 
+## What could be taken back belonged to another project.
+func _forget_patterns() -> void:
+	_pat_undo.clear()
+	_pat_redo.clear()
+	_fam_undo.clear()
+	catching = false
+	big = false
+
+
 func delete_project(project: String) -> void:
 	var dir := project_dir(project)
 	if not DirAccess.dir_exists_absolute(dir):
@@ -2352,7 +3233,9 @@ func new_project() -> void:
 	engine.stop_transport()
 	release_all()
 	engine.tape_clear()
-	engine.set_sample(make_default_sample())
+	samples = {}
+	_samples_dirty = true
+	_forget_patterns()
 	song = Song.new_song()
 	project_name = "untitled"
 	mode = "synth"
@@ -2380,7 +3263,9 @@ func export_folder() -> String:
 
 
 ## How many samples an export would be: the loop repeated, or the whole tape.
-func export_length(laps: int) -> int:
+func export_length(laps: int, whole_song: bool = false) -> int:
+	if whole_song:
+		return song_samples()
 	if bool(song["loop_on"]):
 		return (engine.loop_b - engine.loop_a) * maxi(laps, 1)
 	var end_pos: int = engine.tape_end()
@@ -2389,8 +3274,14 @@ func export_length(laps: int) -> int:
 	return end_pos
 
 
+## Is there a song to export, or only a pattern?
+func has_song() -> bool:
+	return engine.FULL and (song["chain"] as Array).size() > 0 and (mode == "song" or (song["chain"] as Array).size() > 1)
+
+
 ## Render the song to a 16-bit stereo WAV file. Returns the path, or "".
-func export_wav(path: String = "", laps: int = 4) -> String:
+## `whole_song` plays the sections of SONG, otherwise it is the loop or the tape.
+func export_wav(path: String = "", laps: int = 4, whole_song: bool = false) -> String:
 	if busy != "":
 		return ""
 	if path == "":
@@ -2400,8 +3291,22 @@ func export_wav(path: String = "", laps: int = 4) -> String:
 	progress = 0.0
 	release_all()
 	await get_tree().process_frame
-	var use_loop := bool(song["loop_on"])
-	var body := export_length(laps)
+	var pcm: PackedByteArray = await _render(laps, whole_song, 0, 0.0, 1.0)
+	var err := Files.write_pcm16_stereo(path, pcm)
+	busy = ""
+	if err != OK:
+		toast.emit("Could not write the file.")
+		return ""
+	last_export = path
+	toast.emit("Exported %s" % path.get_file())
+	changed.emit("transport")
+	return path
+
+
+## Play everything (or only `parts`, as bits) as fast as the computer can.
+func _render(laps: int, whole_song: bool, parts: int, from: float, to: float) -> PackedByteArray:
+	var use_loop := bool(song["loop_on"]) and not whole_song
+	var body := export_length(laps, whole_song)
 	var tail := Cfg.SR * 3
 	var n := Cfg.BLOCK
 	@warning_ignore("integer_division")
@@ -2409,7 +3314,11 @@ func export_wav(path: String = "", laps: int = 4) -> String:
 	@warning_ignore("integer_division")
 	var body_blocks := body / n
 	var pcm := PackedByteArray()
-	engine.export_begin(engine.loop_a if use_loop else 0, use_loop)
+	var was_song: bool = engine.song_on
+	engine.song_on = whole_song
+	if not whole_song:
+		engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
+	engine.export_begin(engine.loop_a if use_loop else 0, use_loop, parts)
 	var chunk := 344 if engine.FULL else 8       # about a second at a time
 	var done := 0
 	var started := Time.get_ticks_msec()
@@ -2423,16 +3332,72 @@ func export_wav(path: String = "", laps: int = 4) -> String:
 		pcm.append_array(engine.export_pcm(count))
 		done += count
 		if Time.get_ticks_msec() - started > 30:
-			progress = float(done) / blocks
+			progress = lerpf(from, to, float(done) / blocks)
 			await get_tree().process_frame
 			started = Time.get_ticks_msec()
 	engine.export_end()
-	var err := Files.write_pcm16_stereo(path, pcm)
+	engine.song_on = was_song
+	_apply_loop()
+	return pcm
+
+
+## Every part in a file of its own, for mixing in another program: drums, the
+## four note tracks, FAM, its kick, and the tape tracks. One zip file.
+func export_parts(laps: int = 4, whole_song: bool = false) -> String:
+	if busy != "" or not engine.FULL:
+		return ""
+	busy = "Exporting the parts"
+	progress = 0.0
+	release_all()
+	await get_tree().process_frame
+	var used := used_parts(whole_song)
+	var files := {}
+	for i in used.size():
+		var bit: int = used[i]
+		var part_name: String = Chain.PART_NAMES[bit].to_lower() if bit < 8 else "tape-%d" % (bit - 7)
+		var pcm: PackedByteArray = await _render(laps, whole_song, 1 << bit, float(i) / used.size(), float(i + 1) / used.size())
+		files["%s-%s.wav" % [project_name, part_name]] = Files.wav_from_pcm16_stereo(pcm)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "-")
+	var path := export_folder().path_join("%s-parts-%s.zip" % [project_name, stamp])
+	busy = "Packing"
+	var err: int = await Zip.write(path, files, func(done: float):
+		progress = done
+		await get_tree().process_frame)
 	busy = ""
 	if err != OK:
 		toast.emit("Could not write the file.")
 		return ""
 	last_export = path
-	toast.emit("Exported %s" % path.get_file())
+	toast.emit("Exported %d parts." % files.size())
 	changed.emit("transport")
 	return path
+
+
+## The parts that play anything: 0-7 as in Chain.PARTS, 8-11 the tape tracks.
+func used_parts(whole_song: bool) -> Array:
+	var used := {}
+	var list: Array = []
+	if whole_song:
+		for s in song["chain"]:
+			if not list.has(int(s["pat"])):
+				list.append(int(s["pat"]))
+	else:
+		list = [int(song["pattern"])]
+	for i in list:
+		var pat: Dictionary = song["patterns"][i]
+		if bool(song["drum_on"]) and not Patterns.drums_empty(pat):
+			used[0] = true
+		for t in Patterns.LANES:
+			if bool(song["seq_on"]) and not Patterns.lane_empty(pat, t):
+				used[1 + t] = true
+		for q in 2:
+			if bool(song[["fam_on", "kick_on"][q]]):
+				for x in pat["fam"][["v", "k"][q]]["on"]:
+					if int(x) != 0:
+						used[5 + q] = true
+	for t in Cfg.TRACKS:
+		if engine.tape_has(t):
+			used[8 + t] = true
+	var out := used.keys()
+	out.sort()
+	return out

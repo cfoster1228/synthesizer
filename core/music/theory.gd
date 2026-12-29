@@ -18,10 +18,11 @@ const SCALES := {
 	"mixolydian": [0, 2, 4, 5, 7, 9, 10],
 	"harmonic minor": [0, 2, 3, 5, 7, 8, 11],
 	"chromatic": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+	"phrygian": [0, 1, 3, 5, 7, 8, 10],
 }
 const SCALE_ORDER: PackedStringArray = [
 	"major", "minor", "major pentatonic", "minor pentatonic", "blues",
-	"dorian", "mixolydian", "harmonic minor", "chromatic",
+	"dorian", "mixolydian", "harmonic minor", "chromatic", "phrygian",
 ]
 ## Five- and six-note scales borrow chords from a seven-note parent.
 const CHORD_PARENT := {

@@ -240,14 +240,14 @@ void render_choir(synth_t *s, voice_t *v, float *out, int n, double f, double e0
     /* ah, eh, ee, oh, oo: the four strongest resonances of a singer's mouth, in Hz and in loudness */
     static const float HZ[5][4] = {{690, 1130, 2600, 3300}, {450, 1750, 2550, 3300}, {290, 2050, 2900, 3500}, {430, 820, 2600, 3200}, {330, 640, 2500, 3200}};
     static const float AMP[5][4] = {{1.0f, 0.55f, 0.28f, 0.18f}, {1.0f, 0.42f, 0.32f, 0.18f}, {1.0f, 0.30f, 0.30f, 0.20f}, {1.0f, 0.50f, 0.10f, 0.06f}, {1.0f, 0.30f, 0.05f, 0.03f}};
-    static const float LEVEL[5] = {1.0f, 1.25f, 1.5f, 1.25f, 1.55f};
+    static const float LEVEL[5] = {1.45f, 1.35f, 1.4f, 1.3f, 1.15f};
     const float *k = s->k, *saw = tab_sets[T_SAW][table_band(f * 1.02)];
     double x = clampd(k[0] + s->lfo * s->mot[2] * 0.35 + v->accent * 0.1, 0.0, 1.0) * 4.0, size = pow(2.0, (k[1] - 0.5) * 1.1), inc[3];
     int a = (int)x < 3 ? (int)x : 3, i, q;
     float mix = (float)(x - a), amp[4], breath = k[2] * k[2] * 0.8f, voiced = 1.0f - 0.7f * k[2], gain, e, de;
     svf_t b[4];
     for (q = 0; q < 4; q++) {
-        double hz = HZ[a][q] * pow(HZ[a + 1][q] / HZ[a][q], mix) * size, damping = 0.13 + 0.02 * q;
+        double hz = HZ[a][q] * pow(HZ[a + 1][q] / HZ[a][q], mix) * size, damping = q ? 0.13 + 0.02 * q : 0.30;
         if (q == 0 && hz < f * 1.02)
             hz = f * 1.02;              /* singers open their mouth for high notes */
         b[q] = svf(hz, damping);

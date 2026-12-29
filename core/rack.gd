@@ -44,6 +44,64 @@ static func fresh() -> Dictionary:
 	return {"k": DEFAULTS.duplicate(true), "on": [0, 0, 0, 0, 0]}
 
 
+## The second dozen pads, Sprocket's own (native/src/rack2.c). Pads 12 to 23.
+const NAMES2: PackedStringArray = ["Riser", "Boom", "Stop", "Back", "Freeze", "Thin", "Pitch", "Pump", "Talk", "Roll", "Vinyl", "Cut"]
+const ABOUT2: PackedStringArray = [
+	"Something is coming", "Something has arrived", "Someone pulls the record player's plug", "The last moment, backwards",
+	"Time stands still", "Takes the bass away", "Everything higher or lower", "Ducks on every beat",
+	"The whole song says wow", "Repeats faster and faster", "An old, dusty record", "Silence, for as long as you hold it",
+]
+const KNOBS2 := [
+	["Length", "Height", "Level", "Tone"], ["Pitch", "Length", "Noise", "Level"], ["Time", "", "", ""], ["Length", "Mix", "", ""],
+	["Grain", "Spread", "Mix", "Dark"], ["Cutoff", "Reso", "", ""], ["Shift", "Mix", "", ""], ["Depth", "Length", "", ""],
+	["Vowel", "Motion", "Speed", "Mix"], ["Start", "Speed up", "", "Mix"], ["Crackle", "Wobble", "Old", "Mix"], ["Leave", "", "", ""],
+]
+const DEFAULTS2 := [
+	[64, 76, 70, 50], [50, 64, 64, 90], [50, 0, 0, 0], [40, 127, 0, 0], [64, 38, 127, 100], [70, 38, 0, 0],
+	[127, 127, 0, 0], [102, 76, 0, 0], [50, 100, 64, 127], [48, 48, 0, 127], [64, 50, 64, 127], [0, 0, 0, 0],
+]
+const BARS: PackedStringArray = ["2 beats", "1 bar", "2 bars", "4 bars"]
+const BACKS: PackedStringArray = ["1/16", "1/8", "1/4", "1/2"]
+const ROLLS: PackedStringArray = ["1/4", "1/8", "1/16", "1/32"]
+const TWICE: PackedStringArray = ["1 beat", "2 beats", "1 bar", "2 bars"]
+
+
+static func fresh2() -> Array:
+	return DEFAULTS2.duplicate(true)
+
+
+static func repair2(k) -> Array:
+	if not (k is Array) or (k as Array).size() != NAMES2.size():
+		return fresh2()
+	return k
+
+
+static func pack2(k: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for knobs in k:
+		for v in knobs:
+			out.append(float(v))
+	return out
+
+
+static func choices2(pad: int, i: int) -> int:
+	if (i == 0 and pad in [0, 3, 9]) or (i == 1 and pad == 9):
+		return 4
+	return 25 if i == 0 and pad == 6 else 0
+
+
+static func text2(pad: int, i: int, v: float) -> String:
+	var n := choices2(pad, i)
+	if n > 0:
+		var c := clampi(int(v * n / 128.0), 0, n - 1)
+		match pad:
+			0: return BARS[c]
+			3: return BACKS[c]
+			6: return "%+d st" % (c - 12) if c != 12 else "0"
+			_: return ROLLS[c] if i == 0 else TWICE[c]
+	return str(int(round(v / 1.27)))
+
+
 static func repair(r) -> Dictionary:
 	var want := fresh()
 	if not (r is Dictionary) or not (r.get("k") is Array) or (r["k"] as Array).size() != NAMES.size():

@@ -1946,6 +1946,30 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
         engine_unlock(e);
         return 1;
     }
+    if (op == PUT_SLOT_BEAT) {          /* length in samples; then each hit: kind, tune, decay, tone, loudness, when */
+        int len = clampi(n > 0 ? (int)f[0] : 0, 256, SRATE * 12);
+        float *b = calloc((size_t)len, sizeof(float));
+        double pk = 0.001;
+        for (i = 1; b && i + 6 <= n; i += 6) {
+            int hl, at = (int)f[i + 5];
+            float p[4] = {f[i + 1], f[i + 2], f[i + 3], 0.8f}, *h = drum_make(clampi((int)f[i], 0, DRUM_KINDS - 1), p, &hl);
+            for (j = 0; j < hl; j++)    /* what rings past the end comes round to the front */
+                if (at + j >= 0)
+                    b[(at + j) % len] += h[j] * f[i + 4];
+            free(h);
+        }
+        if (!b)
+            return 0;
+        for (i = 0; i < len; i++) {     /* pressed a little, as if it came off a record */
+            b[i] = tanhf(b[i] * 1.8f);
+            pk = fmax(pk, fabs(b[i]));
+        }
+        for (i = 0; i < len; i++)
+            b[i] *= (float)(0.8 / pk);
+        engine_put(e, PUT_SLOT_SAMPLE, index, b, len);
+        free(b);
+        return 1;
+    }
     if (op == PUT_SLOT_SAMPLE || op == PUT_WAVE) {
         int slot = clampi(index, 0, SLOTS - 1);
         void *old;

@@ -75,6 +75,12 @@ static func write_pcm16_stereo(path: String, pcm: PackedByteArray) -> int:
 	return OK
 
 
+static func wav_from_pcm16_stereo(pcm: PackedByteArray) -> PackedByteArray:
+	var out := wav_header(2, Cfg.SR, 16, pcm.size(), false)
+	out.append_array(pcm)
+	return out
+
+
 ## Load any ordinary WAV file as mono floats at the instrument's sample rate.
 static func load_wav_mono(path: String, max_seconds: float = 20.0) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

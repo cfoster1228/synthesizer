@@ -14,7 +14,7 @@ const DRUMS := 8
 ## Steps in a pattern (sixteenth notes in one bar of 4/4).
 const STEPS := 16
 ## Pattern slots per project.
-const PATTERNS := 8
+const PATTERNS := 16
 ## Sound slots per project.
 const SLOTS := 8
 ## Tape tracks.
@@ -25,4 +25,4 @@ const TAPE_CHUNK := 65536
 const TAPE_SECONDS := 480
 
 const APP_NAME := "Sprocket"
-const VERSION := "0.2"
+const VERSION := "0.3"
