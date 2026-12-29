@@ -6,8 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define VOICE_GAIN 0.32
-
 /* ---------------------------------------------------------- random numbers */
 
 static uint32_t pcg_next(pcg_t *r)
@@ -154,10 +152,11 @@ static inline float sinr(double x)
 
 /* ---------------------------------------------------------------- settings */
 
-static double knob_time(double x, double lo, double hi)
+double synth_knob_time(double x, double lo, double hi)
 {
     return lo * pow(hi / lo, clampd(x, 0.0, 1.0));
 }
+#define knob_time synth_knob_time
 
 void synth_init(synth_t *s)
 {
@@ -169,6 +168,7 @@ void synth_init(synth_t *s)
     memcpy(s->k, K, sizeof K);
     memcpy(s->envk, EV, sizeof EV);
     s->mot[0] = 0.5f;
+    s->vol = 1.0f;
     s->nrng = 0x2545F491u;
     pcg_seed(&s->rng, 12345);
     table_additive(s->pipes[0], pipes, 7);
@@ -254,13 +254,15 @@ static void pluck(synth_t *s, voice_t *v)
     v->life = (int)(knob_time(s->k[1], 0.25, 10.0) * SRATE * 1.6);
 }
 
-static voice_t *pick_voice(synth_t *s, int note, int origin)
+static voice_t *pick_voice(synth_t *s, int note)
 {
     voice_t *free_v = NULL, *quiet = NULL, *oldest = &s->v[0];
     int i;
+    if (s->engine == E_ACID)            /* one voice, like the box it is modeled on */
+        return &s->v[0];
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
-        if (v->active && v->note == note && v->origin == origin)
+        if (v->active && v->note == note)
             return v;
         if (!v->active) {
             if (!free_v)
@@ -275,15 +277,54 @@ static voice_t *pick_voice(synth_t *s, int note, int origin)
     return free_v ? free_v : quiet ? quiet : oldest;
 }
 
-void synth_note_on(synth_t *s, int note, float vel, int origin)
+/* the note that sounded last and is still held */
+static voice_t *held_voice(synth_t *s)
 {
-    voice_t *v = pick_voice(s, note, origin);
+    voice_t *best = NULL;
+    int i;
+    for (i = 0; i < s->nvoices; i++)
+        if (s->v[i].active && s->v[i].gate && (!best || s->v[i].born > best->born))
+            best = &s->v[i];
+    return best;
+}
+
+/* flags: NOTE_LEGATO slides over from the note that is sounding, NOTE_ACCENT hits harder */
+void synth_note_on(synth_t *s, int note, float vel, int flags)
+{
+    voice_t *v;
     double f = 440.0 * pow(2.0, (note - 69) / 12.0);
+    if (s->engine == E_ACID && s->v[0].active && s->v[0].gate)
+        flags |= NOTE_LEGATO;           /* a key pressed while another is down */
+    if ((flags & NOTE_LEGATO) && s->engine != E_STRING && s->engine != E_CHOPPER && (v = held_voice(s))) {
+        v->note = note;
+        v->freq = f;
+        v->slide = s->engine == E_ACID ? 0.02 + 0.25 * s->k[6] : s->glide_on ? s->glide_t : 0.09;
+        v->born = s->clock;
+        v->accent = (flags & NOTE_ACCENT) ? 1.0f : 0.0f;
+        s->last_freq = f;
+        return;
+    }
+    if (s->engine == E_CHOPPER) {       /* a new slice cuts off the one before, as when chopping a record */
+        int i;
+        for (i = 0; i < s->nvoices; i++)
+            if (s->v[i].active && !s->v[i].fade)
+                s->v[i].fade = 96;
+    }
+    v = pick_voice(s, note);
+    if (s->engine == E_CHOPPER) {
+        int i;
+        for (i = 0; i < s->nvoices; i++)
+            if (!s->v[i].active) {
+                v = &s->v[i];
+                break;
+            }
+    }
     v->note = note;
-    v->origin = origin;
     v->vel = clampf(vel, 0.05f, 1.0f);
     v->freq = f;
     v->freq_cur = (!s->glide_on || s->last_freq <= 0.0) ? f : s->last_freq;
+    v->slide = 0.0;
+    v->accent = (flags & NOTE_ACCENT) ? 1.0f : 0.0f;
     s->last_freq = f;
     v->gate = 1;
     v->stage = ST_ATTACK;
@@ -296,6 +337,8 @@ void synth_note_on(synth_t *s, int note, float vel, int origin)
         v->ph3 = 0.0;
         v->ic1 = v->ic2 = 0.0f;
     }
+    if (s->engine > E_DRAW)
+        voice_start(s, v, flags);
     v->active = 1;
     switch (s->engine) {
     case E_STRING:
@@ -313,23 +356,23 @@ void synth_note_on(synth_t *s, int note, float vel, int origin)
     }
 }
 
-void synth_note_off(synth_t *s, int note, int origin)
+void synth_note_off(synth_t *s, int note)
 {
     int i;
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
-        if (v->active && v->gate && v->note == note && v->origin == origin) {
+        if (v->active && v->gate && v->note == note) {
             v->gate = 0;
             v->stage = ST_RELEASE;
         }
     }
 }
 
-void synth_all_off(synth_t *s, int origin)
+void synth_all_off(synth_t *s)
 {
     int i;
     for (i = 0; i < s->nvoices; i++)
-        if (s->v[i].active && (origin < 0 || s->v[i].origin == origin)) {
+        if (s->v[i].active) {
             s->v[i].gate = 0;
             s->v[i].stage = ST_RELEASE;
         }
@@ -400,27 +443,24 @@ static double advance_env(synth_t *s, voice_t *v, int n)
     return e;
 }
 
-static void render_sawmill(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+/* one wave (or a mix of two), a second copy slightly out of tune, and a filter that carves it */
+typedef struct { double fat; float cutoff, reso, snap, sub, noise, drive; } carve_t;
+static void render_carved(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1, const float *ta, const float *tb,
+                          float mix, const carve_t *c)
 {
-    /* knobs: 0 Shape  1 Fat  2 Cutoff  3 Reso  4 Snap  5 Sub  6 Noise  7 Drive */
-    const float *k = s->k;
-    double x = clampd(k[0], 0.0, 1.0) * 3.0;
-    int seg = (int)x < 2 ? (int)x : 2, i;
-    float mix = (float)(x - seg);
-    double fat = k[1], det = fat * 0.012;
-    int band = table_band(f * (1.0 + det));
-    const float *ta = tab_sets[seg][band], *tb = tab_sets[seg + 1][band];
+    int i;
+    double fat = c->fat, det = fat * 0.012;
     double inc = f * (1.0 - det) * TSIZE / SRATE, inc2 = f * (1.0 + det) * TSIZE / SRATE, inc3 = f * 0.5 * TSIZE / SRATE;
-    float lvl2 = (float)(clampd(fat * 5.0, 0.0, 1.0) * 0.8), sub = k[5], noise = k[6] * 0.6f, drive = 1.0f + k[7] * 7.0f;
-    int full = lvl2 > 0.0f || sub > 0.0f || noise > 0.0f || k[7] > 0.0f;
+    float lvl2 = (float)(clampd(fat * 5.0, 0.0, 1.0) * 0.8), sub = c->sub, noise = c->noise * 0.6f, drive = 1.0f + c->drive * 7.0f;
+    int full = lvl2 > 0.0f || sub > 0.0f || noise > 0.0f || c->drive > 0.0f;
     double norm = 1.0 / (1.0 + lvl2 * 0.6 + sub * 0.5), emid = (e0 + e1) * 0.5, fc, g, kq, gain;
     float a1, a2, a3, ic1 = v->ic1, ic2 = v->ic2, e, de;
     double ph = v->ph, ph2 = v->ph2, ph3 = v->ph3;
-    fc = 40.0 * pow(2.0, k[2] * 9.0) * pow(f / 261.6, 0.4);
-    fc *= pow(2.0, k[4] * 6.0 * emid + s->lfo * s->mot[2] * 2.5);
+    fc = 40.0 * pow(2.0, c->cutoff * 9.0) * pow(f / 261.6, 0.4);
+    fc *= pow(2.0, c->snap * 6.0 * emid + s->lfo * s->mot[2] * 2.5);
     fc = clampd(fc, 30.0, SRATE * 0.45);
     g = tan(PI * fc / SRATE);
-    kq = 2.0 - 1.9 * clampd(k[3], 0.0, 1.0);
+    kq = 2.0 - 1.9 * clampd(c->reso, 0.0, 1.0);
     a1 = (float)(1.0 / (1.0 + g * (g + kq)));
     a2 = (float)(g * a1);
     a3 = (float)(g * a2);
@@ -463,6 +503,26 @@ static void render_sawmill(synth_t *s, voice_t *v, float *out, int n, double f, 
     v->ph3 = ph3;
     v->ic1 = flush(ic1);
     v->ic2 = flush(ic2);
+}
+
+static void render_sawmill(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+{
+    /* knobs: 0 Shape  1 Fat  2 Cutoff  3 Reso  4 Snap  5 Sub  6 Noise  7 Drive */
+    const float *k = s->k;
+    double x = clampd(k[0], 0.0, 1.0) * 3.0;
+    int seg = (int)x < 2 ? (int)x : 2, band = table_band(f * (1.0 + k[1] * 0.012));
+    carve_t c = {k[1], k[2], k[3], k[4], k[5], k[6], k[7]};
+    render_carved(s, v, out, n, f, e0, e1, tab_sets[seg][band], tab_sets[seg + 1][band], (float)(x - seg), &c);
+}
+
+static void render_draw(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+{
+    /* knobs: 0 Fat  1 Cutoff  2 Reso  3 Snap  4 Bend  5 Sub  6 Noise  7 Drive. Bend slides the drawing towards a sine */
+    const float *k = s->k;
+    int band = table_band(f * (1.0 + k[0] * 0.012));
+    carve_t c = {k[0], k[1], k[2], k[3], k[5], k[6], k[7]};
+    const float *t = s->draw ? s->draw[band] : tab_sets[T_SAW][band];
+    render_carved(s, v, out, n, f, e0, e1, t, tab_sine, clampf(k[4], 0.0f, 1.0f), &c);
 }
 
 static const float FM_RATIOS[10] = {0.5f, 1.0f, 1.5f, 2.0f, 3.0f, 3.5f, 4.0f, 5.0f, 7.0f, 9.0f};
@@ -612,7 +672,7 @@ static void render_sampler(synth_t *s, voice_t *v, float *out, int n, double e0,
     v->spos = pos;
 }
 
-int synth_render(synth_t *s, float *out_played, float *out_seq, int n)
+int synth_render(synth_t *s, float *out, int n)
 {
     int act = 0, i;
     s->clock++;
@@ -622,13 +682,13 @@ int synth_render(synth_t *s, float *out_played, float *out_seq, int n)
     s->lfo = sin(s->lfo_ph);
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
-        float *out;
         double f, e0, e1;
         if (!v->active)
             continue;
-        out = v->origin ? out_seq : out_played;
-        act |= v->origin ? 2 : 1;
-        if (s->glide_on)
+        act = 1;
+        if (v->slide > 0.0)
+            v->freq_cur = v->freq * pow(v->freq_cur / v->freq, exp(-n / (v->slide * SRATE * 0.25)));
+        else if (s->glide_on)
             v->freq_cur = v->freq + (v->freq_cur - v->freq) * exp(-n / (s->glide_t * SRATE * 0.3));
         else
             v->freq_cur = v->freq;
@@ -641,7 +701,13 @@ int synth_render(synth_t *s, float *out_played, float *out_seq, int n)
         case E_STRING: render_string(s, v, out, n, e0, e1); break;
         case E_PIPES: render_table(s, v, out, n, f * 0.5, e0, e1, s->pipes[s->pipes_cur]); break;
         case E_SAMPLER: render_sampler(s, v, out, n, e0, e1); break;
-        default: render_table(s, v, out, n, f, e0, e1, tab_sets[T_SAW][table_band(f)]); break;
+        case E_DRAW: render_draw(s, v, out, n, f, e0, e1); break;
+        case E_STORM: render_storm(s, v, out, n, f, e0, e1); break;
+        case E_ACID: render_acid(s, v, out, n, f, e0, e1); break;
+        case E_SWARM: render_swarm(s, v, out, n, f, e0, e1); break;
+        case E_CHOIR: render_choir(s, v, out, n, f, e0, e1); break;
+        case E_CHOPPER: render_chopper(s, v, out, n, e0, e1); break;
+        default: v->stage = ST_IDLE; break;
         }
         v->env = e1;
         if (v->stage == ST_IDLE)

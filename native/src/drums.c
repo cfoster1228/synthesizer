@@ -21,7 +21,7 @@ void drums_init(drums_t *d)
         float *b = drum_make(i, DEFAULTS[i], &len);
         d->pool[i].buf = b;
         d->pool[i].len = len;
-        d->cur[i] = i;
+        d->cur[i] = d->kind[i] = i;
         memcpy(d->params[i], DEFAULTS[i], sizeof DEFAULTS[i]);
         d->v[0][i].pos = d->v[1][i].pos = -1;
     }
@@ -29,7 +29,7 @@ void drums_init(drums_t *d)
 
 /* Put a freshly made hit in place. A hit that is still ringing keeps the old
  * sound until it ends, so turning a knob never clicks. */
-void drums_swap(drums_t *d, int drum, const float *p, float *buf, int len)
+void drums_swap(drums_t *d, int drum, int kind, const float *p, float *buf, int len)
 {
     int i, c, k, slot = -1;
     for (i = 0; i < HIT_POOL && slot < 0; i++) {
@@ -47,20 +47,26 @@ void drums_swap(drums_t *d, int drum, const float *p, float *buf, int len)
     d->pool[slot].buf = buf;
     d->pool[slot].len = len;
     d->cur[drum] = slot;
+    d->kind[drum] = kind;
     memcpy(d->params[drum], p, 4 * sizeof(float));
 }
 
 void drums_trigger(drums_t *d, int drum, float vel, int origin)
 {
+    int i;
     if (drum < 0 || drum >= DRUMS)
         return;
     d->v[origin][drum].hit = d->cur[drum];
     d->v[origin][drum].pos = 0;
     d->v[origin][drum].gain = clampf(vel, 0.0f, 1.0f);
     d->flash[drum] = 1.0f;
-    if (drum == D_HAT)                  /* a closed hat silences a ringing open hat, like the pedal */
-        d->v[0][D_OPEN_HAT].pos = d->v[1][D_OPEN_HAT].pos = -1;
+    if (d->kind[drum] == 2 || d->kind[drum] == 19 || d->kind[drum] == 21)
+        for (i = 0; i < DRUMS; i++)     /* a closed hat silences a ringing open hat, like the pedal */
+            if (d->kind[i] == 3 || d->kind[i] == 20 || d->kind[i] == 22)
+                d->v[0][i].pos = d->v[1][i].pos = -1;
 }
+
+int drum_is_kick(int kind) { return kind == 0 || (kind >= 8 && kind <= 13); }
 
 void drums_panic(drums_t *d)
 {
@@ -249,9 +255,10 @@ static buf_t bell(double tune, double dec, double tone)
     return o;
 }
 
+/* kinds 0 to 7 are the original drums below, the others are in drumkinds.c */
 float *drum_make(int drum, const float *p, int *len)
 {
-    double tune = pow(2.0, (p[0] - 0.5) * 2.0), dec = p[1], tone = p[2], peak = 0.0001, g;
+    double tune = pow(2.0, (clampf(p[0], 0.0f, 1.0f) - 0.5) * 2.0), dec = clampf(p[1], 0.0f, 1.0f), tone = clampf(p[2], 0.0f, 1.0f), peak = 0.0001, g;
     pcg_t r;
     buf_t o;
     int i, fade;
@@ -264,11 +271,12 @@ float *drum_make(int drum, const float *p, int *len)
     case D_CLAP: o = clap(tune, dec, tone, &r); break;
     case D_TOM: o = tom(tune, dec, tone, &r); break;
     case D_TICK: o = tick(tune, dec, tone, &r); break;
-    default: o = bell(tune, dec, tone); break;
+    case D_BELL: o = bell(tune, dec, tone); break;
+    default: o.b = drum_kind_make(drum, tune, dec, tone, &o.n); break;
     }
     for (i = 0; i < o.n; i++)
         peak = fmax(peak, fabs(o.b[i]));
-    g = 0.9 / peak * p[3] * p[3] * 0.85;
+    g = 0.9 / peak * clampf(p[3], 0.0f, 1.0f) * clampf(p[3], 0.0f, 1.0f) * 0.85;
     for (i = 0; i < o.n; i++)
         o.b[i] = (float)(o.b[i] * g);
     fade = o.n < 256 ? o.n : 256;

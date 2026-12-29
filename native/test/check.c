@@ -73,11 +73,11 @@ static float *kstep(int i) { return steps + 2 + (STEPS + i) * 16; }
 
 /* every note and hit the conductor fires, with the exact sample it lands on */
 extern void (*engine_spy)(int kind, int what, uint64_t when, float vel);
-static struct { int kind, what; uint64_t when; float vel; } ev[4096];
-static int nev;
+static struct { int kind, what; uint64_t when; float vel; } ev[16384];
+static int nev, only;                 /* only: listen for this kind of event, 0 = all */
 static void spy(int kind, int what, uint64_t when, float vel)
 {
-    if (nev < 4096) { ev[nev].kind = kind; ev[nev].what = what; ev[nev].when = when; ev[nev++].vel = vel; }
+    if (nev < 16384 && (!only || kind == only)) { ev[nev].kind = kind; ev[nev].what = what; ev[nev].when = when; ev[nev++].vel = vel; }
 }
 
 static void test_fam(void)
@@ -157,10 +157,12 @@ static void test_timing(void)
     kstep(3)[5] = 3;                    /* four hits in one step */
     engine_put(e, PUT_FAM_STEPS, 0, steps, 2 + 2 * STEPS * 16);
     nev = 0;
+    only = EV_KICK;
     engine_spy = spy;
     CMD(OP_PLAY, 0, 0, 0, 0);
     run(e, 345 * 4);
     engine_spy = NULL;
+    only = 0;
     for (bar = 0; bar < 2; bar++)
         for (i = 0; i < 16; i++) {
             double t = (bar * 16 + i) * sps + ((i & 1) ? 0.3 * sps * 0.5 : 0), dur = sps * ((i & 1) ? 1 - 0.15 : 1 + 0.15);
@@ -193,7 +195,8 @@ static void test_conditions(void)
     printf("Conditions over 8 bars:  every 2nd");
     for (i = 0; i < nev; i++) {
         int b = (int)(ev[i].when / (344 * BLOCK));
-        if (b < 8) q[b][ev[i].kind == 4 ? 2 : ev[i].what == 0 ? 0 : 1] += ev[i].kind == 4 || ev[i].what != 12;
+        if (b < 8 && (ev[i].kind == EV_VOICE || ev[i].kind == EV_KICK))
+            q[b][ev[i].kind == EV_VOICE ? 2 : ev[i].what == 0 ? 0 : 1] += ev[i].kind == EV_VOICE || ev[i].what != 12;
     }
     for (k = 0; k < 2; k++) {
         for (i = 0; i < 8; i++) printf(" %d", q[i][k]);
@@ -202,7 +205,7 @@ static void test_conditions(void)
     for (i = 0; i < 8; i++) printf(" %d", q[i][2]);
     nev = 0;
     run(e, 344 * 64);
-    for (i = 0; i < nev; i++) coin += ev[i].kind == 3 && ev[i].what == 12;
+    for (i = 0; i < nev; i++) coin += ev[i].kind == EV_KICK && ev[i].what == 12;
     engine_spy = NULL;
     printf("   coin: %d of 64\n", coin);
     want(!q[0][0] && q[1][0] && !q[2][0] && q[3][0], "2:2 condition");
@@ -211,17 +214,45 @@ static void test_conditions(void)
     engine_free(e);
 }
 
+/* ---- patterns, sounds and songs in the words the app uses */
+static float words[60000];
+static int nw;
+static void word(float x) { words[nw++] = x; }
+static void hit(int drum, int step, int how) { word((float)drum); word((float)step); word((float)how); word(0); word(0); word(0); }
+/* a note on a track: step, note, length, flags (1 slide, 2 accent), repeats, condition */
+static void note(int step, int n, float len, int flags, int rat, int cond) { word((float)step); word(1); word(0.8f); word(len); word((float)flags); word((float)rat); word((float)cond); word(0); word((float)n); }
+static void put(engine_t *e, int op, int index) { engine_put(e, op, index, words, nw); nw = 0; }
+static void shape(engine_t *e, int pattern, int bars, int len_a) { word((float)bars); word((float)len_a); word(0); word(0); word(0); put(e, PUT_SHAPE, pattern); }
+typedef struct { int engine; float k[8], env[4], mot[4], arp[4]; int fx; float fxp[4]; } patch_t;
+static const patch_t PLAIN = {E_SAWMILL, {0.4f, 0.3f, 0.7f, 0.2f, 0.3f}, {0.02f, 0.3f, 0.7f, 0.3f}, {0.5f}, {0, 3, 1, 0.6f}, 0, {0}};
+static void patch(engine_t *e, int lane, const patch_t *p)
+{
+    int i;
+    word((float)p->engine); word(0); word(1);
+    for (i = 0; i < 8; i++) word(p->k[i]);
+    for (i = 0; i < 4; i++) word(p->env[i]);
+    for (i = 0; i < 4; i++) word(p->mot[i]);
+    for (i = 0; i < 4; i++) word(p->arp[i]);
+    word((float)p->fx);
+    for (i = 0; i < 4; i++) word(p->fxp[i]);
+    for (i = 0; i < 5; i++) word(0);
+    want(nw == PATCH_NUMS, "a sound is as many numbers as it says");
+    put(e, PUT_PATCH, lane);
+}
+static void drum(engine_t *e, int pad, int kind) { word((float)kind); word(0.5f); word(0.5f); word(0.5f); word(0.8f); put(e, PUT_DRUM, pad); }
+static void quiet(engine_t *e, double bpm) { CMD(OP_SET, F_METRONOME, 0, 0, 0); CMD(OP_SET, F_SPACE, 0, 0, 0); CMD(OP_TEMPO, bpm, 0, 0, 0); }
+static double db(double a, double b) { return 20 * log10((a + 1e-9) / (b + 1e-9)); }
+
 static void band(engine_t *e)               /* something to put through the effects */
 {
-    float rows[DRUMS * STEPS] = {0}, notes[STEPS * (3 + MAX_CHORD)] = {0};
     int i;
-    for (i = 0; i < 16; i++) { rows[i] = i % 4 == 0 ? 2 : 0; rows[16 + i] = i % 8 == 4; rows[32 + i] = i % 2 == 0; }
-    for (i = 0; i < 16; i += 4) { float *s = notes + i * 15; s[0] = 3; s[1] = 0.7f; s[2] = 3; s[3] = 48 + i / 2; s[4] = 55; s[5] = 60; }
-    engine_put(e, PUT_DRUM_ROWS, 0, rows, DRUMS * STEPS);
-    engine_put(e, PUT_NOTES, 0, notes, STEPS * (3 + MAX_CHORD));
-    CMD(OP_SET, F_METRONOME, 0, 0, 0);
-    CMD(OP_SET, F_SPACE, 0, 0, 0);
-    CMD(OP_TEMPO, 100, 0, 0, 0);
+    for (i = 0; i < 16; i += 4) hit(0, i, 2);
+    hit(1, 4, 1); hit(1, 12, 1);
+    for (i = 0; i < 16; i += 2) hit(2, i, 1);
+    put(e, PUT_DRUMS, 0);
+    for (i = 0; i < 16; i += 4) { word((float)i); word(3); word(0.7f); word(3); word(0); word(0); word(0); word(0); word(48 + i / 2); word(55); word(60); }
+    put(e, PUT_LANE, 0);
+    quiet(e, 100);
     CMD(OP_LOOP, 1, 0, 1, 0);
 }
 
@@ -299,23 +330,33 @@ static void test_fx_tape(void)
 
 static void test_speed(void)
 {
+    static const int LANE_ENGINE[4] = {E_ACID, E_STORM, E_CHOIR, E_SWARM};
     engine_t *e = engine_new();
-    float rows[DRUMS * STEPS];
-    int i, b, blocks = 827 * 8;
+    int i, j, b, blocks = 827 * 8;
     double t, worst = 0, sum = 0;
-    float k[8] = {0.8f, 0.6f, 0.5f, 0.7f, 0.8f, 0.5f, 0.3f, 0.6f};
+    patch_t p = PLAIN;
     band(e);
-    for (i = 0; i < DRUMS * STEPS; i++) rows[i] = 2;
-    engine_put(e, PUT_DRUM_ROWS, 0, rows, DRUMS * STEPS);
-    engine_put(e, PUT_SOUND, 0, k, 8);
-    CMD(OP_SYNTH_FX, 1, 0, 0, 0);
+    for (i = 0; i < DRUMS * STEPS; i++) hit(i / STEPS, i % STEPS, 2);
+    put(e, PUT_DRUMS, 0);
+    p.k[0] = 0.8f; p.k[1] = 0.6f; p.k[2] = 0.5f; p.k[3] = 0.7f; p.k[4] = 0.8f; p.k[5] = 0.5f; p.k[6] = 0.3f; p.k[7] = 0.6f;
+    p.fx = SFX_ECHO; p.fxp[0] = 0.4f; p.fxp[1] = 0.5f; p.fxp[2] = 0.5f; p.fxp[3] = 0.4f;
+    patch(e, 0, &p);
+    for (j = 0; j < LANES; j++) {
+        p.engine = LANE_ENGINE[j];
+        p.fx = SFX_CHORUS + j;
+        patch(e, 1 + j, &p);
+        for (i = 0; i < 16; i += 2) { word((float)i); word(4); word(0.7f); word(2); word(0); word(0); word(0); word(0); for (b = 0; b < 4; b++) word((float)(45 + b * 4 + i % 5)); }
+        put(e, PUT_LANE, j);
+    }
+    for (i = 0; i < PARTS; i++) CMD(OP_PART, i, PF_WIDTH, 0.5, 0);
+    CMD(OP_PUMP, 0.8, 0.75, 0, 0);
     CMD(OP_SET, F_SPACE, 0.4, 0, 0);
     sound(e, 0, VOICES16[15], 6, 110);
     clear_steps();
     for (i = 0; i < 16; i++) { kstep(i)[0] = 1; vstep(i)[0] = 1; vstep(i)[1] = 48; }
     engine_put(e, PUT_FAM_STEPS, 0, steps, 2 + 2 * STEPS * 16);
     for (i = 0; i < 12; i++) CMD(OP_NOTE_ON, 40 + i * 3, 0.8, 0, 0);
-    CMD(OP_FX_HELD, 0xFFF, 0, 0, 0);
+    CMD(OP_FX_HELD, 0xFFFFFF, 0, 0, 0);
     CMD(OP_FX_FINAL, 0x1F, 0, 0, 0);
     CMD(OP_PLAY, 0, 0, 0, 0);
     for (b = 0; b < blocks; b++) {
@@ -325,7 +366,7 @@ static void test_speed(void)
         sum += t;
         worst = fmax(worst, t);
     }
-    printf("Speed with everything on at once (12 held notes, all drums, FAM, 17 effects): %.1f%% of one core, slowest block %.0f%%\n",
+    printf("Speed with everything on at once (12 held notes, 4 tracks of chords, all drums, FAM, 29 effects): %.1f%% of one core, slowest block %.0f%%\n",
            100 * sum / (blocks * (double)BLOCK / SRATE), 100 * worst / ((double)BLOCK / SRATE));
     engine_free(e);
 }
@@ -360,14 +401,543 @@ static void test_resample(void)
         }
 }
 
+/* ---------------------------------------------------------------- new in 0.3 */
+
+static const char *ENGINE_NAMES[E_COUNT] = {"Saw Mill", "Glass", "String", "Pipes", "Sampler", "Draw", "Storm", "Acid", "Swarm", "Choir", "Chopper"};
+static double mean(const float *x, int n) { double s = 0; int i; for (i = 0; i < n; i++) s += x[i]; return s / (n ? n : 1); }
+
+/* every sound engine: knobs in the middle and at their ends, single notes and chords */
+static void test_engines(void)
+{
+    static float wave[64], samp[SRATE];
+    int g, i, q;
+    for (i = 0; i < 64; i++) wave[i] = (float)(i < 20 ? 1.0 : i < 40 ? -0.3 : -0.8);
+    for (i = 0; i < SRATE; i++) samp[i] = (float)(0.6 * sin(i * 0.05) * exp(-(i % 11025) / 5000.0));
+    printf("Sound engines (one note: loudest 100 ms and lean at low, middle and high; then the worst peak of 60 wild settings)\n");
+    for (g = 0; g < E_COUNT; g++) {
+        engine_t *e = engine_new();
+        patch_t p = PLAIN;
+        double worst = 0, lean = 0;
+        float m[4];
+        p.engine = g;
+        engine_put(e, PUT_WAVE, 0, wave, 64);
+        engine_put(e, PUT_SLOT_SAMPLE, 0, samp, SRATE);
+        for (i = 0; i < 8; i++) p.k[i] = 0.5f;
+        if (g == E_SAMPLER) { p.k[0] = 0; p.k[1] = 1; }
+        if (g == E_CHOPPER) p.k[3] = 0;
+        patch(e, 0, &p);
+        printf("  %-9s", ENGINE_NAMES[g]);
+        for (i = 36; i <= 84; i += 24) {
+            engine_fetch(e, GET_PATCH_LOUDNESS, 0, i, 0, 0, m);
+            printf(" %.3f (%+.3f)", m[1], m[3]);
+            want(m[0] > 0.01f && m[0] < 2.0f, "a sound is neither silent nor wild");
+            want(fabsf(m[3]) < 0.02f, "a sound does not lean off center");
+        }
+        quiet(e, 120);
+        srand(11);
+        for (q = 0; q < 60; q++) {
+            for (i = 0; i < 8; i++) p.k[i] = (rand() & 3) ? (float)(rand() % 101) / 100 : (float)(rand() & 1);
+            for (i = 0; i < 4; i++) { p.env[i] = (float)(rand() % 60) / 100; p.mot[i] = (float)(rand() % 101) / 100; }
+            p.env[3] = 0.1f;
+            patch(e, 0, &p);
+            got = 0;
+            CMD(OP_NOTE_ON, 24 + rand() % 80, 1.0, 0, 0);
+            if (q & 1) CMD(OP_NOTE_ON, 24 + rand() % 80, 1.0, 0, 0);
+            run(e, 60);
+            CMD(OP_ALL_OFF, -1, 0, 0, 0);
+            run(e, 250);
+            want(sane(left, got), "a wild sound stays in bounds");
+            worst = fmax(worst, peak(left, got));
+            if (fabs(mean(left, 60 * BLOCK)) > lean) lean = fabs(mean(left, 60 * BLOCK));
+            want(rms(left + 290 * BLOCK, 20 * BLOCK) < 0.004, "a wild sound ends");
+        }
+        printf("   wild: peak %.2f, lean %.3f\n", worst, lean);
+        engine_free(e);
+    }
+}
+
+/* how loud each drum kind is, how long, and where its weight lies */
+static void test_drums(void)
+{
+    static const char *N[DRUM_KINDS] = {"kick", "snare", "hat", "open hat", "clap", "tom", "tick", "bell", "boom", "punch", "knock", "hard", "stomp", "dust kick", "snap", "buzz", "rim", "dust snare", "big snare", "tin hat", "tin open", "crisp hat", "crisp open", "shaker", "ride", "crash", "tambourine", "fingers", "stack", "conga", "clave", "wood", "zap", "blip", "clang", "blast", "fall down", "backwards", "stab", "shout"};
+    static float h[SRATE * 8];
+    engine_t *e = engine_new();
+    int k, i, n;
+    printf("Drums (peak, loudest 50 ms, length, share below 150 Hz)\n");
+    for (k = 0; k < DRUM_KINDS; k++) {
+        double best = 0, sum = 0, low = 0, all = 0, y = 0, w = 1 - exp(-TAU * 150 / SRATE), y2 = 0;
+        int last = 0;
+        n = engine_fetch(e, GET_DRUM_KIND, k, 500, 500, 500, NULL);
+        want(n > 0 && n < SRATE * 8, "a drum has a length");
+        engine_fetch(e, GET_DRUM_KIND, k, 500, 500, 500, h);
+        for (i = 0; i < n; i++) {
+            sum += h[i] * h[i];
+            if (i >= 2205) sum -= h[i - 2205] * h[i - 2205];
+            best = fmax(best, sum);
+            y += w * (h[i] - y); y2 += w * (y - y2);
+            low += y2 * y2; all += h[i] * h[i];
+            if (fabsf(h[i]) > 0.002f) last = i;
+        }
+        printf("  %2d %-10s %.2f %.3f %5.2fs %3.0f%%%s", k, N[k], peak(h, n), sqrt(best / 2205), last / (double)SRATE, 100 * low / all, k % 4 == 3 ? "\n" : "");
+        want(sane(h, n) && peak(h, n) > 0.1, "a drum sounds");
+        want(fabs(mean(h, n)) < 0.01, "a drum does not lean off center");
+        want(fabsf(h[n - 1]) < 0.001f, "a drum ends quietly");
+    }
+    for (k = 0; k < DRUM_KINDS; k++)
+        for (i = 0; i < 8; i++) {
+            n = engine_fetch(e, GET_DRUM_KIND, k, i & 1 ? 1000 : 0, i & 2 ? 1000 : 0, i & 4 ? 1000 : 0, NULL);
+            want(n > 0 && n < SRATE * 8, "a drum at its extremes has a length");
+            if (n <= 0 || n >= SRATE * 8) { printf("   (kind %d, corner %d: %d)\n", k, i, n); continue; }
+            engine_fetch(e, GET_DRUM_KIND, k, i & 1 ? 1000 : 0, i & 2 ? 1000 : 0, i & 4 ? 1000 : 0, h);
+            want(sane(h, n) && peak(h, n) < 1.0, "a drum at its extremes stays in bounds");
+        }
+    engine_free(e);
+}
+
+/* a sound's own effects, on held chords */
+static void test_sfx(void)
+{
+    static const char *N[SFX_COUNT] = {"none", "echo", "chorus", "crush", "sweep", "phaser", "fuzz", "gate", "ring", "talk"};
+    static float dry[SRATE * 4];
+    int f, i, c;
+    double base = 0;
+    printf("Effects on a sound (loudness against dry, difference; worst peak of all 16 corners)\n");
+    for (f = 0; f < SFX_COUNT; f++) {
+        double d = 0, worst = 0, lv;
+        engine_t *e = engine_new();
+        patch_t p = PLAIN;
+        p.fx = f;
+        for (i = 0; i < 4; i++) p.fxp[i] = 0.5f;
+        quiet(e, 120);
+        patch(e, 0, &p);
+        got = 0;
+        for (i = 0; i < 3; i++) CMD(OP_NOTE_ON, 48 + 4 * i, 0.7, 0, 0);
+        run(e, 600);
+        CMD(OP_ALL_OFF, -1, 0, 0, 0);
+        run(e, 600);
+        if (!f) { memcpy(dry, left, (size_t)got * sizeof(float)); base = rms(left, 600 * BLOCK); }
+        for (i = 0; i < 600 * BLOCK; i++) d += fabs(left[i] - dry[i]);
+        lv = db(rms(left, 600 * BLOCK), base);
+        for (c = 0; c < 16; c++) {
+            for (i = 0; i < 4; i++) p.fxp[i] = (float)((c >> i) & 1);
+            patch(e, 0, &p);
+            got = 0;
+            for (i = 0; i < 3; i++) CMD(OP_NOTE_ON, 48 + 4 * i, 0.7, 0, 0);
+            run(e, 200);
+            CMD(OP_ALL_OFF, -1, 0, 0, 0);
+            run(e, 100);
+            want(sane(left, got), "a sound's effect stays in bounds");
+            worst = fmax(worst, peak(left, got));
+        }
+        printf("  %-7s %+5.1f dB %6.0f  peak %.2f%s", N[f], lv, d, worst, f % 3 == 2 ? "\n" : "");
+        want(f == 0 || d > 200, "a sound's effect does something");
+        want(lv > -9 && lv < 7, "a sound's effect keeps its loudness");
+        engine_free(e);
+    }
+    printf("\n");
+}
+
+/* the second dozen pads: held for one bar, then let go */
+static void test_rack2(void)
+{
+    static const char *N[RACK2_N] = {"riser", "boom", "stop", "back", "freeze", "thin", "pitch", "pump", "talk", "roll", "vinyl", "cut"};
+    static float dry[SRATE * 12];
+    int f, i, n;
+    engine_t *e = engine_new();
+    band(e);
+    got = 0;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, 827 * 4);
+    n = got;
+    memcpy(dry, left, (size_t)n * sizeof(float));
+    engine_free(e);
+    printf("The second dozen pads, held for one bar (peak; loudness against dry; biggest jump against the dry sound's; back to normal after)\n");
+    for (f = 0; f < RACK2_N; f++) {
+        double d = 0, pk, lv, back = 0, jump = 0, jump0 = 0;
+        e = engine_new();
+        band(e);
+        got = 0;
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        run(e, 827);
+        CMD(OP_FX_HELD, 1 << (RACK_LIVE + f), 0, 0, 0);
+        run(e, 827);
+        CMD(OP_FX_HELD, 0, 0, 0, 0);
+        run(e, 827 * 2);
+        pk = peak(left + 827 * BLOCK, 827 * BLOCK);
+        lv = db(rms(left + 827 * BLOCK, 827 * BLOCK), rms(dry + 827 * BLOCK, 827 * BLOCK));
+        for (i = 827 * BLOCK; i < 1654 * BLOCK; i++) d += fabs(left[i] - dry[i]);
+        for (i = 1; i < n; i++) { jump = fmax(jump, fabs(left[i] - left[i - 1])); jump0 = fmax(jump0, fabs(dry[i] - dry[i - 1])); }
+        for (i = n - 20000; i < n; i++) back = fmax(back, fabs(left[i] - dry[i]));
+        printf("  %-7s %.2f %+6.1f dB  jump %.2f/%.2f  %s%s", N[f], pk, lv, jump, jump0, back < 0.02 ? "yes" : "NO", f % 3 == 2 ? "\n" : "");
+        want(sane(left, got), "pad stays in bounds");
+        want(d > 100.0, "pad does something");
+        want(back < 0.02, "pad lets go cleanly");
+        engine_free(e);
+    }
+}
+
+/* four note tracks: time, length, slides, repeats, the odds, knobs of their own */
+static void test_tracks(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    int i, n[8] = {0}, bar;
+    double sps = SRATE * 15.0 / 125.0, worst = 0;
+    quiet(e, 125);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    p.env[0] = 0; p.env[3] = 0;
+    for (i = 1; i <= LANES; i++) patch(e, i, &p);
+    shape(e, 0, 2, 12);                         /* two bars; track A goes round every 12 steps */
+    note(0, 60, 1, 0, 0, 0); put(e, PUT_LANE, 0);
+    note(4, 62, 1, 0, 2, 0); note(20, 63, 1, 0, 0, 0); put(e, PUT_LANE, 1);    /* three times in one step; one in the second bar */
+    note(8, 64, 2, 0, 0, 2); put(e, PUT_LANE, 2);          /* every second time round */
+    for (i = 0; i < 32; i++) { word((float)i); word(2); word(0.5f); word(1); word(0); word(0); word(0); word(1); word(65); word(69); word(2); word(i & 1 ? 1.0f : 0.1f); }
+    put(e, PUT_LANE, 3);
+    nev = 0; only = EV_NOTE; engine_spy = spy;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 16 * 8 / BLOCK));
+    engine_spy = NULL; only = 0;
+    for (i = 0; i < nev; i++) {
+        int lane = ev[i].what >> 8;
+        double at = ev[i].when / sps;
+        if (lane == 0) worst = fmax(worst, fabs(ev[i].when - round(at / 12) * 12 * sps));
+        if (lane == 3) worst = fmax(worst, fabs(ev[i].when - round(at) * sps));
+        n[lane]++;
+        if (lane == 2) { bar = (int)(at / 16); want(bar == 2 || bar == 6, "every second time, on a track"); }
+    }
+    printf("Tracks over 8 bars: A of 12 steps %d notes, B %d, C %d, D %d; worst error %.1f samples\n", n[0], n[1], n[2], n[3], worst);
+    want(n[0] == 11 && n[1] == 16 && n[2] == 2 && n[3] == 256, "each track plays what it should");
+    want(worst <= 1.0, "tracks are on time");
+    want(e->lane[3].locked && e->lane[3].synth->k[2] != p.k[2], "a step has a knob of its own");
+    CMD(OP_STOP, 0, 0, 0, 0);
+    want(!e->lane[3].locked && e->lane[3].synth->k[2] == p.k[2], "and gives it back");
+    run(e, 200);
+    want(rms(left + got - 40 * BLOCK, 40 * BLOCK) < 0.001 || got >= SRATE * 60, "tracks fall silent on stop");
+    engine_free(e);
+}
+
+/* how high is it? counts the zero crossings of a plain tone */
+static double pitch_of(const float *x, int n)
+{
+    int i, c = 0, first = -1, last = 0;
+    for (i = 1; i < n; i++) if (x[i - 1] < 0 && x[i] >= 0) { if (first < 0) first = i; last = i; c++; }
+    return c > 1 ? (c - 1) * (double)SRATE / (last - first) : 0;
+}
+
+static void test_slides(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    double sps = SRATE * 15.0 / 120.0, a, b, c;
+    int i, att = 0;
+    p.engine = E_ACID;
+    p.k[0] = 0.0f; p.k[1] = 0; p.k[2] = 0; p.k[3] = 0.5f; p.k[4] = 0; p.k[5] = 1; p.k[6] = 0.2f; p.k[7] = 0;
+    p.env[0] = 0; p.env[2] = 1; p.env[3] = 0;
+    quiet(e, 120);
+    patch(e, 1, &p);
+    note(0, 57, 4, 1, 0, 0); note(4, 69, 4, 0, 0, 0); note(8, 69, 4, 0, 0, 0); note(12, 69, 4, 2, 0, 0);
+    put(e, PUT_LANE, 0);
+    got = 0;
+    nev = 0; engine_spy = spy;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, 690);
+    engine_spy = NULL; only = 0;
+    a = pitch_of(left + (int)(sps * 2), (int)sps);
+    b = pitch_of(left + (int)(sps * 4) + 60, 500);
+    c = pitch_of(left + (int)(sps * 6), (int)sps);
+    for (i = 0; i < nev; i++) att += ev[i].kind == EV_OFF && ev[i].when < sps * 7;
+    printf("Slides: from %.0f Hz over %.0f to %.0f Hz; notes let go by then: %d\n", a, b, c, att);
+    want(att == 1, "the first note is let go only after the second has begun");
+    want(fabs(a - 220) < 6 && fabs(c - 440) < 10, "the pitches before and after a slide");
+    want(b > 225 && b < 432, "the pitch glides");
+    want(rms(left + (int)(sps * 12.2), (int)sps) > 1.12 * rms(left + (int)(sps * 8.2), (int)sps), "an accent is louder");
+    engine_free(e);
+}
+
+static void test_arp(void)
+{
+    static const double LEN[ARP_RATES] = {4, 2, 4.0 / 3, 1, 2.0 / 3, 0.5};
+    int rate, mode, i;
+    printf("Arpeggio, notes in two beats by hand and by the pattern:");
+    for (rate = 0; rate < ARP_RATES; rate++) {
+        engine_t *e = engine_new();
+        patch_t p = PLAIN;
+        double sps = SRATE * 15.0 / 120.0, worst = 0;
+        int hand, pat;
+        quiet(e, 120);
+        p.arp[0] = ARP_UP; p.arp[1] = (float)rate;
+        patch(e, 0, &p); patch(e, 1, &p);
+        run(e, 7);
+        nev = 0; only = EV_ARP; engine_spy = spy;
+        CMD(OP_NOTE_ON, 60, 0.8, 0, 0); CMD(OP_NOTE_ON, 64, 0.8, 0, 0);
+        run(e, 343);
+        hand = nev;
+        for (i = 1; i < nev; i++) worst = fmax(worst, fabs((double)(ev[i].when - ev[0].when) - i * LEN[rate] * sps));
+        CMD(OP_ALL_OFF, 0, 0, 0, 0);
+        run(e, 100);
+        nev = 0;
+        for (i = 0; i < 2; i++) { word((float)(i * 8)); word(3); word(0.8f); word(8); word(0); word(0); word(0); word(0); word(48); word(52); word(55); }
+        put(e, PUT_LANE, 0);
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        run(e, 343);
+        for (i = 0, pat = 0; i < nev; i++) pat += ev[i].what == 0;
+        printf(" %d/%d", hand, pat);
+        want(hand == (int)ceil(8 / LEN[rate] - 1e-9), "an arpeggio by hand keeps its pace");
+        want(worst <= 1.5, "an arpeggio is on time");
+        want(pat == hand, "an arpeggio from the pattern");
+        engine_spy = NULL; only = 0;
+        engine_free(e);
+    }
+    printf("\n  orders of C E G over two octaves:");
+    for (mode = ARP_UP; mode <= ARP_CHORD; mode++) {
+        engine_t *e = engine_new();
+        patch_t p = PLAIN;
+        int seen[8], ns = 0;
+        quiet(e, 120);
+        p.arp[0] = (float)mode; p.arp[2] = 2;
+        patch(e, 0, &p);
+        CMD(OP_NOTE_ON, 67, 0.8, 0, 0); CMD(OP_NOTE_ON, 60, 0.8, 0, 0); CMD(OP_NOTE_ON, 64, 0.8, 0, 0);
+        for (i = 0; i < 400 && ns < 8; i++) {
+            uint32_t c = e->live.arp.count;
+            run(e, 1);
+            if (e->live.arp.count != c) seen[ns++] = e->live.arp.non == 1 ? e->live.arp.on[0] : 100 + e->live.arp.non;
+        }
+        printf("  %d:", mode);
+        for (i = 0; i < ns; i++) printf(" %d", seen[i]);
+        if (mode == ARP_UP) want(seen[0] == 60 && seen[1] == 64 && seen[2] == 67 && seen[3] == 72 && seen[5] == 79 && seen[6] == 60, "up");
+        if (mode == ARP_DOWN) want(seen[0] == 79 && seen[1] == 76 && seen[5] == 60, "down");
+        if (mode == ARP_BOTH) want(seen[5] == 79 && seen[6] == 76, "up and down");
+        if (mode == ARP_ORDER) want(seen[0] == 67 && seen[1] == 60 && seen[2] == 64, "as played");
+        if (mode == ARP_CHORD) want(seen[0] == 103, "all at once");
+        engine_free(e);
+    }
+    printf("\n");
+}
+
+/* a song: the right pattern in the right bar, parts that rest, sweeps and endings, and an end */
+static void songbar(int pat, int sweep, int end, int off, int at, int of, int section)
+{
+    word((float)pat); word((float)sweep); word((float)end); word((float)off); word((float)at); word((float)of); word((float)section);
+}
+static void test_song(void)
+{
+    engine_t *e = engine_new();
+    int i, bar, n[8][3] = {{0}}, over = 0, sections = 0;
+    double sps = SRATE * 15.0 / 120.0, r[8];
+    float notes[NOTICES];
+    quiet(e, 120);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    hit(0, 0, 1); hit(0, 8, 1); put(e, PUT_DRUMS, 0);
+    for (i = 0; i < 16; i++) hit(2, i, 1);
+    for (i = 0; i < 4; i++) hit(4, 16 + i, 1);
+    put(e, PUT_DRUMS, 5);
+    shape(e, 5, 2, 0);
+    for (i = 0; i < 16; i += 2) note(i, 48, 2, 0, 0, 0);
+    put(e, PUT_LANE, 0);
+    for (i = 0; i < 32; i += 2) note(i, 48, 2, 0, 0, 0);
+    put(e, PUT_LANE, 5 * LANES);
+    songbar(0, 0, 0, 1 << PT_DRUMS, 0, 1, 0);                      /* no drums */
+    songbar(5, SWEEP_OPEN, END_FILL | END_CUT | END_CRASH, 0, 0, 3, 1);
+    songbar(5, SWEEP_OPEN, END_FILL | END_CUT | END_CRASH, 0, 1, 3, 1);
+    songbar(5, SWEEP_OPEN, END_FILL | END_CUT | END_CRASH, 0, 2, 3, 1);
+    songbar(0, 0, END_ROLL | END_RISE, 1 << PT_A, 0, 2, 2);
+    songbar(0, 0, END_ROLL | END_RISE, 1 << PT_A, 1, 2, 2);
+    put(e, PUT_SONG, 0);
+    CMD(OP_SONG_ON, 1, 0, 0, 0);
+    got = 0; nev = 0; engine_spy = spy;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 16 * 7 / BLOCK));
+    engine_spy = NULL;
+    for (i = 0; i < nev; i++) {
+        bar = (int)((ev[i].when + 1) / (16 * sps));
+        if (bar < 8 && ev[i].kind == EV_DRUM) n[bar][0]++;
+        if (bar < 8 && ev[i].kind == EV_NOTE) n[bar][1]++;
+        if (bar < 8 && ev[i].kind == EV_ROLL) n[bar][2]++;
+        if (ev[i].kind == EV_CRASH) want(bar == 4, "the crash opens the next section");
+    }
+    for (bar = 0; bar < 7; bar++) r[bar] = rms(left + (int)(bar * 16 * sps), (int)(16 * sps) - 200);
+    printf("A song of 6 bars, bar by bar: drums");
+    for (bar = 0; bar < 7; bar++) printf(" %d", n[bar][0]);
+    printf(", notes");
+    for (bar = 0; bar < 7; bar++) printf(" %d", n[bar][1]);
+    printf(", fills and rolls");
+    for (bar = 0; bar < 7; bar++) printf(" %d", n[bar][2]);
+    want(n[0][0] == 0 && n[1][0] == 16 && n[2][0] == 4 && n[3][0] == 16 && n[4][0] == 2 && n[6][0] == 0, "patterns count from the start of their section, and the drums rest");
+    want(n[0][1] == 8 && n[1][1] == 8 && n[4][1] == 0, "a track rests");
+    want(n[3][2] == 7 && n[4][2] >= 4 && n[5][2] > n[4][2], "a fill, and a roll that grows");
+    want(peak(left + (int)((3 * 16 + 13.3) * sps), (int)(2.5 * sps)) < 0.003, "a held breath before the next section");
+    engine_fetch(e, GET_NOTICES, 0, 0, 0, 0, notes);
+    for (i = 0; i < NOTICES; i++) { over += notes[i] == N_SONG_END; sections += notes[i] == N_SECTION; }
+    printf("\n  loudness");
+    for (bar = 0; bar < 7; bar++) printf(" %.3f", r[bar]);
+    printf("; sections announced %d, end announced %d, stopped %d\n", sections, over, !CMD(OP_GET, F_PLAYING, 0, 0, 0));
+    want(over == 1 && sections >= 3 && !CMD(OP_GET, F_PLAYING, 0, 0, 0), "a song ends by itself");
+    /* the same song from the middle */
+    CMD(OP_SEEK, 2 * 16 * sps, 0, 0, 0);
+    nev = 0; only = EV_DRUM; engine_spy = spy;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, 40);
+    engine_spy = NULL; only = 0;
+    want(CMD(OP_GET, F_PATTERN, 0, 0, 0) == 5 && nev >= 1 && ev[0].what == 4, "a song can start in the middle");
+    engine_free(e);
+}
+
+/* the pump: held notes give way when the kick lands, and come back */
+static void test_pump(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    double sps = SRATE * 15.0 / 120.0, deep, back, plain;
+    int i;
+    quiet(e, 120);
+    CMD(OP_LOOP, 1, 0, 1, 0);
+    p.env[0] = 0; p.env[2] = 1;
+    p.k[1] = 1;
+    patch(e, 1, &p);
+    for (i = 0; i < 16; i += 4) hit(0, i, 1);
+    put(e, PUT_DRUMS, 0);
+    note(0, 57, 16, 0, 0, 0); put(e, PUT_LANE, 0);
+    CMD(OP_PART, PT_DRUMS, PF_MUTE, 1, 0);
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    got = 0; run(e, 690);
+    plain = rms(left + (int)(4.2 * sps), 1000);
+    CMD(OP_PUMP, 0.9, 1.0, 0, 0);
+    run(e, 690);
+    got = 0; run(e, 690);
+    deep = 1; back = 0;
+    for (i = 0; i < 64; i++) {
+        double x = rms(left + (int)((4 + i * 4 / 64.0) * sps), 400);
+        if (i < 32) deep = fmin(deep, x); else back = fmax(back, x);
+    }
+    printf("Pump at 90%%: down to %.0f%%, back up to %.0f%%\n", 100 * deep / plain, 100 * back / plain);
+    want(deep < 0.25 * plain && back > 0.85 * plain, "the pump breathes");
+    engine_free(e);
+}
+
+/* parts: faders, balance, width; and one by one they add up to the whole */
+static void test_parts(void)
+{
+    static float whole[SRATE * 3], sum[SRATE * 3];
+    static int16_t pcm[BLOCK * 2 * 1000];
+    engine_t *e = engine_new();
+    double a, b, mono, wide, worst = 0;
+    patch_t glass = PLAIN;
+    int i, p, blocks = 700;
+    band(e);
+    glass.engine = E_GLASS;             /* (no chance in it: the same every time) */
+    patch(e, 1, &glass);
+    CMD(OP_PART, PT_DRUMS, PF_MUTE, 1, 0);
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    CMD(OP_SET, F_MASTER, 0.6, 0, 0);
+    run(e, 827); got = 0; run(e, 827); a = rms(left, got);
+    CMD(OP_PART, PT_A, PF_LEVEL, 0.4, 0); run(e, 827); got = 0; run(e, 827); b = rms(left, got);
+    printf("Parts: half the fader is %.1f dB", db(b, a));
+    want(fabs(db(b, a) + 12) < 0.5, "a fader at half");
+    CMD(OP_PART, PT_A, PF_LEVEL, 0.8, 0); CMD(OP_PART, PT_A, PF_PAN, 1, 0); run(e, 827); got = 0; run(e, 827);
+    want(rms(left, got) < 0.001 && rms(right, got) > 0.8 * a, "all the way to one side");
+    CMD(OP_PART, PT_A, PF_PAN, 0, 0); CMD(OP_PART, PT_A, PF_WIDTH, 1, 0); run(e, 827); got = 0; run(e, 827);
+    for (i = 0, mono = wide = 0; i < got; i++) { mono += (left[i] + right[i]) * (left[i] + right[i]) / 4; wide += (left[i] - right[i]) * (left[i] - right[i]) / 4; }
+    printf(", at full width the sides carry %.0f%% and the middle keeps %+.1f dB", 100 * sqrt(wide / mono), db(sqrt(mono / got), a));
+    want(wide > 0.02 * mono && fabs(db(sqrt(mono / got), a)) < 0.3, "wide, and still whole on a phone speaker");
+    engine_free(e);
+    /* exported part by part (master low, so nothing is squeezed) */
+    e = engine_new();
+    band(e);
+    patch(e, 1, &glass);
+    CMD(OP_SET, F_MASTER, 0.4, 0, 0);
+    CMD(OP_PUMP, 0.7, 0.75, 0, 0);
+    memset(sum, 0, sizeof sum);
+    for (p = -1; p < PARTS; p++) {
+        CMD(OP_SET, F_SOLO, p < 0 ? 0 : 1 << p, 0, 0);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, pcm, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        for (i = 0; i < blocks * BLOCK; i++) { float x = pcm[2 * i] / 32767.0f; if (p < 0) whole[i] = x; else sum[i] += x; }
+    }
+    for (i = 0; i < blocks * BLOCK; i++) worst = fmax(worst, fabs(whole[i] - sum[i]));
+    printf("\n  exported one by one they add up to the whole within %.4f (its peak is %.2f)\n", worst, peak(whole, blocks * BLOCK));
+    want(worst < 0.01, "parts add up");
+    engine_free(e);
+}
+
+/* anything at all, thrown at the engine: it must never crash or shout */
+static void test_storm(void)
+{
+    engine_t *e = engine_new();
+    int i, j, q, bad = 0, crazy = 0;
+    double pk = 0;
+    srand(5);
+    quiet(e, 130);
+    for (q = 0; q < 6000; q++) {
+        int what = rand() % 24;
+        nw = 0;
+        switch (what) {
+        case 0: CMD(OP_NOTE_ON, rand() % 128, (rand() % 100) / 100.0, 0, 0); break;
+        case 1: CMD(OP_NOTE_OFF, rand() % 128, 0, 0, 0); break;
+        case 2: CMD(rand() % 40, rand() % 16, rand() % 16, rand() % 8, rand() % 2); break;
+        case 3: CMD(OP_SET, rand() % 40, rand() % 4, 0, 0); break;
+        case 4: CMD(OP_PLAY, 0, 0, 0, 0); break;
+        case 5: if (!(rand() % 4)) CMD(OP_STOP, 0, 0, 0, 0); break;
+        case 6: CMD(OP_TEMPO, 40 + rand() % 200, 0, 0, 0); break;
+        case 7: CMD(OP_LOOP, rand() & 1, rand() % 6, 1 + rand() % 8, 0); break;
+        case 8: CMD(OP_SEEK, rand() % 2000000, 0, 0, 0); break;
+        case 9: CMD(OP_FX_HELD, rand() & 0xFFFFFF, 0, 0, 0); break;
+        case 10: CMD(OP_SONG_ON, rand() & 1, 0, 0, 0); break;
+        case 11: CMD(OP_PART, rand() % 9, rand() % 7, (rand() % 200) / 100.0 - 0.5, 0); break;
+        case 12: case 13: case 14:
+            for (i = 0; i < 40; i++) { word((float)(rand() % 64)); word(1); word((rand() % 100) / 100.0f); word((float)(rand() % 20)); word((float)(rand() % 4)); word((float)(rand() % 4)); word((float)(rand() % 11)); word(1); word((float)(rand() % 128)); word((float)(rand() % 16)); word((rand() % 100) / 100.0f); }
+            put(e, PUT_LANE, rand() % 64);
+            break;
+        case 15: for (i = 0; i < 60; i++) hit(rand() % 8, rand() % 64, rand() % 3); put(e, PUT_DRUMS, rand() % 16); break;
+        case 16: shape(e, rand() % 16, rand() % 6, rand() % 70); break;
+        case 17: case 18: {
+            patch_t p;
+            p.engine = rand() % E_COUNT;
+            for (i = 0; i < 8; i++) p.k[i] = (rand() % 101) / 100.0f;
+            for (i = 0; i < 4; i++) { p.env[i] = (rand() % 101) / 100.0f; p.mot[i] = (rand() % 101) / 100.0f; p.fxp[i] = (rand() % 101) / 100.0f; }
+            p.arp[0] = (float)(rand() % 7); p.arp[1] = (float)(rand() % 6); p.arp[2] = (float)(1 + rand() % 4); p.arp[3] = (rand() % 100) / 100.0f;
+            p.fx = rand() % SFX_COUNT;
+            patch(e, rand() % 5, &p);
+            break;
+        }
+        case 19: drum(e, rand() % 8, rand() % DRUM_KINDS); break;
+        case 20: { int bars = 1 + rand() % 20, sec = 0; for (i = 0; i < bars;) { int of = 1 + rand() % 4, pat = rand() % 16, end = rand() % 32, off = rand() % 256, sw = rand() % 3; for (j = 0; j < of; j++, i++) songbar(pat, sw, end, off, j, of, sec); sec++; } put(e, PUT_SONG, 0); break; }
+        case 21: { static float s[4000]; for (i = 0; i < 4000; i++) s[i] = (rand() % 200) / 100.0f - 1; engine_put(e, rand() & 1 ? PUT_SLOT_SAMPLE : PUT_WAVE, rand() % 8, s, rand() % 4 ? rand() % 4000 : 0); break; }
+        case 22: for (i = 0; i < 700; i++) word((float)(rand() % 256) - 40); put(e, 2 + rand() % 14, rand() % 80); break;
+        case 23: CMD(OP_PUMP, (rand() % 100) / 100.0, (rand() % 100) / 50.0, rand() & 1, 0); break;
+        }
+        if (e->offline) CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        got = 0;
+        run(e, 1 + rand() % 12);
+        if (!sane(left, got) || !sane(right, got)) { if (!bad++) printf("   first bad sound after %d things, the last was %d\n", q, what); }
+        pk = fmax(pk, peak(left, got));
+        crazy += e->noffs > 120;
+    }
+    printf("6000 random things: %d bad sounds, peak %.2f\n", bad, pk);
+    want(bad == 0 && pk <= 1.0, "nothing can make it misbehave");
+    engine_free(e);
+}
+
 int main(void)
 {
+    setvbuf(stdout, NULL, _IOLBF, 0);
     test_fam();
     test_loudness();
     test_timing();
     test_conditions();
     test_rack();
     test_fx_tape();
+    test_engines();
+    test_drums();
+    test_sfx();
+    test_rack2();
+    test_tracks();
+    test_slides();
+    test_arp();
+    test_song();
+    test_pump();
+    test_parts();
+    test_storm();
     printf("Rate converter\n");
     test_resample();
     test_speed();

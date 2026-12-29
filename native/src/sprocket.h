@@ -30,8 +30,13 @@ double seconds_now(void);
 #endif
 #define VOICES 16               /* synth notes that can sound at once */
 #define DRUMS 8
-#define STEPS 16
-#define PATTERNS 8
+#define STEPS 16                /* sixteenth notes in a bar */
+#define PBARS 4                 /* a pattern is 1, 2 or 4 bars long */
+#define PSTEPS (STEPS * PBARS)
+#define PATTERNS 16
+#define SLOTS 8                 /* sounds in a project */
+#define LANES 4                 /* note tracks of the sequencer, each with a sound of its own */
+#define SONG_BARS 512           /* the longest song, in bars */
 #define TRACKS 4
 #define CHUNK 65536             /* tape is stored in pieces of this many samples */
 #define TAPE_SECONDS 480
@@ -91,15 +96,18 @@ static inline float tread(const float *t, double ph)
 
 /* ------------------------------------------------------------------ synth */
 
-enum { E_SAWMILL, E_GLASS, E_STRING, E_PIPES, E_SAMPLER, E_DRAW, E_COUNT };
+enum {
+    E_SAWMILL, E_GLASS, E_STRING, E_PIPES, E_SAMPLER, E_DRAW, E_STORM, E_ACID, E_SWARM, E_CHOIR, E_CHOPPER, E_COUNT
+};
 enum { ST_IDLE, ST_ATTACK, ST_DECAY, ST_SUSTAIN, ST_RELEASE };
+enum { NOTE_LEGATO = 1, NOTE_ACCENT = 2 };      /* slide over from the note before; hit harder */
 #define STRING_LEN 4096
 
 typedef struct {
-    int active, gate, note, origin;     /* origin 0: played by hand, 1: by the sequencer */
+    int active, gate, note;
     float vel;
     uint64_t born;
-    double freq, freq_cur;
+    double freq, freq_cur, slide;       /* slide: seconds to glide, 0 = as MOTION says */
     int stage;
     double env, menv;
     double ph, ph2, ph3;
@@ -108,6 +116,10 @@ typedef struct {
     int r, r2;
     float s_prev, s_apx, s_apy, t_prev, t_apx, t_apy;
     double spos;
+    /* the newer sound engines */
+    double sph[7], swoop;
+    float hp1, hp2, lad[4], form[8], accent, fcut;
+    int from, to, dir, fade;            /* the slice of the chopper, and which way it runs */
     float dl[STRING_LEN], dl2[STRING_LEN];
 } voice_t;
 
@@ -116,12 +128,13 @@ typedef struct {
     int nvoices;
     uint64_t clock;
     int engine;
-    float k[8], envk[4], mot[4];
+    float k[8], envk[4], mot[4], vol;
     double att, dec, rel, sus, lfo_rate, glide_t, lfo_ph, lfo, last_freq;
     int glide_on;
     table_t pipes[2];
     int pipes_cur;
-    float *sample;
+    table_t *draw;                      /* a wave drawn by hand, one table for each band (not owned) */
+    const float *sample;                /* (not owned) */
     int sample_len;
     pcg_t rng;
     uint32_t nrng;
@@ -130,34 +143,47 @@ typedef struct {
 void synth_init(synth_t *s);
 void synth_derive(synth_t *s);
 void synth_set_engine(synth_t *s, int engine);
-void synth_note_on(synth_t *s, int note, float vel, int origin);
-void synth_note_off(synth_t *s, int note, int origin);
-void synth_all_off(synth_t *s, int origin);
+void synth_note_on(synth_t *s, int note, float vel, int flags);
+void synth_note_off(synth_t *s, int note);
+void synth_all_off(synth_t *s);
 void synth_panic(synth_t *s);
-int synth_render(synth_t *s, float *out_played, float *out_seq, int n);
+int synth_render(synth_t *s, float *out, int n);
+double synth_knob_time(double x, double lo, double hi);
+#define VOICE_GAIN 0.32
+/* voices.c: the engines added in version 0.3 */
+void voice_start(synth_t *s, voice_t *v, int flags);
+void render_storm(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
+void render_acid(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
+void render_swarm(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
+void render_choir(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
+void render_chopper(synth_t *s, voice_t *v, float *out, int n, double e0, double e1);
+void draw_tables(table_t *out, const float *points, int n);
 
 /* ------------------------------------------------------------------ drums */
 
 typedef struct { float *buf; int len; int uses; } hit_t;
 #define HIT_POOL 32
+#define DRUM_KINDS 40
 typedef struct {
     hit_t pool[HIT_POOL];               /* finished drum sounds, current and still ringing */
-    int cur[DRUMS];
+    int cur[DRUMS], kind[DRUMS];        /* which of the 40 kinds each pad is */
     struct { int hit, pos; float gain; } v[2][DRUMS];
     float params[DRUMS][4];
     float flash[DRUMS];
 } drums_t;
 
 void drums_init(drums_t *d);
-float *drum_make(int drum, const float *p, int *len);     /* caller frees */
-void drums_swap(drums_t *d, int drum, const float *p, float *buf, int len);
+float *drum_make(int kind, const float *p, int *len);     /* caller frees */
+float *drum_kind_make(int kind, double tune, double dec, double tone, int *len);     /* drumkinds.c: kinds 8 and up */
+int drum_is_kick(int kind);
+void drums_swap(drums_t *d, int drum, int kind, const float *p, float *buf, int len);
 void drums_trigger(drums_t *d, int drum, float vel, int origin);
 void drums_panic(drums_t *d);
 int drums_render(drums_t *d, float *out_played, float *out_seq, int n);
 
 /* ---------------------------------------------------------------- effects */
 
-enum { SFX_OFF, SFX_ECHO, SFX_CHORUS, SFX_CRUSH, SFX_SWEEP, SFX_COUNT };
+enum { SFX_OFF, SFX_ECHO, SFX_CHORUS, SFX_CRUSH, SFX_SWEEP, SFX_PHASER, SFX_FUZZ, SFX_GATE, SFX_RING, SFX_TALK, SFX_COUNT };
 #define SFX_LINE 131072
 #define SFX_MASK 131071
 typedef struct {
@@ -169,11 +195,14 @@ typedef struct {
     float lp, hold;
     double lfo, hold_count;
     float ic1, ic2;
+    double at;                          /* where the music is, in sixteenths */
+    float ap[8], bp[8], gate, last;
     int tail;
 } sfx_t;
 
 void sfx_init(sfx_t *f);
 void sfx_set_type(sfx_t *f, int type);
+void sfx_hush(sfx_t *f);
 int sfx_process(sfx_t *f, float *buf, int n, int fresh);
 
 typedef struct {
@@ -230,8 +259,8 @@ typedef struct {
     float fxp[4];
 } fpat_t;
 
-typedef struct { uint64_t at; uint8_t kind, step, accent; float vel, gate; } fpend_t;
-#define FPEND 24
+typedef struct { uint64_t at; uint8_t kind, step; uint16_t a; float vel, gate; } fpend_t;
+#define FPEND 96
 typedef struct fam fam_t;       /* the running voices; see fam.c */
 
 #define VOICE_LEVEL 0.55f       /* brings his levels in line with Sprocket's other sounds */
@@ -266,23 +295,94 @@ void rack_defaults(float *knobs17x4);
 int rack_process(rack_t *r, uint32_t live, uint32_t final, float *left, float *right, int n, double bpm, double tick);
 void rack_step(rack_t *r, uint32_t sixteenth);
 
+/* the second dozen pads, Sprocket's own (rack2.c) */
+#define RACK2_N 12
+enum { R2_RISER, R2_BOOM, R2_STOP, R2_BACK, R2_FREEZE, R2_THIN, R2_PITCH, R2_PUMP, R2_TALK, R2_ROLL, R2_VINYL, R2_CUT };
+typedef struct rack2 rack2_t;
+rack2_t *rack2_new(void);
+void rack2_free(rack2_t *r);
+void rack2_set(rack2_t *r, const float *knobs12x4);
+/* sixteenths: where the music is. Returns 0 if it had nothing to do, 2 if something is still ringing. */
+int rack2_process(rack2_t *r, uint32_t held, float *left, float *right, int n, double bpm, double sixteenths);
+
 /* ----------------------------------------------------------- the conductor */
 
 #define MAX_CHORD 12
-typedef struct { uint8_t n; uint8_t note[MAX_CHORD]; float vel, len; } nstep_t;
-typedef struct { uint8_t drums[DRUMS][STEPS]; nstep_t notes[STEPS]; } pat_t;
+typedef struct {
+    uint8_t n, note[MAX_CHORD];
+    uint8_t slide, accent, rat, cond, nlock, lock_id[LOCKS];
+    float vel, len, lock_val[LOCKS];    /* locks: 0-7 the sound's knobs, 8-11 envelope, 12-15 motion */
+} nstep_t;
+typedef struct { uint8_t hit, rat, cond; float vel; } dstep_t;     /* hit: 0 off, 1 on, 2 accent; vel 0 = as usual */
+typedef struct {
+    int bars, len[LANES];               /* a lane may be shorter than the pattern and drift against it */
+    dstep_t drums[DRUMS][PSTEPS];
+    nstep_t notes[LANES][PSTEPS];
+} pat_t;
 
-enum { N_TAKE_DONE = 1, N_DRUMS_PRINTED, N_SEQ_PRINTED, N_FAM_PRINTED, N_TAPE_END, N_PATTERN };
+/* everything that has a fader of its own */
+enum { PT_DRUMS, PT_A, PT_B, PT_C, PT_D, PT_FAM, PT_KICK, PT_KEYS, PARTS };
+typedef struct {
+    float level, pan, width, send;      /* send: how much of it reaches the Space */
+    int mute, pump;                     /* pump: gives way to the kick */
+    float peak, gain;                   /* gain: what is applied right now; it never jumps */
+    float wd[1024];                     /* a short delay that makes one sound two sides wide */
+    int wi;
+    float wh;
+} part_t;
+
+/* holding a chord plays its notes one after the other */
+enum { ARP_OFF, ARP_UP, ARP_DOWN, ARP_BOTH, ARP_DICE, ARP_ORDER, ARP_CHORD };
+#define ARP_RATES 6
+typedef struct {
+    int mode, rate, octaves;
+    float gate;
+    struct { uint8_t note; float vel; uint32_t stamp; } held[24];
+    int nheld;
+    uint32_t count, stamp, dice;
+    uint64_t start, off_at, fired;      /* on the clock that never jumps */
+    uint8_t on[24];
+    int non;
+} arp_t;
+
+typedef struct {
+    synth_t *synth;
+    sfx_t fx[2];
+    arp_t arp;
+    int slot;                           /* which of the project's sounds it plays */
+    float k[8], envk[4], mot[4];        /* the sound as it is without a step's own knobs */
+    int locked, step;                   /* step: what is playing, for the display */
+    int sliding;                        /* the last step runs into the next one */
+    uint32_t round;                     /* how often it has been through its steps */
+} lane_t;
+
+/* what the conductor calls out, in the order it happens when things fall together */
+enum { EV_OFF, EV_ARP_OFF, EV_NOTE, EV_DRUM, EV_KICK, EV_VOICE, EV_ROLL, EV_CRASH, EV_BEAT, EV_ARP };
+
+/* one bar of a song */
+enum { SWEEP_NONE, SWEEP_OPEN, SWEEP_CLOSE };
+enum { END_FILL = 1, END_CRASH = 2, END_CUT = 4, END_ROLL = 8, END_RISE = 16 };
+typedef struct {
+    uint8_t pat, sweep, end;
+    uint16_t off;                       /* bit p: part p rests */
+    uint16_t at, of;                    /* this is bar `at` of a section of `of` bars */
+    uint16_t section;
+} songbar_t;
+
+enum { N_TAKE_DONE = 1, N_DRUMS_PRINTED, N_SEQ_PRINTED, N_FAM_PRINTED, N_TAPE_END, N_PATTERN, N_SONG_END, N_SECTION };
 
 typedef struct {
     lock_t lock;
-    synth_t *synth;
+    lane_t live, lane[LANES];           /* the keys, and the sequencer's four note tracks */
     drums_t drums;
-    sfx_t fx[2], fam_fx[2];
+    sfx_t fam_fx[2];
+    part_t part[PARTS];
+    uint32_t solo;                      /* bits; 0 = everything (for exporting parts one by one) */
     reverb_t reverb;
     tape_t tape;
     fam_t *fam;
     rack_t *rack;
+    rack2_t *rack2;
 
     /* transport */
     int playing, recording, loop_on, metronome;
@@ -293,7 +393,8 @@ typedef struct {
     int64_t count_in_left, ci_elapsed;
     int64_t comp;                       /* how far hand-played sound is shifted back on tape */
     int64_t next_k;
-    int cur_step;
+    int cur_step, pat_step;             /* where we are in the bar, and in the pattern */
+    uint32_t round;                     /* how often the pattern has been played */
     int64_t take_left;
     int take_had_drum, take_had_seq, take_had_fam;
     uint64_t clock;                     /* samples since the start; never jumps */
@@ -302,8 +403,28 @@ typedef struct {
     pat_t pat[PATTERNS];
     fpat_t fpat[PATTERNS];
     int pattern, queued, drum_on, seq_on, fam_on, kick_on;
-    struct { double at; int note; } offs[64];
+    struct { double at; int note, lane; } offs[128];
     int noffs;
+    int64_t origin;                     /* the sixteenth a pattern counts from: 0, or where a section of the song begins */
+
+    /* the song: which pattern in which bar */
+    songbar_t song[SONG_BARS];
+    int song_bars, song_on, section, song_over;
+    uint32_t resting;                   /* bit p: part p rests in this section */
+    double sweep_now;                   /* 0 dark .. 1 open */
+    float sw[10];                       /* memory of the sweep's filters */
+    int cutting, rising;                /* rising: samples since the riser began, -1 = none */
+    int64_t rise_len;
+    float cut_gain, rise_ic1, rise_ic2;
+    uint32_t rise_rng;
+    hit_t crash;
+    int crash_pos;
+
+    /* the pump: everything melodic gives way when the kick lands */
+    float pump_amt, pump_time;
+    int pump_src;                       /* 0: the kick drums, 1: every beat */
+    double pump_pos;                    /* samples since the last kick */
+    float pump_gain;
     uint32_t fam_c[2];                  /* steps played so far: FAM's voice, FAM's kick */
     fpend_t pend[FPEND];
     int npend;
@@ -313,7 +434,7 @@ typedef struct {
     /* the FX rack: pads held now, pads recorded on tape, finishing effects */
     uint32_t fx_held, fx_final, fx_now;
     int fx_latched_take;
-    uint16_t *fx_lane, *fx_undo;
+    uint32_t *fx_lane, *fx_undo;
     int fx_undo_ok, fx_lane_used;
     uint32_t fx_version;
     int64_t fx_16th;
@@ -334,12 +455,16 @@ typedef struct {
 
     /* export */
     int offline;
-    struct { int playing, loop_on, metronome, drum_on, seq_on, fam_on; int64_t pos; uint32_t fx_held; } saved;
+    struct { int playing, loop_on, metronome, drum_on, seq_on, fam_on, pattern, song_on; int64_t pos; uint32_t fx_held; } saved;
 
     /* the block being handed out */
     float out[BLOCK * 2];
     int out_at;
     float load;                         /* share of real time spent, smoothed */
+
+    /* sounds from outside, shared by all synths: one sample and one drawn wave for each sound slot */
+    struct { float *data; int len; } samples[SLOTS];
+    table_t *draws[SLOTS];
 } engine_t;
 
 engine_t *engine_new(void);
@@ -369,21 +494,28 @@ double android_audio_info(int what);
 
 /* the numbers the app uses to ask for things (mirrored in core/audio/native_engine.gd) */
 enum {
-    OP_NOTE_ON = 1, OP_NOTE_OFF, OP_DRUM_HIT, OP_PANIC, OP_ALL_OFF, OP_ENGINE, OP_TEMPO, OP_LOOP, OP_SWING,
+    OP_NOTE_ON = 1, OP_NOTE_OFF, OP_DRUM_HIT, OP_PANIC, OP_ALL_OFF, OP_TEMPO, OP_LOOP, OP_SWING,
     OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
     OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
-    OP_SYNTH_FX, OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
+    OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
+    OP_PART, OP_PUMP, OP_SONG_ON,
 };
+enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE };
 enum {
     F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
     F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
-    F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON,
+    F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON, F_SOLO, F_SECTION,
+    F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON,
 };
 enum {
-    PUT_SOUND = 1, PUT_ENV, PUT_MOTION, PUT_SFX, PUT_DRUM, PUT_SAMPLE, PUT_DRUM_ROWS, PUT_NOTES, PUT_TRACK,
-    PUT_FAM_STEPS, PUT_FAM_SOUND, PUT_RACK, PUT_FX_LANE,
+    PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
+    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE,
 };
 enum {
-    GET_SCOPE = 1, GET_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
+    GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
     GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
+    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
 };
+/* PUT_PATCH: index 0 the keys, 1-4 the lanes; numbers: engine, slot, volume, 8 knobs, 4 envelope, 4 motion, 4 arp,
+ * effect 1 and its 4 knobs, effect 2 and its 4 knobs */
+#define PATCH_NUMS (3 + 8 + 4 + 4 + 4 + 5 + 5)

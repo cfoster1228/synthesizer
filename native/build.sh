@@ -12,7 +12,7 @@
 set -e
 cd "$(dirname "$0")"
 OUT=../addons/sprocket_engine
-SRC="src/engine.c src/synth.c src/drums.c src/effects.c src/fam.c src/fam_view.c src/rack.c src/port.c src/resample.c src/out_android.c amo/fm-kick/dsp.c"
+SRC="src/engine.c src/synth.c src/voices.c src/drums.c src/drumkinds.c src/effects.c src/fam.c src/fam_view.c src/rack.c src/rack2.c src/port.c src/resample.c src/out_android.c amo/fm-kick/dsp.c"
 GODOT="src/godot.c"
 FLAGS="-std=gnu11 -O2 -ffp-contract=off -fvisibility=hidden -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-const-variable -Iamo/include -Ishim"
 ZIG="python3 -m ziglang cc"
