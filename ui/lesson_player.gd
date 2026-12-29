@@ -249,7 +249,7 @@ func _enter(i: int) -> void:
 	_advance_at = 0
 	_demo_run += 1
 	var st := step()
-	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.last_export, "knob0": {}, "tapped": {}, "leafed": {}}
+	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.exports_done, "knob0": {}, "tapped": {}, "leafed": {}}
 	App.song_map.erase("mark")
 	for action in st.get("do", []):
 		_do(action)
@@ -1127,7 +1127,7 @@ func _check() -> bool:
 			"bars":
 				ok = int(_s.get("bars", -1)) >= int(v)
 			"export":
-				ok = App.last_export != String(_s["export"])
+				ok = App.exports_done > int(_s["export"])
 			"visual":
 				ok = App.view_visual == bool(v)
 			"both":                      # both versions of an "ab" have been on

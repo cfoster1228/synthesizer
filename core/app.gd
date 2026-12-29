@@ -124,6 +124,7 @@ var busy := ""
 var progress := 0.0
 var project_name := "untitled"
 var last_export := ""
+var exports_done := 0              # so that a lesson notices one more, whatever its name
 ## Recordings of the sounds that have one of their own: slot -> samples.
 var samples: Dictionary = {}
 var _samples_dirty := true
@@ -3360,6 +3361,7 @@ func export_wav(path: String = "", laps: int = 4, whole_song: bool = false) -> S
 		toast.emit("Could not write the file.")
 		return ""
 	last_export = path
+	exports_done += 1
 	toast.emit("Exported %s" % path.get_file())
 	changed.emit("transport")
 	return path
@@ -3430,6 +3432,7 @@ func export_parts(laps: int = 4, whole_song: bool = false) -> String:
 		toast.emit("Could not write the file.")
 		return ""
 	last_export = path
+	exports_done += 1
 	toast.emit("Exported %d parts." % files.size())
 	changed.emit("transport")
 	return path
@@ -3446,6 +3449,7 @@ func export_midi(whole_song: bool, bars: int) -> String:
 	f.store_buffer(midi.file(whole_song, bars))
 	f.close()
 	last_export = path
+	exports_done += 1
 	toast.emit("Exported %s" % path.get_file())
 	return path
 
