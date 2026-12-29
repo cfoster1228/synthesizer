@@ -228,11 +228,11 @@ Everything here was run with Godot 4.8, automatically.
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
-| Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; old projects open as they were |
+| Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
 | Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 583 steps of the 76 lessons, wrong answers included |
 | Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
 | Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
-| On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
+| On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, everything new in version 0.3, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
 | On Windows and macOS | GitHub's machines, without a screen or speakers | The compiled engine loads and plays; every control, knob and file check passes (last run just before the final touches to the lesson strip and messages) |
 
 Not tested, because it needs real hardware:

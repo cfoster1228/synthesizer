@@ -94,7 +94,7 @@ func _pictures() -> void:
 		main.panels.open(p)
 		await _shot_live("panel_" + p)
 	main.panels.close()
-	main.lessons.start("01_hello")
+	await main.lessons.start("01_hello")
 	await _shot_live("lesson")
 	main.lessons.stop()
 	App.library.apply_style(App.library.find_style("storm"))
