@@ -37,7 +37,7 @@
 			"controls": ["menu"]
 		},
 		{
-			"say": "A screen can replace a built-in one too: return \"tape\" from kind() and your script becomes the tape deck. Colors, sounds, lessons (like this one) and whole pieces of music are small text files as well. The guide is docs/MODDING.md in the project on GitHub.",
+			"say": "A screen can also replace a built-in one: return \"tape\" from kind() and yours is the tape deck. Colors, sounds, lessons like this one and whole pieces of music are small text files too. The guide is docs/MODDING.md in the project on GitHub.",
 			"wait": "next"
 		},
 		{

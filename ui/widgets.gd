@@ -1069,7 +1069,7 @@ class Cables extends Widget:
 ## Dice: every one rolls a different part of FAM.
 class DiceBox extends Widget:
 	const ROLLS := [
-		["groove", "GROOVE", "everything new"], ["spread", "SPREAD", "even rhythms"], ["answer", "ANSWER", "question, answer"],
+		["groove", "GROOVE", "everything new"], ["spread", "SPREAD", "even rhythms"], ["answer", "ANSWER", "ask, answer"],
 		["melody", "MELODY", "a tune"], ["undo", "UNDO", "take it back"],
 		["drums", "DRUMMY", "voice as a drum"], ["voice", "VOICE", "only its sound"], ["kick", "KICK", "only its sound"],
 		["cables", "CABLES", "rewire it"], ["clear", "CLEAR", "empty steps"],

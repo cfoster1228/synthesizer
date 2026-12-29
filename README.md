@@ -21,8 +21,8 @@ and Pixel 11 Pro. A newer version installs over the old one and keeps your
 music.
 
 The app may use the network, for one thing only: home-made controllers on your
-own Wi-Fi, and only after you switch them on in Set-up. It sends nothing
-anywhere and has no account, no ads and no tracking.
+own Wi-Fi, and only after you switch them on in Set-up. It talks to nobody else
+and has no account, no ads and no tracking.
 
 **A change coming in 2027:** Google is starting to require that apps come from
 a developer registered with it, step by step and in the end everywhere

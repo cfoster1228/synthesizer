@@ -14,7 +14,7 @@
 			"after": "A minute of climbing, for one line and a kick."
 		},
 		{
-			"say": "Look at what's in that drop: a kick, a clap, one short melody. Nothing else.",
+			"say": "Look at what's in that drop: a kick, a clap, a hat, one short melody. That's nearly all.",
 			"wait": "next",
 			"do": [["mode", "mix"], ["style", "big_room", 1], ["play"]]
 		},
