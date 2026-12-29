@@ -1,0 +1,72 @@
+{
+	"name": "Eurodance",
+	"family": "Big rooms",
+	"order": 430,
+	"bpm": 134,
+	"key": "B",
+	"scale": "minor",
+	"space": 0.3,
+	"also": "A#",
+	"about": "What the radio made of trance and house around 1994. Every part is a chorus.",
+	"kit": "Trance",
+	"tracks": {
+		"A": {"sound": "Donk", "level": 0.84},
+		"B": {"sound": "Rave Lead", "level": 0.8, "width": 0.5},
+		"C": {"sound": "Rave Piano", "level": 0.6, "width": 0.5},
+		"D": {"sound": "Warm Strings", "level": 0.56, "width": 0.8}
+	},
+	"pump": [0.35, 0.45, "kick"],
+	"patterns": [
+		{
+			"name": "Chorus",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "xxxxxxxxxxxxxxxx"
+			},
+			"A": [
+				".:2 B1 B1 .:2 B1:2 .:2 B1 B1 .:2 B1:2",
+				".:2 G1 G1 .:2 G1:2 .:2 G1 G1 .:2 G1:2",
+				".:2 D2 D2 .:2 D2:2 .:2 D2 D2 .:2 D2:2",
+				".:2 A1 A1 .:2 A1:2 .:2 A1 A1 .:2 A#1:2"
+			],
+			"B": [
+				"F#5:2 F#5 . D5:2 F#5 . B5:2 A5 . F#5:2 E5 .",
+				"D5:2 D5 . B4:2 D5 . G5:2 F#5 . E5:2 D5 .",
+				"F#5:2 F#5 . D5:2 F#5 . A5:2 B5 . A5:2 F#5 .",
+				"E5:2 E5 . C#5:2 E5 . A5:2 G5 . F#5:2 E5 ."
+			],
+			"D": ["F#3+B3+D4:16", "G3+B3+D4:16", "F#3+A3+D4:16", "E3+A3+C#4:16"]
+		},
+		{
+			"name": "Verse",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x."
+			},
+			"A": [
+				".:2 B1 B1 .:2 B1:2 .:2 B1 B1 .:2 B1:2",
+				".:2 G1 G1 .:2 G1:2 .:2 G1 G1 .:2 G1:2",
+				".:2 D2 D2 .:2 D2:2 .:2 D2 D2 .:2 D2:2",
+				".:2 A1 A1 .:2 A1:2 .:2 A1 A1 .:2 A#1:2"
+			],
+			"C": [
+				"F#3+B3+D4!:2 . F#3+B3+D4:2 . F#3+B3+D4:2 .:2 F#3+B3+D4 . F#3+B3+D4:2 .:2",
+				"G3+B3+D4!:2 . G3+B3+D4:2 . G3+B3+D4:2 .:2 G3+B3+D4 . G3+B3+D4:2 .:2",
+				"F#3+A3+D4!:2 . F#3+A3+D4:2 . F#3+A3+D4:2 .:2 F#3+A3+D4 . F#3+A3+D4:2 .:2",
+				"E3+A3+C#4!:2 . E3+A3+C#4:2 . E3+A3+C#4:2 .:2 E3+A3+C#4 . E3+A#3+C#4:2 .:2"
+			]
+		}
+	],
+	"chain": [
+		["Piano", 2, 8, {"off": "drums a", "end": "Build"}],
+		["Chorus", 1, 8, {"end": "Crash"}],
+		["Verse", 2, 16, {"end": "Fill, crash"}],
+		["Chorus 2", 1, 8, {"end": "Cut"}],
+		["Strings", 1, 8, {"off": "drums a", "filter": "opens", "end": "Build"}],
+		["Chorus 3", 1, 16]
+	]
+}

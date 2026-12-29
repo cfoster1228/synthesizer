@@ -1,0 +1,59 @@
+{
+	"name": "Psytrance",
+	"family": "Trance",
+	"order": 130,
+	"bpm": 145,
+	"key": "E",
+	"scale": "phrygian",
+	"space": 0.25,
+	"room": 0.6,
+	"about": "Three bass notes after every kick, all night long, and something odd every eight bars.",
+	"kit": "Trance",
+	"drums": {"kick": {"kind": "Punch Kick", "tune": 0.55, "decay": 0.26, "tone": 0.7, "level": 0.95}},
+	"tracks": {
+		"A": {"sound": "Psy Bass", "level": 0.86},
+		"B": {"sound": "Acid Line", "level": 0.74, "width": 0.3},
+		"C": {"sound": "Laser", "level": 0.46, "width": 0.6},
+		"D": {"sound": "Dark Drone", "level": 0.42, "width": 0.7}
+	},
+	"pump": [0.35, 0.3, "kick"],
+	"patterns": [
+		{
+			"name": "Engine",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"A": [". E1 E1 E1 . E1 E1 E1 . E1 E1 E1 . E1 E1 E1", ". E1 E1 E1 . E1 E1 E1 . E1 E1 E1 . F1 F1 F1"],
+			"B": ["E3 . . E3 . F3 . E3! . . G3~ E3 . . D3 .", "E3 . . E3 . F3 . B3! . A3~ G3 . F3 . E3 ."]
+		},
+		{
+			"name": "Lasers",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "xxxxxxxxxxxxxxxx",
+				"clap":  "....x.......x..."
+			},
+			"A": [". E1 E1 E1 . E1 E1 E1 . E1 E1 E1 . E1 E1 E1", ". E1 E1 E1 . E1 E1 E1 . F1 F1 F1 . G1 G1 G1"],
+			"B": ["E3 E3 . E3 F3 . E3 . E4! . E3 . F3~ E3 . .", "E3 E3 . E3 F3 . E3 . G3! . F3 . D3~ E3 . ."],
+			"C": [".:6 E5:2 .:8", ".:3 B5 .:6 F5:2 .:4"]
+		},
+		{
+			"name": "Space",
+			"bars": 2,
+			"C": ["E5:2 .:14", ".:8 B5:2 .:6"],
+			"D": ["E2:32"]
+		}
+	],
+	"chain": [
+		["Engine", 1, 8, {"off": "b"}],
+		["Acid", 1, 8, {"filter": "opens", "end": "Fill, crash"}],
+		["Lasers", 2, 8, {"end": "Cut"}],
+		["Space", 3, 4, {"end": "Build"}],
+		["Everything", 2, 16]
+	]
+}

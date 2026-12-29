@@ -49,6 +49,8 @@ func _run() -> void:
 	if parts.has("speed"):
 		await _speed()
 	RenderingServer.render_loop_enabled = true
+	if parts.has("studio"):
+		await _studio_shots()
 	if parts.has("maps"):
 		await _genre_shots()
 	if parts.has("shots"):
@@ -77,7 +79,7 @@ func _exercise() -> void:
 	App.set_slot(2)
 	for e in Song.ENGINES:
 		App.set_engine(String(e["id"]))
-		for fx in 5:
+		for fx in App.Fx.NAMES.size():
 			App.set_fx(fx)
 			await _every_knob([36, 60, 96])
 	App.reset_slot(2)
@@ -543,3 +545,77 @@ func _lesson_shots() -> void:
 		await _shot("20_lesson_%02d" % (i + 1))
 		main.lessons.stop()
 	App.set_mode("synth")
+
+
+## Pictures of what came with version 0.3: tracks, songs, new sounds, the big
+## grid, the mixer and the panels that go with them.
+func _studio_shots() -> void:
+	App.new_project()
+	App.library.apply_style(App.library.find_style("storm"))
+	App.set_mode("song")
+	App.toggle_play()
+	App.engine.seek(int(24 * 16 * App.engine.samples_per_step()))
+	await wait(1.3)
+	await _shot("song")
+	App.set_mode("mix")
+	await wait(0.7)
+	await _shot("mix")
+	App.set_page(3)
+	App.select_part(2)
+	await wait(0.4)
+	await _shot("mix_part")
+	App.set_mode("fx")
+	App.set_fx_bank(1)
+	App.fx_pad("t", 0)
+	await wait(0.6)
+	await _shot("fx2")
+	App.fx_release("t")
+	App.set_fx_bank(0)
+	App.set_mode("seq")
+	App.set_note_track(1)
+	await wait(0.4)
+	await _shot("seq")
+	main._set_big(true)
+	await wait(0.4)
+	await _shot("seq_grid")
+	App.set_note_track(2)
+	main._find_octave()
+	await wait(0.3)
+	await _shot("seq_grid_pad")
+	App.set_mode("drum")
+	await wait(0.4)
+	await _shot("drum")
+	main._set_big(true)
+	await wait(0.4)
+	await _shot("drum_grid")
+	main._set_big(false)
+	App.stop()
+	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper"]:
+		App.set_mode("synth")
+		App.set_note_track(0)
+		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper"}[id])
+		if id == "acid":
+			var acid := []
+			for word in ["A2", "", "A2", "C3", "", "E3", "", "A2", "G2", "", "A2", "A3", "", "E3", "D3", ""]:
+				acid.append(word)
+			for s in 16:
+				if acid[s] != "":
+					App.set_step(s, [App.library.Styles.note(acid[s])])
+			App.toggle_mark(3, "accent")
+			App.toggle_mark(3, "slide")
+			App.toggle_mark(11, "accent")
+		App.press("t", 60 if id != "chopper" else 53, 0.9)
+		App.press("u", 64 if id != "chopper" else 55, 0.9)
+		await wait(0.35)
+		await _shot("synth_" + id)
+		App.release("t")
+		App.release("u")
+	App.set_page(App.pages().size() - 1)
+	App.set_knob(0, 0.2)
+	await _shot("synth_arp")
+	for which in ["sound", "effect", "kit", "pattern", "section", "styles", "export", "setup", "sampler"]:
+		App.set_mode("drum" if which == "kit" else ("song" if which == "section" else "synth"))
+		main.panels.open(which)
+		await wait(0.25)
+		await _shot("panel_" + which)
+		main.panels.close()

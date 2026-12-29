@@ -6,7 +6,11 @@ const Rack = preload("res://core/rack.gd")
 const NAMES_OF: PackedStringArray = ["a", "b", "c", "d"]
 var _lane := PackedFloat32Array()
 var _seen := ""
-var _glow := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _glow := PackedFloat32Array()
+
+
+func start() -> void:
+	_glow.resize(24)
 
 
 func title() -> String:
@@ -18,7 +22,7 @@ func kind() -> String:
 
 
 func update(dt: float) -> void:
-	for i in 12:
+	for i in _glow.size():
 		_glow[i] = maxf(_glow[i] - dt * 4.0, 0.0)
 	for i in pads_held():
 		_glow[i] = 1.0
@@ -31,14 +35,14 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var fx: int = app.sel_fx
-	header(c, Rack.NAMES[fx], "FX")
+	header(c, app.fx_name(fx), "FX")
 	var lane_h := 40.0
 	var area := Rect2(12, 32, w - 24.0, h - lane_h - 56.0)
 	# the sound wave, tinted by whatever is held
 	var data := wave()
 	var tint := col("ink")
 	var held := 0
-	for i in 12:
+	for i in _glow.size():
 		if _glow[i] > 0.02:
 			tint = tint.lerp(col(NAMES_OF[i % 4]), _glow[i] * 0.8)
 			held += 1
@@ -57,12 +61,12 @@ func draw(c: CanvasItem) -> void:
 			c.draw_polyline(pts, Color(tint, 0.25), 7.0, true)
 		c.draw_polyline(pts, tint, 2.2, true)
 	if held == 0:
-		text(c, Vector2(w * 0.5, area.position.y + 12.0), Rack.ABOUT[fx], 12, col("dim"), 1)
+		text(c, Vector2(w * 0.5, area.position.y + 12.0), app.fx_about(fx), 12, col("dim"), 1)
 	else:
 		var names: PackedStringArray = []
-		for i in 12:
+		for i in _glow.size():
 			if _glow[i] > 0.5:
-				names.append(Rack.NAMES[i].to_upper())
+				names.append((Rack.NAMES[i] if i < 12 else Rack.NAMES2[i - 12]).to_upper())
 		text(c, Vector2(w * 0.5, area.position.y + 12.0), "  +  ".join(names), 13, tint, 1)
 	if held == 0 and not is_playing() and level() < 0.001:
 		rounded(c, Rect2(w * 0.5 - 110.0, area.get_center().y - 12.0, 220.0, 24.0), 6.0, col("bg"))
@@ -74,13 +78,13 @@ func draw(c: CanvasItem) -> void:
 	var any := false
 	if _lane.size() == 128:
 		var cw := box.size.x / 128.0
-		var rh := box.size.y / 12.0
+		var rh := box.size.y / 24.0
 		for x in 128:
 			var bits := int(_lane[x])
 			if bits == 0:
 				continue
 			any = true
-			for i in 12:
+			for i in 24:
 				if (bits >> i) & 1 == 1:
 					c.draw_rect(Rect2(box.position.x + x * cw, ly + i * rh, cw + 0.4, rh), col(NAMES_OF[i % 4]))
 	var e = app.engine

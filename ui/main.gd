@@ -22,6 +22,11 @@ const Rack = preload("res://core/rack.gd")
 const Phone = preload("res://core/phone.gd")
 const Shapes = preload("res://core/shapes.gd")
 const SongMap = preload("res://ui/song_map.gd")
+const Grid = preload("res://ui/grid.gd")
+const SongStrip = preload("res://ui/song_strip.gd")
+const Faders = preload("res://ui/faders.gd")
+const Patterns = preload("res://core/patterns.gd")
+const Chain = preload("res://core/chain.gd")
 
 var lessons: LessonPlayer
 var info: InfoBar
@@ -46,6 +51,10 @@ var cables: W.Cables
 var dice: W.DiceBox
 var fxpads: W.FxPads
 var song_map: SongMap
+var grid: Grid
+var grid_bar: Control
+var strip: SongStrip
+var faders: Faders
 
 ## True for the phone layout.
 var compact := false
@@ -106,7 +115,11 @@ func _ready() -> void:
 	btn_stop = _rail_btn("STOP", "stop", "stop")
 	btn_stop.hit.connect(App.stop)
 	btn_loop = _rail_btn("LOOP", "loop", "loop")
-	btn_loop.hit.connect(func(): App.set_loop_on(not bool(App.song["loop_on"])))
+	btn_loop.hit.connect(func():
+		if App.mode == "song":
+			App.set_song_loop(not bool(App.song.get("song_loop", false)))
+		else:
+			App.set_loop_on(not bool(App.song["loop_on"])))
 	btn_click = _rail_btn("CLICK", "click", "click")
 	btn_click.hit.connect(func(): App.set_metronome(not bool(App.song["metronome"])))
 	tempo = W.Tempo.new()
@@ -123,13 +136,19 @@ func _ready() -> void:
 	cables = W.Cables.new()
 	dice = W.DiceBox.new()
 	fxpads = W.FxPads.new()
+	grid = Grid.new()
+	grid_bar = Control.new()
+	grid_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(grid_bar)
+	strip = SongStrip.new()
+	faders = Faders.new()
 	song_map = SongMap.new()
 	song_map.section_hit.connect(lessons.map_section)
 	song_map.row_hit.connect(lessons.map_row)
 	song_map.cell_hit.connect(lessons.map_cell)
 	song_map.flip_hit.connect(lessons.map_flip)
 	song_map.copy_hit.connect(lessons.map_copy)
-	for c: Control in [keys, pads, lanes, cables, dice, fxpads, song_map]:
+	for c: Control in [keys, pads, lanes, cables, dice, fxpads, strip, faders, grid, song_map]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -228,17 +247,18 @@ func arrange(area: Vector2) -> void:
 	var b := area.y - insets.w - pad
 	var rail := 60.0 if compact else 96.0
 	var teaching: bool = lessons.active()
-	var strip := (66.0 if teaching else 38.0) if compact else (84.0 if teaching else 60.0)
+	var notes := (66.0 if teaching else 38.0) if compact else (84.0 if teaching else 60.0)
 	var row := 42.0 if compact else 48.0
 	var bed := clampf((b - t) * 0.315, 116.0, 250.0) if compact else clampf((b - t) * 0.35, 180.0, 300.0)
 
-	# the two edges: seven buttons each
-	var h := (b - t - gap * 6.0) / 7.0
+	# the two edges: eight modes, and seven buttons for the music
+	var h := (b - t - gap * 7.0) / 8.0
 	var i := 0
 	for m in App.MODES:
 		_put(mode_btns[m], Rect2(l, t + i * (h + gap), rail, h))
 		i += 1
 	i = 0
+	h = (b - t - gap * 6.0) / 7.0
 	for c: Control in [btn_rec, btn_play, btn_stop, btn_loop, btn_click, tempo, btn_menu]:
 		_put(c, Rect2(r - rail, t + i * (h + gap), rail, h))
 		i += 1
@@ -246,12 +266,12 @@ func arrange(area: Vector2) -> void:
 	# the middle, from the bottom up
 	var x := l + rail + gap + (3.0 if compact else 6.0)
 	var w := r - rail - gap - (3.0 if compact else 6.0) - x
-	for c: Control in [keys, pads, lanes, cables, dice, fxpads]:
+	for c: Control in [keys, pads, lanes, cables, dice, fxpads, strip, faders]:
 		_put(c, Rect2(x, b - bed, w, bed))
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
 	_put(song_map, Rect2(x, b - bed - gap - row, w, bed + gap + row))      # needs all the room it can get
-	_put(info, Rect2(x, t, w, strip))
-	var top := t + strip + gap
+	_put(info, Rect2(x, t, w, notes))
+	var top := t + notes + gap
 	var mid := b - bed - gap - row - gap - top
 	_bezel = Rect2(x, top, floorf(w * (0.52 if compact else 0.5)), mid)
 	var rim := 4.0 if compact else 9.0
@@ -262,6 +282,9 @@ func arrange(area: Vector2) -> void:
 	var kw := (_tray.size.x - 6.0) / 4.0
 	for k in 4:
 		_put(knobs[k], Rect2(_tray.position.x + 3.0 + k * kw, top + tab_h + 3.0, kw, mid - tab_h - 5.0))
+	# the big grid takes the place of everything in the middle
+	_put(grid_bar, Rect2(x, top, w, row))
+	_put(grid, Rect2(x, top + row + gap, w, b - top - row - gap))
 	_size_keys()
 	_build_context()
 	panels.place(Rect2(l, t, r - l, b - t), compact)
@@ -282,6 +305,8 @@ func _size_keys() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), App.color("body"))
+	if App.big:
+		return
 	# the screen sits in a bezel; the knobs in a shallow tray
 	Draw.box(self, _bezel, App.color("panel_lo"), 10.0 if compact else 14.0, 2.0, App.color("edge"))
 	Draw.box(self, _tray, App.color("panel"), 10.0 if compact else 14.0)
@@ -290,7 +315,7 @@ func _draw() -> void:
 # ------------------------------------------------- the row under the screen
 
 ## Spread controls over the row: [control, share of the width, name in ctx].
-func _row(items: Array) -> void:
+func _row(items: Array, context: Control = self.context) -> void:
 	var gap := 5.0 if compact else 8.0
 	var total := 0.0
 	for it in items:
@@ -325,15 +350,18 @@ func _sel(caption: String, hint: String, step: Callable, open: Callable = Callab
 
 
 func _build_context() -> void:
-	for c in context.get_children():
-		context.remove_child(c)
-		c.queue_free()
+	for box in [context, grid_bar]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
 	ctx = {}
+	if App.big:
+		_build_grid_bar()
 	match App.mode:
 		"synth":
 			_row([
 				[_sel("SOUND", "sound", func(dir: int): App.set_slot(posmod(int(App.song["slot"]) + dir, Cfg.SLOTS)), func(): panels.open("sound")), 164, "sound"],
-				[_sel("EFFECT", "fx", func(dir: int): App.set_fx(int(App.slot()["fx"]) + dir)), 112, "fx"],
+				[_sel("EFFECT", "fx", func(dir: int): App.set_fx(int(App.slot()["fx2" if _second_fx() else "fx"]) + dir, _second_fx()), func(): panels.open("effect")), 112, "fx"],
 				[_sel("OCTAVE", "octave", func(dir: int): App.set_octave(int(App.song["octave"]) + dir)), 84, "octave"],
 				[_btn("LOCK", "lock", func(): App.set_lock(not bool(App.song["lock"]))), 54, "lock"],
 				[_sel("KEY", "key", func(dir: int): App.set_key(int(App.song["key"]) + dir)), 78, "key"],
@@ -343,7 +371,36 @@ func _build_context() -> void:
 		"drum", "seq":
 			var steps := W.Steps.new()
 			steps.step_hit.connect(_on_step_hit)
-			_row([[steps, 100, "steps"]])
+			var items: Array = []
+			if App.engine.FULL:
+				if App.mode == "drum":
+					items.append([_btn("KIT", "kit", func(): panels.open("kit")), 46, "kit"])
+				else:
+					items.append([_btn("A", "lane", func(): App.set_note_track(posmod(int(App.song["lane"]) + 1, Patterns.LANES))), 62, "lane"])
+				items.append([_btn("GRID", "grid_open", func(): _set_big(true)), 50, "big"])
+				if Patterns.bars(App.cur_pattern()) > 1:
+					items.append([_btn("BAR 1", "bar", func(): App.set_bar(App.bar + 1)), 50, "bar"])
+			var left := 735.0
+			for it in items:
+				left -= float(it[1]) + 5.0
+			items.append([steps, left, "steps"])
+			_row(items)
+		"song":
+			var items: Array = []
+			for i in Chain.SECTION_PARTS:
+				var part: String = Chain.PARTS[i]
+				items.append([_btn(Chain.PART_NAMES[i], "rest_" + part, func(): App.toggle_section_part(part)), 58 if Chain.PART_NAMES[i].length() > 2 else 38, "rest_" + part])
+			items.append([_btn("ADD", "section_add", func(): App.add_section()), 46])
+			items.append([_btn("COPY", "section_copy", func(): App.add_section(true)), 50])
+			items.append([_btn("NAME", "section_name", func(): panels.open("section")), 50])
+			items.append([_btn("DELETE", "section_delete", App.remove_section), 60])
+			var back := _btn("", "section_left", func(): App.move_section(-1))
+			back.glyph = "left"
+			var forth := _btn("", "section_right", func(): App.move_section(1))
+			forth.glyph = "right"
+			items.append([back, 38])
+			items.append([forth, 38])
+			_row(items)
 		"fam":
 			_ctx_part = App.part
 			var items: Array = [
@@ -361,6 +418,8 @@ func _build_context() -> void:
 			var items: Array = []
 			for i in Rack.NAMES.size() - Rack.LIVE:
 				items.append([_btn(Rack.NAMES[Rack.LIVE + i].to_upper(), "finish%d" % (i + 1), func(): App.toggle_finisher(i)), 74, "finish%d" % i])
+			if App.engine.FULL:
+				items.append([_btn("PADS 1", "fx_bank", func(): App.set_fx_bank(App.fx_bank + 1)), 66, "bank"])
 			items.append([_btn("STAY ON", "latch", func(): App.set_fx_latch(not App.fx_latch)), 84, "latch"])
 			items.append([_btn("CLEAR TAPE", "clear_fx", App.clear_fx_lane), 96, "clear_fx"])
 			_row(items)
@@ -382,7 +441,62 @@ func _build_context() -> void:
 	_refresh_context()
 
 
+func _second_fx() -> bool:
+	return App.page_name() == "EFFECT 2"
+
+
+## The row above the big grid.
+func _build_grid_bar() -> void:
+	var items: Array = [[_btn("DONE", "grid_close", func(): _set_big(false)), 60, "done"]]
+	if App.mode == "seq":
+		for i in Patterns.LANES:
+			items.append([_btn(Patterns.TRACK_NAMES[i], "lane_%s" % Patterns.TRACK_NAMES[i].to_lower(), func(): App.set_note_track(i)), 40, "lane%d" % i])
+	else:
+		items.append([_btn("KIT", "kit", func(): panels.open("kit")), 60])
+	items.append([_btn("1 BAR", "bars", func():
+		var n := Patterns.bars(App.cur_pattern())
+		App.set_pattern_bars({1: 2, 2: 4, 4: 1}[n])), 58, "bars"])
+	if Patterns.bars(App.cur_pattern()) > 1:
+		for i in Patterns.bars(App.cur_pattern()):
+			items.append([_btn(str(i + 1), "bar%d" % (i + 1), func(): App.set_bar(i)), 34, "bar%d" % i])
+	if App.mode == "seq":
+		var lower := _btn("LOWER", "lower", func(): App.set_octave(int(App.song["octave"]) - 1))
+		var higher := _btn("HIGHER", "higher", func(): App.set_octave(int(App.song["octave"]) + 1))
+		items.append([lower, 58])
+		items.append([higher, 58])
+	else:
+		items.append([_btn("VARY", "vary", App.vary_pattern), 50])
+	items.append([_btn("UNDO", "pat_undo", App.undo_pattern), 50])
+	items.append([_btn("PLAY", "play", App.toggle_play), 50, "play"])
+	_row(items, grid_bar)
+
+
+func _set_big(on: bool) -> void:
+	App.big = on
+	if on and App.mode == "seq":
+		_find_octave()
+	_build_context()
+	_refresh_all()
+	queue_redraw()
+
+
+## Show the octave the notes of this track are in.
+func _find_octave() -> void:
+	var low := 200
+	for st in App.cur_notes():
+		if st != null:
+			for n in st["n"]:
+				low = mini(low, int(n))
+	if low < 200:
+		var root := posmod(low - int(App.song["key"]), 12)
+		@warning_ignore("integer_division")
+		var octave := (low - root) / 12 - 1
+		if octave != int(App.song["octave"]):
+			App.set_octave(octave)
+
+
 func _on_step_hit(i: int) -> void:
+	i += App.bar * Cfg.STEPS
 	if App.mode == "drum":
 		App.toggle_drum_step(i)
 	else:
@@ -415,6 +529,10 @@ func _on_changed(what: String) -> void:
 			queue_redraw()
 		"page", "knobs":
 			_refresh_knobs()
+			if App.mode == "synth":
+				_refresh_context()               # the effect button follows the page
+			elif App.mode == "mix":
+				faders.queue_redraw()
 		"transport", "tape":
 			_refresh_transport()
 			_refresh_context()
@@ -422,6 +540,14 @@ func _on_changed(what: String) -> void:
 		"map":
 			_show_surface()
 			song_map.queue_redraw()
+		"chain":
+			_refresh_context()
+			strip.queue_redraw()
+		"steps", "pattern", "kit":
+			if _bars_shown != _bars_now():
+				_build_context()               # a button for each bar
+			_refresh_context()
+			grid.queue_redraw()
 		"layout":
 			_show_surface()
 			_refresh_context()
@@ -434,6 +560,11 @@ func _on_changed(what: String) -> void:
 			cables.queue_redraw()
 		_:
 			_refresh_context()
+			grid.queue_redraw()
+			if what == "mix":
+				faders.queue_redraw()
+			if what == "fx":
+				fxpads.queue_redraw()
 			if what == "scale" or what == "slot":
 				keys.refresh()
 				lanes.queue_redraw()
@@ -442,18 +573,32 @@ func _on_changed(what: String) -> void:
 				_refresh_knobs()
 
 
+var _bars_shown := ""
+
+func _bars_now() -> String:
+	return "%s%d%s" % [App.mode, Patterns.bars(App.cur_pattern()), App.big]
+
+
 ## What lies under the fingers in this mode.
 func _show_surface() -> void:
 	var m: String = App.mode
+	_bars_shown = _bars_now()
+	var small: bool = not App.big
+	for c: Control in [screen, tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
+		c.visible = small
+	grid.visible = App.big
+	grid_bar.visible = App.big
 	var s: String = App.surface if m == "fam" else ""
-	pads.visible = m == "drum"
+	pads.visible = m == "drum" and small
+	strip.visible = m == "song"
+	faders.visible = m == "mix"
 	fxpads.visible = m == "fx"
 	lanes.visible = s == "steps"
 	cables.visible = s == "cables"
 	dice.visible = s == "dice"
 	song_map.visible = m == "tape" and not App.song_map.is_empty()
-	context.visible = not song_map.visible
-	keys.visible = not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible)
+	context.visible = not song_map.visible and small
+	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible)
 
 
 func _refresh_all() -> void:
@@ -478,7 +623,7 @@ func _refresh_knobs() -> void:
 
 
 func _refresh_transport() -> void:
-	btn_loop.set_lit(bool(App.song["loop_on"]))
+	btn_loop.set_lit(bool(App.song.get("song_loop", false)) if App.mode == "song" else bool(App.song["loop_on"]))
 	btn_click.set_lit(bool(App.song["metronome"]))
 	tempo.queue_redraw()
 	_rec_state = -1
@@ -491,7 +636,10 @@ func _refresh_context() -> void:
 			if not ctx.has("sound"):
 				return
 			(ctx["sound"] as W.Selector).set_text("%d  %s" % [int(App.song["slot"]) + 1, String(App.slot()["name"])])
-			(ctx["fx"] as W.Selector).set_text(Fx.NAMES[int(App.slot()["fx"])])
+			var second := _second_fx()
+			(ctx["fx"] as W.Selector).set_text(Fx.NAMES[int(App.slot()["fx2" if second else "fx"])])
+			(ctx["fx"] as W.Selector).set_caption("EFFECT 2" if second else "EFFECT")
+			(ctx["sound"] as W.Selector).set_caption("SOUND" if int(App.song["lane"]) == 0 else "SOUND OF TRACK " + Patterns.TRACK_NAMES[int(App.song["lane"])])
 			(ctx["octave"] as W.Selector).set_text(str(int(App.song["octave"])))
 			(ctx["lock"] as W.Btn).set_lit(bool(App.song["lock"]))
 			(ctx["key"] as W.Selector).set_text(Theory.pitch_class_name(int(App.song["key"])))
@@ -504,15 +652,36 @@ func _refresh_context() -> void:
 				return
 			var levels := PackedInt32Array()
 			levels.resize(Cfg.STEPS)
+			levels.fill(0)
 			var pat := App.cur_pattern()
+			var first: int = App.bar * Cfg.STEPS
+			var bars := Patterns.bars(pat)
 			if App.mode == "drum":
 				for i in Cfg.STEPS:
-					levels[i] = int(pat["drums"][App.sel_drum][i])
+					levels[i] = int(pat["drums"][App.sel_drum][first + i])
 				(ctx["steps"] as W.Steps).set_state(levels, -1)
 			else:
+				var notes := App.cur_notes()
 				for i in Cfg.STEPS:
-					levels[i] = 0 if pat["notes"][i] == null else 1
-				(ctx["steps"] as W.Steps).set_state(levels, App.sel_step)
+					levels[i] = 0 if first + i >= notes.size() or notes[first + i] == null else (2 if int(notes[first + i].get("accent", 0)) else 1)
+				(ctx["steps"] as W.Steps).set_state(levels, App.sel_step - first if App.sel_step >= first and App.sel_step < first + Cfg.STEPS else -1)
+			if ctx.has("lane"):
+				(ctx["lane"] as W.Btn).set_text("TRACK " + Patterns.TRACK_NAMES[int(App.song["lane"])])
+			if ctx.has("bar"):
+				(ctx["bar"] as W.Btn).set_text("BAR %d" % (App.bar + 1))
+			if App.big and ctx.has("bars"):
+				(ctx["bars"] as W.Btn).set_text("%d BAR%s" % [bars, "" if bars == 1 else "S"])
+				for i in 4:
+					if ctx.has("bar%d" % i):
+						(ctx["bar%d" % i] as W.Btn).set_lit(App.bar == i)
+					if ctx.has("lane%d" % i):
+						(ctx["lane%d" % i] as W.Btn).set_lit(int(App.song["lane"]) == i)
+		"song":
+			if not ctx.has("rest_drums"):
+				return
+			var off: Array = App.cur_section().get("off", [])
+			for i in Chain.SECTION_PARTS:
+				(ctx["rest_" + Chain.PARTS[i]] as W.Btn).set_lit(not off.has(Chain.PARTS[i]))
 		"fam":
 			if not ctx.has("sound"):
 				return
@@ -530,6 +699,9 @@ func _refresh_context() -> void:
 			for i in Rack.NAMES.size() - Rack.LIVE:
 				(ctx["finish%d" % i] as W.Btn).set_lit(int(App.song["rack"]["on"][i]) != 0)
 			(ctx["latch"] as W.Btn).set_lit(App.fx_latch)
+			if ctx.has("bank"):
+				(ctx["bank"] as W.Btn).set_text("PADS %d" % (App.fx_bank + 1))
+				(ctx["bank"] as W.Btn).set_lit(App.fx_bank == 1)
 		"tape", "mix":
 			if not ctx.has("track0"):
 				return
@@ -556,7 +728,17 @@ func _process(_dt: float) -> void:
 		_play_state = play
 		btn_play.set_lit(playing)
 	if ctx.has("steps"):
-		(ctx["steps"] as W.Steps).set_playhead(e.cur_step if playing else -1)
+		var at := -1
+		if playing:
+			at = int(e.steps_now()[1 + int(App.song["lane"])]) if App.mode == "seq" and int(App.cur_pattern()["lens"][int(App.song["lane"])]) > 0 else int(e.pat_step)
+			at = at - App.bar * Cfg.STEPS
+			if at < 0 or at >= Cfg.STEPS:
+				at = -1
+		(ctx["steps"] as W.Steps).set_playhead(at)
+		if App.big:
+			grid.set_playhead(at)
+	if ctx.has("play"):
+		(ctx["play"] as W.Btn).set_lit(playing)
 	if lanes.visible:
 		lanes.set_playhead((e.fam_step if App.part == "voice" else e.kick_step) if playing else -1)
 	# turning the phone round moves the camera hole to the other side
@@ -587,6 +769,8 @@ func _notification(what: int) -> void:
 func _go_back() -> void:
 	if panels.is_open():
 		panels.back()
+	elif App.big:
+		_set_big(false)
 	elif screen.show_visual:
 		screen.set_visual(false)
 	elif Time.get_ticks_msec() < _leave_at:

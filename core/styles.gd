@@ -197,6 +197,9 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 				p[q] = t[q]
 		if lane == 0:
 			song["octave"] = int(entry["octave"])
+	# the kick is the loudest thing in this music, but the rest wants to be heard
+	song["parts"]["drums"]["level"] = 0.66
+	song["master"] = 0.9
 	for name in ["drums", "keys"]:
 		for q in style.get(name + "_part", {}):
 			song["parts"][name][q] = style[name + "_part"][q]

@@ -9,6 +9,14 @@ const Styles = preload("res://core/styles.gd")
 const Cfg = preload("res://core/config.gd")
 
 const MINE := "Mine"
+## The styles that come with Sprocket, in styles/.
+const STYLES: PackedStringArray = [
+	"jungle", "hardcore_rave", "happy_hardcore", "gabber", "hardstyle",
+	"trance", "storm", "uplifting", "psytrance", "hard_trance",
+	"house", "acid_house", "french_house", "garage",
+	"techno", "acid_techno", "dub_techno", "hard_techno", "electro",
+	"big_room", "progressive", "future_bass", "eurodance",
+]
 
 var app
 ## [{name, group, about, octave, sound}] in the order they are shown.
@@ -40,13 +48,17 @@ func scan() -> void:
 		if data is Dictionary and data.get("kit") is Array and (data["kit"] as Array).size() == Cfg.DRUMS:
 			kits.append({"name": String(data.get("name", file.get_basename())), "about": "Mine", "kit": data["kit"], "file": file})
 	styles = []
-	for path in ["res://styles", "user://mods/styles"]:
-		for file in Files.list_files(path, ".json"):
-			var data = Files.read_json(path + "/" + file)
-			if data is Dictionary and data.has("patterns"):
-				data["id"] = file.get_basename()
-				data["mine"] = path.begins_with("user")
-				styles.append(data)
+	var paths: PackedStringArray = []
+	for id in STYLES:
+		paths.append("res://styles/%s.json" % id)
+	for file in Files.list_files("user://mods/styles", ".json"):
+		paths.append("user://mods/styles/" + file)
+	for path in paths:
+		var data = Files.read_json(path)
+		if data is Dictionary and data.has("patterns"):
+			data["id"] = path.get_file().get_basename()
+			data["mine"] = path.begins_with("user")
+			styles.append(data)
 	styles.sort_custom(func(a, b): return float(a.get("order", 999)) < float(b.get("order", 999)))
 
 

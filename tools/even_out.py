@@ -16,6 +16,7 @@ from scipy.signal import lfilter
 RATE = 44100
 AIM = {"Bass": -19.0, "Lead": -19.5, "Pluck": -19.0, "Pad": -21.5, "Keys": -19.5, "Voice": -19.5, "Noise": -20.5}
 
+QUIETER = {"Dub Stab": 7.0}             # its echo piles up
 CHORDS = {"Dub Stab", "Chord Stab", "House Organ", "Rave Piano", "Tine Piano", "Chapel", "Rave Stab", "Super Saw"}
 
 
@@ -61,7 +62,7 @@ def main():
         f = np.fft.rfftfreq(RATE, 1 / RATE)
         center = (spec * f).sum() / (spec.sum() + 1e-12)
         # sounds made for chords leave room for the other notes
-        aim = AIM[group] - (4.0 if name in CHORDS else 0.0)
+        aim = AIM[group] - (4.0 if name in CHORDS else 0.0) - QUIETER.get(name, 0.0)
         gain = 10 ** ((aim - lk) / 20)
         # nothing may poke out further than the others, however short it is
         gain = min(gain, 0.62 / max(peak, 1e-6), 4.0)

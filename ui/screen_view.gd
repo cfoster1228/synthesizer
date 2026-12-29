@@ -16,6 +16,7 @@ var _problem := ""
 var _canvas: Control
 var _waited := 0.0
 var _awake_until := 0
+var _caught := false
 
 
 func _ready() -> void:
@@ -83,8 +84,9 @@ func _on_step(step: int) -> void:
 	# drums played by the pattern should reach visuals too
 	if bool(App.song["drum_on"]):
 		var rows: Array = App.cur_pattern()["drums"]
+		var at := maxi(App.engine.pat_step, 0)
 		for d in rows.size():
-			if int(rows[d][step]) > 0:
+			if at < rows[d].size() and int(rows[d][at]) > 0:
 				mod.drum(d)
 
 
@@ -139,6 +141,10 @@ func set_visual(on: bool) -> void:
 func _gui_input(ev: InputEvent) -> void:
 	var pressed := false
 	var pos := Vector2.ZERO
+	if _caught and mod != null and (ev is InputEventScreenDrag or (ev is InputEventMouseMotion and ev.device != InputEvent.DEVICE_ID_EMULATION)):
+		mod.drag(ev.position / _canvas.scale.x)
+		accept_event()
+		return
 	if ev is InputEventScreenTouch:
 		pressed = ev.pressed
 		pos = ev.position
@@ -147,9 +153,13 @@ func _gui_input(ev: InputEvent) -> void:
 		pos = ev.position
 	else:
 		return
+	if pressed:
+		_caught = mod != null and mod.catches(pos / _canvas.scale.x)
 	if mod != null:
 		mod.touch(pos / _canvas.scale.x, pressed)
-	if pressed:
+	if pressed and _caught:
+		App.buzz(0.2)
+	elif pressed:
 		App.buzz(0.25)
 		set_visual(not show_visual)
 	accept_event()

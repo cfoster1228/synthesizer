@@ -1,0 +1,79 @@
+{
+	"name": "Trance",
+	"family": "Trance",
+	"order": 100,
+	"bpm": 136,
+	"key": "A",
+	"scale": "minor",
+	"space": 0.35,
+	"room": 0.75,
+	"about": "Frankfurt, early nineties: one arpeggio, slowly opening, over a kick that never stops.",
+	"kit": "Trance",
+	"tracks": {
+		"A": {"sound": "Rolling Bass", "level": 0.84},
+		"B": {"sound": "Trance Pluck", "level": 0.64, "width": 0.5},
+		"C": {"sound": "Trance Pad", "level": 0.6, "width": 0.8},
+		"D": {"sound": "Sequencer", "level": 0.66, "width": 0.4}
+	},
+	"pump": [0.55, 0.7, "kick"],
+	"patterns": [
+		{
+			"name": "Drive",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "x.xxx.xxx.xxx.xx",
+				"clap":  "....x.......x..."
+			},
+			"A": [
+				".:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2",
+				".:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2",
+				".:2 C2:2 .:2 C2:2 .:2 C2:2 .:2 C2:2",
+				".:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2"
+			],
+			"B": [
+				"A4 C5 E5 A5 E5 C5 B4 E5 A4 C5 E5 A5 G5 E5 C5 E5",
+				"A4 C5 F5 A5 F5 C5 A4 F5 A4 C5 F5 A5 G5 F5 C5 F5",
+				"G4 C5 E5 G5 E5 C5 B4 E5 G4 C5 E5 G5 A5 G5 E5 C5",
+				"G4 B4 D5 G5 D5 B4 A4 D5 G4 B4 D5 G5 A5 G5 D5 B4"
+			],
+			"C": ["A3+C4+E4:16", "A3+C4+F4:16", "G3+C4+E4:16", "G3+B3+D4:16"],
+			"D": [
+				"A2 . A2 A3 . A2 . A2 A3 . A2 . A2 A3 . A2",
+				"F2 . F2 F3 . F2 . F2 F3 . F2 . F2 F3 . F2",
+				"C3 . C3 C4 . C3 . C3 C4 . C3 . C3 C4 . C3",
+				"G2 . G2 G3 . G2 . G2 G3 . G2 . G2 G3 . G2"
+			]
+		},
+		{
+			"name": "Beat",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "x.xxx.xxx.xxx.xx"
+			},
+			"A": ".:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2"
+		},
+		{
+			"name": "Breakdown",
+			"bars": 4,
+			"B": [
+				"A4 C5 E5 A5 E5 C5 B4 E5 A4 C5 E5 A5 G5 E5 C5 E5",
+				"A4 C5 F5 A5 F5 C5 A4 F5 A4 C5 F5 A5 G5 F5 C5 F5",
+				"G4 C5 E5 G5 E5 C5 B4 E5 G4 C5 E5 G5 A5 G5 E5 C5",
+				"G4 B4 D5 G5 D5 B4 A4 D5 G4 B4 D5 G5 A5 G5 D5 B4"
+			],
+			"C": ["A3+C4+E4:16", "A3+C4+F4:16", "G3+C4+E4:16", "G3+B3+D4:16"]
+		}
+	],
+	"chain": [
+		["Intro", 2, 8, {"off": "a"}],
+		["Bass", 2, 8, {"end": "Fill, crash"}],
+		["Arpeggio", 1, 16, {"filter": "opens", "off": "c"}],
+		["Breakdown", 3, 16, {"filter": "opens", "end": "Build"}],
+		["Peak", 1, 16, {"end": "Crash"}],
+		["Outro", 2, 8]
+	]
+}

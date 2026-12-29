@@ -1,0 +1,57 @@
+{
+	"name": "Detroit techno",
+	"family": "Techno",
+	"order": 300,
+	"bpm": 128,
+	"key": "D",
+	"scale": "dorian",
+	"swing": 0.06,
+	"space": 0.34,
+	"room": 0.7,
+	"about": "Machines with feelings: a tireless beat, short chords, and strings looking at the stars.",
+	"kit": "Punch Box",
+	"tracks": {
+		"A": {"sound": "Sequencer", "level": 0.72, "k": {"2": 0.42, "5": 0.5}, "width": 0.1},
+		"B": {"sound": "Chord Stab", "level": 0.66, "width": 0.6},
+		"C": {"sound": "Deep Space", "level": 0.6, "width": 0.8},
+		"D": {"sound": "Deep Sub", "level": 0.8}
+	},
+	"pump": [0.35, 0.5, "kick"],
+	"patterns": [
+		{
+			"name": "Machine",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "xoxoxoxoxoxoxoxo",
+				"extra": ["...x..x....x....", "...x..x....x..x."]
+			},
+			"A": ["D2 . D3 D2 . F2 . D2 G2 . D2 C3 . D2 A2 .", "D2 . D3 D2 . F2 . D2 G2 . A2 C3 . B2 A2 ."],
+			"B": ["D4+F4+A4! .:2 D4+F4+A4 .:2 E4+G4+B4:2 .:8", "D4+F4+A4! .:2 D4+F4+A4 .:2 C4+E4+G4:2 .:3 D4+F4+A4 .:4"],
+			"D": ["D1:3 .:5 D1:2 .:6", "D1:3 .:5 G1:2 .:2 A1:2 .:2"]
+		},
+		{
+			"name": "Stars",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"bell":  "x...x...x...x...",
+				"hat":   "xoxoxoxoxoxoxoxo"
+			},
+			"A": ["D2 . D3 D2 . F2 . D2 G2 . D2 C3 . D2 A2 ."],
+			"C": ["D3+A3+F4:16", "C3+G3+E4:16", "G3+B3+F4:16", "A3+C4+E4:16"],
+			"D": ["D1:3 .:5 D1:2 .:6", "C1:3 .:5 C1:2 .:6", "G1:3 .:5 G1:2 .:6", "A1:3 .:5 A1:2 .:6"]
+		}
+	],
+	"chain": [
+		["Machine", 1, 8, {"off": "b d", "filter": "opens"}],
+		["Chords", 1, 16, {"end": "Fill"}],
+		["Stars", 2, 16, {"end": "Fill, crash"}],
+		["Both", 1, 16, {}],
+		["Alone", 2, 8, {"off": "drums d", "filter": "closes"}]
+	]
+}

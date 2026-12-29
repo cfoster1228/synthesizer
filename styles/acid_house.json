@@ -1,0 +1,60 @@
+{
+	"name": "Acid house",
+	"family": "House and acid",
+	"order": 210,
+	"bpm": 122,
+	"key": "A",
+	"scale": "minor",
+	"swing": 0.08,
+	"space": 0.18,
+	"about": "A drum box, one little bass machine, and somebody slowly turning its knobs.",
+	"kit": "Boom Box",
+	"drums": {"kick": {"kind": "Punch Kick", "tune": 0.48, "decay": 0.45, "tone": 0.4, "level": 0.92}},
+	"tracks": {
+		"A": {"sound": "Acid Line", "level": 0.92, "send": 0.6},
+		"B": {"sound": "Chord Stab", "level": 0.5, "width": 0.4}
+	},
+	"patterns": [
+		{
+			"name": "Acid",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"hat":   "x.x.x.x.x.x.x.x.",
+				"open":  "..x...x...x...x."
+			},
+			"A": "A1! A1 . A2~ A1 . C2 . A1! . G1 A1~ A2 . E2 G2~"
+		},
+		{
+			"name": "Acid 2",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x..x",
+				"hat":   "x.xxx.x.x.xxx.x.",
+				"open":  "..x...x...x...x.",
+				"bell":  "x..x..x...x..x.."
+			},
+			"A": ["A1! A1 . A2~ A1 . C2 . A1! . G1 A1~ A2 . E2 G2~", "A1! A1 . A2~ G2 . E2 . D2! . C2 D2~ E2 . G1 G1~"],
+			"B": [".:16", ".:6 A3+C4+E4:2 .:8"]
+		},
+		{
+			"name": "Beat",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"hat":   "x.x.x.x.x.x.x.x."
+			}
+		}
+	],
+	"chain": [
+		["Beat", 3, 4, {"end": "Fill"}],
+		["Closed", 1, 8, {"filter": "opens"}],
+		["Open", 1, 8, {"end": "Fill"}],
+		["Second line", 2, 16, {"end": "Cut"}],
+		["Only the box", 1, 8, {"off": "drums", "filter": "closes", "end": "Roll"}],
+		["Back", 2, 16]
+	]
+}

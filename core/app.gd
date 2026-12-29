@@ -3128,10 +3128,29 @@ func set_aside() -> void:
 	song["lesson"] = true
 
 
+## Open a style as a project to play with. Work in progress is saved first.
+func open_style(id: String) -> void:
+	var style: Dictionary = library.find_style(id)
+	if style.is_empty():
+		return
+	if not in_lesson_project():
+		await set_aside()
+		song.erase("lesson")
+	library.apply_style(style)
+	project_name = "untitled"
+	song.erase("lesson")
+	set_mode("song")
+	page = 0
+	select_section(0)
+	toast.emit("%s. Press PLAY, then look around." % String(style["name"]))
+
+
 ## Has anything been made that would be a pity to lose?
 func _has_work() -> bool:
 	if project_name != "untitled":
 		return true
+	if song.has("style") and _pat_undo.is_empty():       # a style nobody has touched
+		return false
 	for t in Cfg.TRACKS:
 		if engine.tape_has(t):
 			return true
@@ -3370,6 +3389,21 @@ func export_parts(laps: int = 4, whole_song: bool = false) -> String:
 	last_export = path
 	toast.emit("Exported %d parts." % files.size())
 	changed.emit("transport")
+	return path
+
+
+## The notes and drums as a MIDI file, for other music programs.
+func export_midi(whole_song: bool, bars: int) -> String:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "-")
+	var path := export_folder().path_join("%s-%s.mid" % [project_name, stamp])
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		toast.emit("Could not write the file.")
+		return ""
+	f.store_buffer(midi.file(whole_song, bars))
+	f.close()
+	last_export = path
+	toast.emit("Exported %s" % path.get_file())
 	return path
 
 

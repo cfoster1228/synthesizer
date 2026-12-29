@@ -1,0 +1,72 @@
+{
+	"name": "Progressive house",
+	"family": "Big rooms",
+	"order": 410,
+	"bpm": 126,
+	"key": "G",
+	"scale": "major",
+	"space": 0.36,
+	"room": 0.8,
+	"about": "Trance's melodies at house speed: a plucked tune that opens a little more every bar.",
+	"kit": "Punch Box",
+	"tracks": {
+		"A": {"sound": "Round Bass", "level": 0.94, "k": {"2": 0.3}},
+		"B": {"sound": "Trance Pluck", "level": 0.76, "width": 0.6, "k": {"2": 0.55}},
+		"C": {"sound": "Super Saw", "level": 0.6, "width": 0.8},
+		"D": {"sound": "Tine Piano", "level": 0.62, "width": 0.3}
+	},
+	"pump": [0.65, 0.7, "kick"],
+	"patterns": [
+		{
+			"name": "Pluck",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "xoxoxoxoxoxoxoxo"
+			},
+			"A": [
+				"E1:3 .:1 E1:2 .:2 E1:2 .:1 E1:3 .:2",
+				"C1:3 .:1 C1:2 .:2 C1:2 .:1 C1:3 .:2",
+				"G1:3 .:1 G1:2 .:2 G1:2 .:1 G1:3 .:2",
+				"D1:3 .:1 D1:2 .:2 D1:2 .:1 D1:3 .:2"
+			],
+			"B": [
+				"B4 . E5 . . G5 . . F#5 . E5 . . B4 . D5",
+				"C5 . E5 . . G5 . . F#5 . E5 . . C5 . D5",
+				"B4 . D5 . . G5 . . A5 . G5 . . D5 . B4",
+				"A4 . D5 . . F#5 . . A5 . F#5 . . D5 . E5"
+			],
+			"C": ["G3+B3+E4:16", "G3+C4+E4:16", "G3+B3+D4:16", "F#3+A3+D4:16"]
+		},
+		{
+			"name": "Quiet",
+			"bars": 4,
+			"B": [
+				"B4 . E5 . . G5 . . F#5 . E5 . . B4 . D5",
+				"C5 . E5 . . G5 . . F#5 . E5 . . C5 . D5",
+				"B4 . D5 . . G5 . . A5 . G5 . . D5 . B4",
+				"A4 . D5 . . F#5 . . A5 . F#5 . . D5 . E5"
+			],
+			"D": ["E3+B3+G4:8 E3+B3+F#4:8", "C3+G3+E4:8 C3+G3+G4:8", "G3+D4+B4:8 G3+D4+A4:8", "D3+A3+F#4:8 D3+A3+A4:8"]
+		},
+		{
+			"name": "Beat",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x."
+			},
+			"A": "E1:3 .:1 E1:2 .:2 E1:2 .:1 E1:3 .:2"
+		}
+	],
+	"chain": [
+		["Beat", 3, 8],
+		["Pluck", 1, 16, {"off": "c", "filter": "opens", "end": "Crash"}],
+		["Quiet", 2, 16, {"filter": "opens", "end": "Build"}],
+		["Everything", 1, 16, {"end": "Crash"}],
+		["Beat", 3, 8]
+	]
+}

@@ -1,0 +1,68 @@
+{
+	"name": "Hard trance",
+	"family": "Trance",
+	"order": 140,
+	"bpm": 145,
+	"key": "G",
+	"scale": "minor",
+	"space": 0.32,
+	"room": 0.7,
+	"about": "Germany's faster branch: chopped pads, a hard kick, and the shape that all of trance copied.",
+	"kit": "Trance",
+	"drums": {"kick": {"kind": "Punch Kick", "tune": 0.55, "decay": 0.4, "tone": 0.9, "level": 0.98}},
+	"tracks": {
+		"A": {"sound": "Rolling Bass", "level": 0.96, "k": {"7": 0.6}},
+		"B": {"sound": "Gated Pad", "level": 0.7, "width": 0.8},
+		"C": {"sound": "Rave Lead", "level": 0.6, "width": 0.5},
+		"D": {"sound": "Hoover", "level": 0.5, "width": 0.3}
+	},
+	"pump": [0.6, 0.5, "kick"],
+	"patterns": [
+		{
+			"name": "Drive",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x...",
+				"hat":   "x.xxx.xxx.xxx.xx"
+			},
+			"A": [
+				".:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2",
+				".:2 Eb1:2 .:2 Eb1:2 .:2 Eb1:2 .:2 Eb1:2",
+				".:2 Bb1:2 .:2 Bb1:2 .:2 Bb1:2 .:2 Bb1:2",
+				".:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2"
+			],
+			"B": ["G3+Bb3+D4:16", "G3+Bb3+Eb4:16", "F3+Bb3+D4:16", "F3+A3+C4:16"],
+			"C": [
+				"G5:2 D5 . Bb5:2 A5 . G5:2 D5 . F5:2 G5 .",
+				"G5:2 Eb5 . Bb5:2 A5 . G5:2 Eb5 . F5:2 G5 .",
+				"F5:2 D5 . Bb5:2 A5 . F5:2 D5 . A5:2 Bb5 .",
+				"F5:2 C5 . A5:2 G5 . F5:2 C5 . D5:2 F5 ."
+			]
+		},
+		{
+			"name": "Hoover",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"A": [".:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2", ".:2 G1:2 .:2 G1:2 .:2 F1:2 .:2 F1:2"],
+			"D": ["G3:3 .:1 G3:2 .:2 Bb3:2 .:2 A3:2 F3:2", "G3:3 .:1 D4:2 .:2 C4:2 Bb3:2 A3:2 F3:2"]
+		},
+		{
+			"name": "Gates",
+			"bars": 4,
+			"B": ["G3+Bb3+D4:16", "G3+Bb3+Eb4:16", "F3+Bb3+D4:16", "F3+A3+C4:16"]
+		}
+	],
+	"chain": [
+		["Hoover", 2, 8, {"end": "Fill, crash"}],
+		["Drive", 1, 8, {"off": "c"}],
+		["Gates", 3, 8, {"filter": "opens", "end": "Build"}],
+		["Anthem", 1, 16, {"end": "Crash"}],
+		["Hoover 2", 2, 8]
+	]
+}

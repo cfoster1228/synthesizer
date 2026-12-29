@@ -55,7 +55,7 @@ static buf_t boom(double tune, double dec, double tone, pcg_t *r)          /* lo
     for (i = 0; i < o.n; i++) {
         double t = (double)i / SRATE, s;
         ph += TAU * f0 * (1.0 + 1.6 * fall(t, 0.007) + 0.25 * fall(t, 0.06)) / SRATE;
-        s = sin(ph) * fall(t, tau) + tone * 0.5 * fall(t, 0.0025);
+        s = sin(ph) * fall(t, tau) + (0.25 + tone) * 0.6 * fall(t, 0.003);
         o.b[i] = (float)tanh(s * (1.1 + 2.4 * tone));
     }
     return o;
@@ -63,17 +63,17 @@ static buf_t boom(double tune, double dec, double tone, pcg_t *r)          /* lo
 
 static buf_t punch(double tune, double dec, double tone, pcg_t *r)          /* a knock, then a body */
 {
-    double tau = 0.06 + 0.42 * dec, f0 = 50.0 * tune, ph = 0.0, g;
+    double tau = 0.04 + 0.34 * dec, f0 = 52.0 * tune, ph = 0.0, g;
     mem_t m = {0};
     buf_t o = make(tau * 5.0 + 0.05);
     int i;
     for (i = 0; i < o.n; i++) {
         double t = (double)i / SRATE, s;
-        ph += TAU * f0 * (1.0 + 4.2 * fall(t, 0.021) + 3.0 * fall(t, 0.004)) / SRATE;
+        ph += TAU * f0 * (1.0 + 4.4 * fall(t, 0.024) + 5.0 * fall(t, 0.0045)) / SRATE;
         s = sin(ph) * (t < 0.03 ? 1.0 : fall(t - 0.03, tau));
-        g = filt(&m, white(r), 3200.0, 1.2, 0) * fall(t, 0.0035);
-        s += g * (0.25 + 1.2 * tone);
-        o.b[i] = (float)tanh(s * 1.7);
+        g = filt(&m, white(r), 3200.0, 1.2, 0) * fall(t, 0.005);
+        s += g * (0.35 + 1.5 * tone);
+        o.b[i] = (float)tanh(s * 2.1);
     }
     return o;
 }
@@ -81,16 +81,16 @@ static buf_t punch(double tune, double dec, double tone, pcg_t *r)          /* a
 static buf_t knock(double tune, double dec, double tone, pcg_t *r)          /* small and dry */
 {
     double tau = 0.035 + 0.2 * dec, p1 = 0.0, p2 = 0.0;
+    mem_t m = {0};
     buf_t o = make(tau * 6.0 + 0.04);
     int i;
     for (i = 0; i < o.n; i++) {
         double t = (double)i / SRATE, s;
-        p1 += TAU * 66.0 * tune * (1.0 + 0.5 * fall(t, 0.012)) / SRATE;
-        p2 += TAU * 131.0 * tune / SRATE;
-        s = sin(p1) * fall(t, tau) + 0.5 * sin(p2) * fall(t, tau * 0.45);
-        if (t < 0.002)
-            s += white(r) * tone * 0.8 * (1.0 - t / 0.002);
-        o.b[i] = (float)s;
+        p1 += TAU * 64.0 * tune * (1.0 + 1.6 * fall(t, 0.012)) / SRATE;
+        p2 += TAU * 178.0 * tune * (1.0 + 0.6 * fall(t, 0.01)) / SRATE;
+        s = sin(p1) * fall(t, tau) + 0.45 * sin(p2) * fall(t, tau * 0.4);
+        s += filt(&m, white(r), 2600.0, 1.1, 0) * fall(t, 0.004) * (0.4 + 1.6 * tone);
+        o.b[i] = (float)tanh(s * 1.7);
     }
     return o;
 }

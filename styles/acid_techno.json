@@ -1,0 +1,61 @@
+{
+	"name": "Acid techno",
+	"family": "Techno",
+	"order": 310,
+	"bpm": 142,
+	"key": "E",
+	"scale": "phrygian",
+	"space": 0.18,
+	"about": "London squats, three in the morning: two acid lines arguing over a hard kick.",
+	"kit": "Punch Box",
+	"drums": {"kick": {"kind": "Hard Kick", "tune": 0.5, "decay": 0.16, "tone": 0.35, "level": 0.95}},
+	"tracks": {
+		"A": {"sound": "Acid Line", "level": 0.78, "k": {"0": 0.32, "1": 0.84, "7": 0.6}, "send": 0.5},
+		"B": {"sound": "Acid Scream", "level": 0.74, "width": 0.4},
+		"C": {"sound": "Rumble", "level": 0.55}
+	},
+	"pump": [0.5, 0.4, "kick"],
+	"patterns": [
+		{
+			"name": "First line",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"A": "E2! E2 E3~ E2 . F2 E2 G2~ E2! . E2 D3~ E3 . D2 E2~",
+			"C": "E1:16"
+		},
+		{
+			"name": "Two lines",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x...",
+				"hat":   "xxxxxxxxxxxxxxxx",
+				"bell":  "x...x...x...x..."
+			},
+			"A": ["E2! E2 E3~ E2 . F2 E2 G2~ E2! . E2 D3~ E3 . D2 E2~"],
+			"B": ["E3! . . E4~ E3 . . F3! . G3~ F3 . E3 . . .", "E3! . . E4~ E3 . . B3! . A3~ G3 . F3~ E3 . ."],
+			"C": ["E1:16"]
+		},
+		{
+			"name": "Second line",
+			"bars": 2,
+			"drums": {
+				"clap":  ["................", "x...x...x.x.xxxx"]
+			},
+			"B": ["E3! . . E4~ E3 . . F3! . G3~ F3 . E3 . . .", "E3! . . E4~ E3 . . B3! . A3~ G3 . F3~ E3 . ."]
+		}
+	],
+	"chain": [
+		["Kick", 1, 8, {"off": "a"}],
+		["First line", 1, 16, {"filter": "opens", "end": "Fill, crash"}],
+		["Second line", 3, 4, {"end": "Build"}],
+		["The argument", 2, 16, {"end": "Cut"}],
+		["First line", 1, 8, {"end": "Roll"}],
+		["Two lines", 2, 16]
+	]
+}

@@ -10,9 +10,13 @@ const Files = preload("res://core/files.gd")
 const Draw = preload("res://ui/draw.gd")
 const FamSounds = preload("res://core/amo/sounds.gd")
 const Mods = preload("res://core/mods.gd")
+const Fx = preload("res://core/audio/fx.gd")
+const Sounds = preload("res://core/sounds.gd")
+const Patterns = preload("res://core/patterns.gd")
+const Chain = preload("res://core/chain.gd")
 
 const PAGES := [
-	["learn", "Lessons"], ["file", "Project"], ["export", "Export"], ["sampler", "Sampler"],
+	["learn", "Lessons"], ["styles", "Styles"], ["file", "Project"], ["export", "Export"], ["sampler", "Sampler"],
 	["mods", "Mods"], ["setup", "Set-up"], ["about", "About"],
 ]
 
@@ -47,6 +51,9 @@ var _compact := false
 var _laps := 4
 var _picked := ""
 var _course := "play"
+var _group := "Bass"
+var _style := ""
+var _whole_song := true
 var _edit_path := ""
 var _editor: TextEdit
 var _file_dialog: FileDialog
@@ -238,6 +245,11 @@ func open(which: String) -> void:
 		"setup": _build_setup()
 		"about": _build_about()
 		"sound": _build_sounds()
+		"effect": _build_effect()
+		"kit": _build_kit()
+		"pattern": _build_pattern()
+		"section": _build_section()
+		"styles": _build_styles()
 		"famsound": _build_fam_sounds()
 		"edit": _build_editor()
 	visible = true
@@ -364,24 +376,269 @@ func _fill(b: Button) -> Button:
 
 func _build_sounds() -> void:
 	_title.text = "Sounds"
-	_body.add_child(_heading("Your eight sounds"))
 	var names: Array = []
 	for i in Cfg.SLOTS:
-		names.append("%d  %s" % [i + 1, String(App.song["slots"][i]["name"])])
+		var on := ""
+		for q in Patterns.LANES:
+			if int(App.song["tracks"][q]) == i:
+				on += Patterns.TRACK_NAMES[q]
+		names.append("%d  %s%s" % [i + 1, String(App.song["slots"][i]["name"]), "   (%s)" % on if on != "" and App.engine.FULL else ""])
 	_body.add_child(_choices(names, 4, int(App.song["slot"]), func(i: int):
 		App.set_slot(i)
+		_hear_sound()
 		open("sound")))
-	_body.add_child(_heading("How this sound is made"))
+	if App.engine.FULL:
+		_body.add_child(_heading("Put another sound in place %d" % (int(App.song["slot"]) + 1)))
+		var groups := Array(App.library.groups())
+		if not groups.has(_group):
+			_group = groups[0]
+		_body.add_child(_choices(groups, groups.size(), groups.find(_group), func(i: int):
+			_group = groups[i]
+			open("sound")))
+		var list: Array = App.library.in_group(_group)
+		var now := String(App.slot()["name"])
+		var labels: Array = []
+		var lit := -1
+		for i in list.size():
+			labels.append(list[i]["name"])
+			if list[i]["name"] == now:
+				lit = i
+		_body.add_child(_choices(labels, 4, lit, func(i: int):
+			App.library.use_sound(list[i]["name"])
+			_hear_sound()
+			open("sound")))
+		if lit >= 0 and String(list[lit]["about"]) != "":
+			_body.add_child(_label(String(list[lit]["about"]) + ".", true, 14))
+	_body.add_child(_heading("Or build one: how the sound is made"))
 	var engines: Array = []
 	for e in Song.ENGINES:
-		engines.append(e["name"])
-	_body.add_child(_choices(engines, 5, Song.engine_index(App.engine_id()), func(i: int):
+		if App.engine.FULL or engines.size() < Song.NEW_ENGINES:
+			engines.append(e["name"])
+	_body.add_child(_choices(engines, 6, Song.engine_index(App.engine_id()), func(i: int):
 		App.set_engine(String(Song.ENGINES[i]["id"]))
+		_hear_sound()
 		open("sound")))
 	_body.add_child(_label(String(App.engine_info()["about"]) + ".", true, 14))
-	_body.add_child(_row([_button("Back to the factory sound", func():
+	if App.engine_id() == "chopper":
+		_body.add_child(_row([
+			_fill(_button("Chop the beat of this pattern", func():
+				if App.drums_to_sample():
+					App.toast.emit("The keys now play slices of your own beat."))),
+			_fill(_button("Record or load a sound", open.bind("sampler"))),
+		]))
+	var keep := LineEdit.new()
+	keep.text = String(App.slot()["name"])
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.custom_minimum_size.y = 40
+	_body.add_child(_heading("Keep this sound"))
+	var row := _row([keep, _button("Save to the list", func():
+		Phone.hide_keyboard()
+		if keep.text.strip_edges() != "":
+			App.library.save_sound(keep.text.strip_edges())
+			_group = App.library.MINE
+			open("sound")), _button("Factory sound", func():
 		App.reset_slot(int(App.song["slot"]))
-		open("sound"))]))
+		open("sound"))])
+	_body.add_child(row)
+
+
+## A short taste of the sound just chosen, unless music is playing already.
+func _hear_sound() -> void:
+	if App.engine.playing:
+		return
+	var home := (int(App.song["octave"]) + 1) * 12 + int(App.song["key"])
+	App.ping(home if App.engine_id() != "chopper" else 48, 0.5)
+
+
+func _build_effect() -> void:
+	var second: bool = main._second_fx()
+	_title.text = "The second effect" if second else "The effect"
+	var now := int(App.slot()["fx2" if second else "fx"])
+	var names := Array(Fx.NAMES) if App.engine.FULL else Array(Fx.NAMES).slice(0, Fx.PHASER)
+	_body.add_child(_choices(names, 5, now, func(i: int):
+		App.set_fx(i, second)
+		_hear_sound()
+		open("effect")))
+	_body.add_child(_label(Fx.ABOUT[now] + ".", true, 14))
+	if App.engine.FULL:
+		_body.add_child(_label("A sound can go through two effects, one after the other: the pages EFFECT and EFFECT 2 above the knobs.", true, 13))
+
+
+# ------------------------------------------------------------------- drums
+
+func _build_kit() -> void:
+	_title.text = "Drums"
+	_body.add_child(_heading("Kit"))
+	var names: Array = []
+	var lit := -1
+	for i in App.library.kits.size():
+		names.append(App.library.kits[i]["name"])
+		if names[i] == String(App.song.get("kit_name", "")):
+			lit = i
+	_body.add_child(_choices(names, 5, lit, func(i: int):
+		App.library.use_kit(names[i])
+		if not App.engine.playing:
+			App.hit_drum(0)
+		open("kit")))
+	if lit >= 0:
+		_body.add_child(_label(String(App.library.kits[lit]["about"]) + ".", true, 14))
+	_body.add_child(_heading("One drum at a time"))
+	var pads: Array = []
+	for d in Cfg.DRUMS:
+		pads.append(App.drum_name(d))
+	_body.add_child(_choices(pads, 4, App.sel_drum, func(i: int):
+		App.select_drum(i)
+		App.hit_drum(i)
+		open("kit")))
+	var kind := int(App.song["kit"][App.sel_drum][0])
+	for group: String in Sounds.KIND_GROUPS:
+		var kinds: Array = Sounds.KIND_GROUPS[group]
+		var labels: Array = []
+		for k in kinds:                             # "Boom Kick" under "Kicks" is just "Boom"
+			var short := String(Sounds.KINDS[k])
+			for word: String in {"Kicks": ["Kick"], "Snares": ["Snare"], "Claps": ["Clap"], "Hats": ["Hat"]}.get(group, []):
+				short = short.trim_suffix(word).strip_edges()
+			labels.append(short if short != "" else "Plain")
+		var label := _label(group, true, 13)
+		label.custom_minimum_size.x = 70
+		label.size_flags_horizontal = Control.SIZE_FILL
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var grid := _choices(labels, 8, kinds.find(kind), func(i: int):
+			App.set_drum_kind(App.sel_drum, kinds[i])
+			App.hit_drum(App.sel_drum)
+			open("kit"))
+		_body.add_child(_row([label, grid]))
+	if Sounds.ABOUT_KINDS.has(kind):
+		_body.add_child(_label("%s: %s." % [Sounds.KINDS[kind], Sounds.ABOUT_KINDS[kind]], true, 14))
+	var keep := LineEdit.new()
+	keep.text = String(App.song.get("kit_name", "Mine"))
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.custom_minimum_size.y = 40
+	_body.add_child(_row([keep, _button("Save this kit", func():
+		Phone.hide_keyboard()
+		if keep.text.strip_edges() != "":
+			App.library.save_kit(keep.text.strip_edges())
+			open("kit"))]))
+
+
+# ---------------------------------------------------------------- patterns
+
+func _build_pattern() -> void:
+	_title.text = "Patterns"
+	var names: Array = []
+	for i in Cfg.PATTERNS:
+		names.append("%d%s" % [i + 1, "" if Patterns.is_empty(App.song["patterns"][i]) else "  *"])
+	_body.add_child(_choices(names, 8, int(App.song["pattern"]), func(i: int):
+		App.set_pattern(i)
+		open("pattern")))
+	_body.add_child(_label("A star: something is in there. While music plays, a new pattern waits for the next bar.", true, 13))
+	if App.engine.FULL:
+		_body.add_child(_heading("How long"))
+		var now := Patterns.bars(App.cur_pattern())
+		_body.add_child(_choices(["1 bar", "2 bars", "4 bars"], 3, [1, 2, 4].find(now), func(i: int):
+			App.set_pattern_bars([1, 2, 4][i])
+			open("pattern")))
+	_body.add_child(_heading("All of it"))
+	_body.add_child(_row([
+		_fill(_button("Copy", App.copy_pattern)),
+		_fill(_button("Paste", func():
+			App.paste_pattern()
+			open("pattern"))),
+		_fill(_button("Vary the beat", App.vary_pattern)),
+		_fill(_button("Clear", func():
+			App.clear_pattern("all")
+			open("pattern"))),
+		_fill(_button("Undo", func():
+			App.undo_pattern()
+			open("pattern"))),
+	]))
+	if not App.engine.FULL:
+		return
+	_body.add_child(_heading("Track %s" % Patterns.TRACK_NAMES[int(App.song["lane"])]))
+	_body.add_child(_row([
+		_fill(_button("Octave down", _on_track.bind("down"))), _fill(_button("Octave up", _on_track.bind("up"))),
+		_fill(_button("One step earlier", _on_track.bind("earlier"))), _fill(_button("One step later", _on_track.bind("later"))),
+		_fill(_button("Empty it", _on_track.bind("clear"))),
+	]))
+
+
+func _on_track(what: String) -> void:
+	App.remember_pattern()
+	var pat := App.cur_pattern()
+	var lane := int(App.song["lane"])
+	match what:
+		"down": Patterns.shift(pat, lane, -12)
+		"up": Patterns.shift(pat, lane, 12)
+		"earlier": Patterns.rotate_lane(pat, lane, -1)
+		"later": Patterns.rotate_lane(pat, lane, 1)
+		"clear": App.clear_pattern("notes")
+	App._pattern_changed()
+
+
+func _build_section() -> void:
+	var s: Dictionary = App.cur_section()
+	_title.text = "Section %d of the song" % (App.sel_section + 1)
+	var name_edit := LineEdit.new()
+	name_edit.text = String(s.get("name", ""))
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit.custom_minimum_size.y = 40
+	_body.add_child(_heading("What is it called?"))
+	_body.add_child(_row([name_edit, _button("OK", func():
+		Phone.hide_keyboard()
+		App.rename_section(name_edit.text)
+		close())]))
+	_body.add_child(_choices(Array(Chain.NAMES), 5, Chain.NAMES.find(String(s.get("name", ""))), func(i: int):
+		App.rename_section(Chain.NAMES[i])
+		close()))
+	_body.add_child(_heading("How it ends"))
+	var endings: Array = []
+	for e in Chain.ENDINGS:
+		endings.append(e[0])
+	_body.add_child(_choices(endings, 4, int(s.get("end", 0)), func(i: int):
+		App.cur_section()["end"] = i
+		App._chain_changed()
+		open("section")))
+	_body.add_child(_label(["It simply stops and the next one starts.", "A drum fill in the last half bar.", "A cymbal on the first beat of the next section.", "A fill, then the cymbal.",
+		"The last beat is silent. A held breath.", "A snare that gets faster and faster.", "Noise that climbs.", "The whole works: roll, rise, silence, cymbal."][int(s.get("end", 0))], true, 14))
+	_body.add_child(_heading("The filter over everything but the drums"))
+	_body.add_child(_choices(["Leave it alone", "Opens bit by bit", "Closes bit by bit"], 3, int(s.get("sweep", 0)), func(i: int):
+		App.cur_section()["sweep"] = i
+		App._chain_changed()
+		open("section")))
+
+
+# ------------------------------------------------------------------ styles
+
+func _build_styles() -> void:
+	if not App.engine.FULL:
+		_body.add_child(_label("Styles need the fast sound engine, which could not be loaded on this computer.", true, 14))
+		return
+	_body.add_child(_label("Small finished pieces to take apart: beat, bass, chords and a whole song, all made with what is in this instrument. Your own project is saved before one opens.", true, 14))
+	var families: Array = []
+	for s: Dictionary in App.library.styles:
+		var family := String(s.get("family", "")) if not bool(s["mine"]) else "Yours"
+		if families.is_empty() or families.back()[0] != family:
+			families.append([family, []])
+		families.back()[1].append(s)
+	for f: Array in families:
+		_body.add_child(_heading(f[0]))
+		var names: Array = []
+		var lit := -1
+		for i in f[1].size():
+			names.append(String(f[1][i]["name"]))
+			if f[1][i]["id"] == _style:
+				lit = i
+		_body.add_child(_choices(names, 4, lit, func(i: int):
+			_style = String(f[1][i]["id"])
+			open("styles")))
+		if lit >= 0:
+			var s: Dictionary = f[1][lit]
+			var id := String(s["id"])
+			var go := _button("Open it", func():
+				close()
+				App.open_style(id))
+			go.custom_minimum_size.x = 96
+			_body.add_child(_row([_label("%s  %d beats a minute." % [String(s.get("about", "")), int(s["bpm"])], false, 14), go]))
 
 
 func _build_fam_sounds() -> void:
@@ -545,9 +802,15 @@ func _build_file() -> void:
 # ----------------------------------------------------------------- export
 
 func _build_export() -> void:
-	var looped := bool(App.song["loop_on"])
-	var what := "the loop, played %d times" % _laps if looped else "the whole tape"
-	_body.add_child(_label("Makes a finished stereo WAV file of %s (%.0f seconds), with every effect and echo." % [what, App.export_length(_laps) / float(Cfg.SR)], true, 14))
+	var song: bool = App.has_song()
+	if song:
+		_body.add_child(_choices(["The song from SONG", "Only the loop" if bool(App.song["loop_on"]) else "Only the tape"], 2, 0 if _whole_song else 1, func(i: int):
+			_whole_song = i == 0
+			open("export")))
+	song = song and _whole_song
+	var looped := bool(App.song["loop_on"]) and not song
+	var what := "the whole song" if song else ("the loop, played %d times" % _laps if looped else "the whole tape")
+	_body.add_child(_label("Makes a finished stereo WAV file of %s (%.0f seconds), with every effect and echo." % [what, App.export_length(_laps, song) / float(Cfg.SR)], true, 14))
 	if looped:
 		_body.add_child(_heading("How many times round the loop"))
 		var laps := [1, 2, 4, 8, 16]
@@ -556,8 +819,19 @@ func _build_export() -> void:
 			open("export")))
 	_body.add_child(_row([_fill(_button("Export WAV", func():
 		close()
-		if await App.export_wav("", _laps) != "" and not visible:
+		if await App.export_wav("", _laps, song) != "" and not visible:
 			open("export")))]))
+	if App.engine.FULL:
+		_body.add_child(_heading("For other music programs"))
+		_body.add_child(_row([
+			_fill(_button("Every part as its own WAV", func():
+				close()
+				if await App.export_parts(_laps, song) != "" and not visible:
+					open("export"))),
+			_fill(_button("The notes as a MIDI file", func():
+				if App.export_midi(song, _laps * int(App.song["loop_bars"])) != "":
+					open("export"))),
+		]))
 	if App.last_export == "" or not FileAccess.file_exists(App.last_export):
 		return
 	_body.add_child(_heading("Last export"))
@@ -567,21 +841,29 @@ func _build_export() -> void:
 	if Phone.on_phone():
 		if Phone.can_share():
 			row.add_child(_fill(_button("Share", func():
-				if not Phone.share(App.last_export, "audio/wav", App.last_export.get_file()):
+				if not Phone.share(App.last_export, _mime(App.last_export), App.last_export.get_file()):
 					App.toast.emit("Sharing did not work. Try Save a copy."))))
 		row.add_child(_fill(_button("Save a copy", func():
-			Phone.save_copy(App.last_export, App.last_export.get_file(), PackedStringArray(["*.wav;WAV audio;audio/x-wav"]), func(ok: bool):
+			Phone.save_copy(App.last_export, App.last_export.get_file(), PackedStringArray(["*.%s;%s" % [App.last_export.get_extension(), {"wav": "WAV audio;audio/x-wav", "zip": "Zip file;application/zip", "mid": "MIDI file;audio/midi"}.get(App.last_export.get_extension(), "File;application/octet-stream")]]), func(ok: bool):
 				App.toast.emit("Saved." if ok else "Could not save it there.")))))
 	else:
 		_body.add_child(_label(App.last_export, true, 12))
 		row.add_child(_fill(_button("Show in folder", func(): OS.shell_show_in_file_manager(App.last_export))))
 
 
+static func _mime(path: String) -> String:
+	return {"wav": "audio/wav", "zip": "application/zip", "mid": "audio/midi"}.get(path.get_extension(), "application/octet-stream")
+
+
 # ---------------------------------------------------------------- sampler
 
 func _build_sampler() -> void:
 	var seconds: float = App.sample_snapshot().size() / float(Cfg.SR)
-	_body.add_child(_label("The Sampler plays any recorded sound on the keys. The one in it now is %.1f seconds long." % seconds, true, 14))
+	var chosen := "%d, %s" % [int(App.song["slot"]) + 1, String(App.slot()["name"])]
+	if App.engine_id() in ["sampler", "chopper"]:
+		_body.add_child(_label("The Sampler plays any recorded sound on the keys, the Chopper cuts it into slices. The recording in sound %s is %.1f seconds long." % [chosen, seconds], true, 14))
+	else:
+		_body.add_child(_label("The Sampler plays any recorded sound on the keys, the Chopper cuts it into slices. A recording goes into the chosen sound (%s), which then becomes a Sampler." % chosen, true, 14))
 	var row := _row()
 	_body.add_child(row)
 	row.add_child(_fill(_button("Stop recording" if App.mic_recording else "Record a sound", func():
@@ -593,10 +875,25 @@ func _build_sampler() -> void:
 	row.add_child(_fill(_button("Load a WAV file", _pick_sample)))
 	row.add_child(_fill(_button("Play it on the keys", func():
 		App.set_mode("synth")
-		if App.engine_id() != "sampler":
+		if not App.engine_id() in ["sampler", "chopper"]:
 			App.set_slot(7)
 			App.set_engine("sampler")
 		close())))
+	if App.engine.FULL:
+		row = _row()
+		_body.add_child(row)
+		row.add_child(_fill(_button("Chop it up", func():
+			App.set_mode("synth")
+			App.set_engine("chopper")
+			App.set_octave(3)
+			close())))
+		row.add_child(_fill(_button("Chop the beat of this pattern", func():
+			App.set_engine("chopper")
+			if App.drums_to_sample():
+				App.set_mode("synth")
+				App.set_octave(3)
+				close()
+				App.toast.emit("The keys now play slices of your own beat."))))
 	if App.mic_recording:
 		_body.add_child(_label("Listening. Sing, clap, tap a glass (10 seconds at most), then stop.", false, 15))
 
@@ -829,6 +1126,28 @@ func _build_setup() -> void:
 			App.update_latency()
 			App.save_settings()
 			open("setup")))
+	if App.engine.FULL:
+		_body.add_child(_heading("Home-made controllers"))
+		_body.add_child(_row([_fill(_button("Listen for controllers on the Wi-Fi: %s" % ("on" if App.box.on else "off"), func():
+			App.box.set_on(not App.box.on)
+			App.save_settings()
+			open("setup")))]))
+		if App.box.on:
+			var who: PackedStringArray = App.box.friends()
+			_body.add_child(_label("Send lines of text to %s, UDP port %d, for example: knob 1 0.5. %s" % [
+				App.box.address() if App.box.address() != "" else "this device (it is not on a Wi-Fi network now)", App.box.PORT,
+				"Plugged in: %s." % ", ".join(who) if not who.is_empty() else "Nobody is there yet."], false, 14))
+		else:
+			_body.add_child(_label(App.box.problem if App.box.problem != "" else "An ESP32 with a few knobs, or wires in a row of bananas, can play Sprocket. The hardware folder of the project has the sketches. While this is on, anything on the same Wi-Fi can turn the knobs, and nothing else.", true, 13))
+	if not Phone.on_phone():
+		_body.add_child(_heading("MIDI"))
+		var midi: PackedStringArray = App.midi.devices
+		_body.add_child(_label(("Found: %s. " % ", ".join(midi) if not midi.is_empty() else "No MIDI keyboard was plugged in when Sprocket started. ") + "Channel 10 plays the drums. The first four knobs you turn become the four on the screen.", true, 13))
+		if not (App.settings.get("midi_knobs", []) as Array).is_empty():
+			_body.add_child(_row([_button("Forget those knobs", func():
+				App.midi.forget_knobs()
+				App.save_settings()
+				open("setup"))]))
 	_body.add_child(_heading("Do your recordings land off the beat?"))
 	var trims := [-30.0, -15.0, 0.0, 15.0, 30.0, 60.0]
 	_body.add_child(_choices(["30 later", "15 later", "Just right", "15 earlier", "30 earlier", "60 earlier"], 6, trims.find(float(App.settings["latency_trim_ms"])), func(i: int):

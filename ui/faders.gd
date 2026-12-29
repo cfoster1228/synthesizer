@@ -1,0 +1,118 @@
+extends "res://ui/widgets.gd".Widget
+## The mixer: a fader for each live part and for each track of the tape. Drag
+## up and down for the level, tap the name to mute.
+
+const W = preload("res://ui/widgets.gd")
+const Cfg = preload("res://core/config.gd")
+const Chain = preload("res://core/chain.gd")
+const Song = preload("res://core/song.gd")
+const Draw = preload("res://ui/draw.gd")
+
+const NAME_H := 26.0
+
+var _held: Dictionary = {}
+var _meter := PackedFloat32Array()
+
+
+func _init() -> void:
+	super()
+	hint_name = "faders"
+	_meter.resize(Chain.PARTS.size() + Cfg.TRACKS)
+
+
+func _count() -> int:
+	return Chain.PARTS.size() + Cfg.TRACKS if App.engine.FULL else Cfg.TRACKS
+
+
+func _index(i: int) -> int:                     # without the fast engine only the tape has faders
+	return i if App.engine.FULL else i + Chain.PARTS.size()
+
+
+func _level(i: int) -> float:
+	return float(App.song["parts"][Chain.PARTS[i]]["level"]) if i < 8 else float(App.song["levels"][i - 8])
+
+
+func _muted(i: int) -> bool:
+	return int(App.song["parts"][Chain.PARTS[i]]["mute"]) != 0 if i < 8 else int(App.song["mutes"][i - 8]) != 0
+
+
+func _pointer(id: int, pos: Vector2, phase: int) -> void:
+	if phase == W.DOWN:
+		var i := _index(clampi(int(pos.x / (size.x / _count())), 0, _count() - 1))
+		App.buzz(0.3)
+		if i < 8:
+			App.select_part(i)
+		else:
+			App.set_track(i - 8)
+		if pos.y < NAME_H + 4.0:
+			if i < 8:
+				App.toggle_part_mute(i)
+			else:
+				App.toggle_mute(i - 8)
+			return
+		_held[id] = [i, pos.y, _level(i)]
+	elif phase == W.MOVE and _held.has(id):
+		var h: Array = _held[id]
+		var v := clampf(float(h[2]) + (float(h[1]) - pos.y) / (size.y - NAME_H - 10.0), 0.0, 1.0)
+		if int(h[0]) < 8:
+			App.set_part_level(int(h[0]), v)
+		else:
+			App.song["levels"][int(h[0]) - 8] = v
+			App.apply_mix()
+			App.changed.emit("mix")
+		App.changed.emit("knobs")
+	elif phase == W.UP:
+		_held.erase(id)
+	queue_redraw()
+
+
+func _process(_dt: float) -> void:
+	if not visible:
+		return
+	var moved := hinted()
+	for i in _meter.size():
+		var now := 0.0
+		if i < 8:
+			now = App.engine.part_peak[i]
+			App.engine.part_peak[i] = 0.0
+		else:
+			now = App.engine.tape_peak[i - 8]
+			App.engine.tape_peak[i - 8] = 0.0
+		var shown := maxf(minf(sqrt(now), 1.0), _meter[i] * 0.9)
+		if absf(shown - _meter[i]) > 0.003:
+			moved = true
+		_meter[i] = shown if shown > 0.004 else 0.0
+	if moved:
+		queue_redraw()
+
+
+func _draw() -> void:
+	var n := _count()
+	var cw := size.x / n
+	Draw.box(self, Rect2(Vector2.ZERO, size), App.color("panel_lo"), 10.0)
+	for q in n:
+		var i := _index(q)
+		var x := q * cw
+		var part := i < 8
+		var chosen: bool = (part and App.sel_part == i and App.page_name() in ["PART", "PUMP"]) or (not part and int(App.song["track"]) == i - 8 and not App.page_name() in ["PART", "PUMP"])
+		var tint := App.color(["screen_c", "screen_a", "screen_d", "screen_c", "screen_b", "screen_b", "screen_b", "label"][i]) if part else App.color("screen_dim").lightened(0.2)
+		var muted := _muted(i)
+		var name: String = Chain.PART_NAMES[i] if part else "TAPE %d" % (i - 7)
+		var box := Rect2(x + 3.0, 4.0, cw - 6.0, NAME_H - 4.0)
+		Draw.box(self, box, App.color("button").darkened(0.3) if muted else tint, 6.0)
+		Draw.fit(self, box.get_center() + Vector2(0, 4.0), name, 11, App.color("label_dim") if muted else App.color("button_text_on"), cw - 10.0)
+		var top := NAME_H + 10.0
+		var bottom := size.y - 10.0
+		var mid := x + cw * 0.5
+		var room := bottom - top
+		draw_rect(Rect2(mid - 4.0, top, 8.0, room), App.color("body"))
+		draw_rect(Rect2(mid - 4.0, bottom - room * _meter[i], 8.0, room * _meter[i]), tint.darkened(0.5 if muted else 0.1))
+		var y := bottom - room * _level(i)
+		var knob := Rect2(mid - minf(cw * 0.32, 22.0), y - 7.0, minf(cw * 0.64, 44.0), 14.0)
+		Draw.box(self, Rect2(knob.position + Vector2(0, 2), knob.size), App.color("panel_lo"), 5.0)
+		Draw.box(self, knob, App.color("label") if chosen else App.color("label_dim"), 5.0)
+		draw_line(Vector2(knob.position.x + 4.0, y), Vector2(knob.end.x - 4.0, y), App.color("panel_lo"), 2.0)
+		if q == 8:
+			draw_line(Vector2(x, 6.0), Vector2(x, size.y - 6.0), App.color("edge"), 2.0)
+	if hinted():
+		draw_hint(Rect2(Vector2.ZERO, size), 10.0)
