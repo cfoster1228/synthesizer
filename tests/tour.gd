@@ -274,8 +274,28 @@ func _speed() -> void:
 	App.dice = App.Dice.new(5)
 	App.roll("groove")
 	App.toggle_play()
-	for m in App.MODES:
-		App.set_mode(m)
+	var stops: Array = App.MODES.duplicate()
+	if App.engine.FULL:
+		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "song storm", "mix storm"])
+	for m: String in stops:
+		if App.MODES.has(m):
+			App.set_mode(m)
+		elif m.begins_with("grid"):
+			if m.ends_with("drum"):
+				App.stop()
+				App.library.apply_style(App.library.find_style("storm"))
+				App.toggle_play()
+			App.set_mode(m.get_slice(" ", 1))
+			App.set_note_track(1)
+			main._set_big(true)
+		elif m.ends_with(" storm"):
+			App.set_mode(m.get_slice(" ", 0))
+		else:
+			main._set_big(false)
+			App.set_mode("synth")
+			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper"}[m])
+			for i in 3:
+				App.press("speed%d" % i, 55 + 4 * i)
 		await wait(0.3)
 		# nothing is drawn now, so frames follow each other as fast as the scripts allow
 		var n := 0
@@ -294,7 +314,8 @@ func _speed() -> void:
 			await RenderingServer.frame_post_draw
 		var calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		RenderingServer.render_loop_enabled = false
-		print("  %-6s %.2f ms of scripts per picture, at worst %.1f ms, %d draw calls" % [m, (last - from) / 1000.0 / n, worst / 1000.0, calls])
+		print("  %-10s %.2f ms of scripts per picture, at worst %.1f ms, %d draw calls" % [m, (last - from) / 1000.0 / n, worst / 1000.0, calls])
+		App.release_all()
 	App.stop()
 
 
@@ -646,6 +667,24 @@ func _studio_shots() -> void:
 	App.set_page(App.pages().size() - 1)
 	App.set_knob(0, 0.2)
 	await _shot("synth_arp")
+	App.library.apply_style(App.library.find_style("trance"))
+	App.set_mode("song")
+	for id in ["vis_warehouse", "vis_robot"]:
+		App.settings["visual"] = id
+		main.screen.set_visual(true)
+		App.stop()
+		App.engine.seek(int(16 * 16 * App.engine.samples_per_step()))
+		App.toggle_play()
+		await wait(1.25)
+		await _shot(id + "_1")
+		await wait(0.37)
+		await _shot(id + "_2")
+		App.engine.seek(int(33 * 16 * App.engine.samples_per_step()))      # the breakdown: no kick
+		await wait(4.0)
+		await _shot(id + "_3")
+	App.stop()
+	main.screen.set_visual(false)
+	App.settings["visual"] = ""
 	for which in ["sound", "effect", "kit", "pattern", "section", "styles", "export", "setup", "sampler", "mods", "learn"]:
 		App.set_mode("drum" if which == "kit" else ("song" if which == "section" else "synth"))
 		main.panels.open(which)

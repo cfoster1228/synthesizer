@@ -727,6 +727,8 @@ func _check_old_project() -> void:
 ## Taps, drags and keys without any plan, in every mode. Nothing is expected of
 ## the music; only no error may turn up in the log and the sound must survive.
 func check_monkey(seconds: float = 60.0) -> void:
+	const Phone = preload("res://core/phone.gd")
+	Phone.hands_off = true
 	var dice := RandomNumberGenerator.new()
 	dice.seed = OS.get_environment("DICE").to_int() if OS.has_environment("DICE") else 7
 	App.new_project()
@@ -780,5 +782,7 @@ func check_monkey(seconds: float = 60.0) -> void:
 	App.release_all()
 	App.stop()
 	await wait(0.3)
+	Phone.hands_off = false
+	Phone.hide_keyboard()
 	print("    ", done)
 	expect("after a child has been at it, everything still stands", App.MODES.has(App.mode) and App.sounding_notes().is_empty())

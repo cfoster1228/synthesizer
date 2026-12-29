@@ -60,7 +60,7 @@
 			"controls": ["page_GROOVE", "knob1"]
 		},
 		{
-			"say": "Turn swing back down if you prefer it straight. This beat lives in pattern 8; the PATTERN control switches between eight. Press STOP when you're done.",
+			"say": "Turn swing back down if you prefer it straight. This beat lives in pattern 8; the PATTERN control switches between sixteen. Press STOP when you're done.",
 			"wait": {"playing": false},
 			"controls": ["stop"]
 		}

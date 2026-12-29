@@ -2942,6 +2942,8 @@ func load_sample_file(path: String) -> bool:
 func mic_start() -> bool:
 	if mic_recording:
 		return true
+	if Phone.hands_off:
+		return false
 	if OS.get_name() == "Android" and not OS.get_granted_permissions().has(MIC_PERMISSION):
 		# the phone asks first; recording starts as soon as the answer is yes
 		var tree := get_tree()

@@ -81,7 +81,7 @@ window() {          # <name>: wait for the app to show this window, take its pic
   waiting_for "${2:-60}" "NOW SHOWING $1" || return 1
   sleep 3; adb exec-out screencap -p > "$OUT/window_$1.png"
 }
-if window permission 240; then
+if window permission 330; then
   tap_text "While using the app|Allow|Only this time"
   waiting_for 60 "NOW SHOWING editor" && sleep 2 && adb shell input tap 1200 800
   window keyboard

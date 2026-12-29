@@ -19,7 +19,7 @@ const BUILTIN_SCREENS: PackedStringArray = [
 	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
 	"synth_draw", "synth_storm", "synth_acid", "synth_swarm", "synth_choir", "synth_chopper",
 	"drum", "fam", "seq", "song", "tape", "fx", "mix", "map",
-	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden",
+	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden", "vis_warehouse", "vis_robot",
 ]
 const BUILTIN_THEMES: PackedStringArray = ["dusk", "daylight", "terminal"]
 const BUILTIN_LESSONS: PackedStringArray = [
