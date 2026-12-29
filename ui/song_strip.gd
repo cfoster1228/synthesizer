@@ -156,6 +156,8 @@ func _draw() -> void:
 			if int(s["end"]) > 0:
 				var says := String(Chain.ENDINGS[int(s["end"])][0]) + " >"
 				var wide := ThemeDB.fallback_font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				if wide > room:
+					says = says.trim_suffix(" >")
 				Draw.fit(self, Vector2(maxf(r.end.x - 7.0 - wide, r.position.x + 7.0), r.position.y + 96.0), says, 11, dark, room, 0)
 	if hinted():
 		draw_hint(Rect2(Vector2.ZERO, size), 10.0)

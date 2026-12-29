@@ -1435,6 +1435,38 @@ static void hush(engine_t *e)               /* everything stops at once, echoes 
     e->cutting = 0;
 }
 
+/* Chance, slow waves and echoes begin the same way for every export: a song
+ * comes out the same each time, and its parts add up to the whole. */
+static void same_start(engine_t *e)
+{
+    int i;
+    hush(e);
+    for (i = 0; i <= LANES; i++) {
+        lane_t *n = lane_of(e, i);
+        synth_t *s = n->synth;
+        pcg_seed(&s->rng, 12345u + (uint64_t)i);
+        s->nrng = 0x2545F491u;
+        s->lfo_ph = s->lfo = s->last_freq = 0.0;
+        memset(s->v, 0, sizeof s->v);
+        n->arp.dice = 0x1D872B41u;
+        n->arp.count = 0;
+    }
+    e->dice = 0x9E3779B9u;
+    e->rise_rng = 0x7F4A7C15u;
+    fam_fresh(e->fam);
+    rack_hush(e->rack);
+    rack2_hush(e->rack2);
+    memset(e->reverb.d, 0, sizeof e->reverb.d);
+    memset(e->reverb.a1, 0, sizeof e->reverb.a1);
+    memset(e->reverb.a2, 0, sizeof e->reverb.a2);
+    memset(e->reverb.l, 0, sizeof e->reverb.l);
+    memset(e->sw, 0, sizeof e->sw);
+    for (i = 0; i < PARTS; i++) {
+        memset(e->part[i].wd, 0, sizeof e->part[i].wd);
+        e->part[i].wh = 0.0f;
+    }
+}
+
 static void export_begin(engine_t *e, int64_t from, int use_loop)
 {
     int i;
@@ -1451,10 +1483,7 @@ static void export_begin(engine_t *e, int64_t from, int use_loop)
     e->saved.song_on = e->song_on;
     if (e->recording)
         finish_take(e, 0);
-    hush(e);
-    memset(e->reverb.d, 0, sizeof e->reverb.d);
-    memset(e->reverb.a1, 0, sizeof e->reverb.a1);
-    memset(e->reverb.a2, 0, sizeof e->reverb.a2);
+    same_start(e);
     e->count_in_left = 0;
     e->metronome = 0;
     e->fx_held = 0;

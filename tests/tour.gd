@@ -1,20 +1,21 @@
-extends "res://tests/hands.gd"
+extends "res://tests/studio.gd"
 ## Drives the running instrument through everything it can do, checks what
 ## happens, and saves pictures.
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, sound, strip, pointers, exercise, files, speed, shots, studio)
+##                                       (input, studio, sound, strip, pointers, exercise, files, speed, shots,
+##                                       monkey: a minute of taps without a plan,
+##                                       rooms: the pictures of version 0.3, road: every step of that course)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
-const Song = preload("res://core/song.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Phone = preload("res://core/phone.gd")
 const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "sound", "strip", "pointers", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "studio", "sound", "strip", "pointers", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -36,6 +37,10 @@ func _run() -> void:
 	if parts.has("input"):
 		App.new_project()
 		await check_input()
+	if parts.has("studio"):
+		await check_studio()
+	if parts.has("monkey"):
+		await check_monkey()
 	if parts.has("sound"):
 		await check_two_versions()
 		await check_maps()
@@ -53,7 +58,7 @@ func _run() -> void:
 	if parts.has("speed"):
 		await _speed()
 	RenderingServer.render_loop_enabled = true
-	if parts.has("studio"):
+	if parts.has("rooms"):
 		await _studio_shots()
 	if parts.has("maps"):
 		await _genre_shots()
@@ -81,7 +86,7 @@ func _exercise() -> void:
 	print("exercising every control")
 	App.set_mode("synth")
 	App.set_slot(2)
-	for e in Song.ENGINES:
+	for e in NewSong.ENGINES:
 		App.set_engine(String(e["id"]))
 		for fx in App.Fx.NAMES.size():
 			App.set_fx(fx)

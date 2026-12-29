@@ -28,7 +28,7 @@ void sfx_hush(sfx_t *f)
     f->lp = f->ic1 = f->ic2 = f->last = f->hold = f->gate = 0.0f;
     memset(f->ap, 0, sizeof f->ap);
     memset(f->bp, 0, sizeof f->bp);
-    f->lfo = 0.0;
+    f->lfo = f->hold_count = 0.0;
     f->tail = 0;
 }
 

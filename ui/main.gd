@@ -167,7 +167,6 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	# test helpers: "-- --tour=<folder>" takes screenshots, "-- --solve" plays every lesson
-	var testing := false
 	for a in args:
 		var helper := ""
 		if a.begins_with("--tour"):
@@ -177,12 +176,12 @@ func _ready() -> void:
 		elif a.begins_with("--selftest"):
 			helper = "res://tests/selftest.gd"
 		if helper != "":
-			testing = true
+			App.testing = true
 			var node: Node = load(helper).new()
 			node.set("main", self)
 			node.set("arg", a)
 			add_child(node)
-	if not testing and (App.settings["lessons_done"] as Dictionary).is_empty() and not bool(App.settings.get("welcomed", false)):
+	if not App.testing and (App.settings["lessons_done"] as Dictionary).is_empty() and not bool(App.settings.get("welcomed", false)):
 		App.settings["welcomed"] = true
 		App.save_settings()
 		panels.open("learn")

@@ -70,6 +70,21 @@ void rack2_free(rack2_t *r)
     free(r);
 }
 
+/* as if nothing had ever gone through it */
+void rack2_hush(rack2_t *r)
+{
+    float *l = r->l, *rt = r->r, k[RACK2_N][4];
+    memcpy(k, r->k, sizeof k);
+    memset(r, 0, sizeof *r);
+    memcpy(r->k, k, sizeof k);
+    r->l = l;
+    r->r = rt;
+    memset(l, 0, (LINE + 4) * sizeof(float));
+    memset(rt, 0, (LINE + 4) * sizeof(float));
+    r->rng = 0x51F15EEDu;
+    r->boom = -1.0;
+}
+
 void rack2_set(rack2_t *r, const float *knobs)
 {
     int p, i;

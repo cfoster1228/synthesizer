@@ -143,6 +143,7 @@ var _mic_data := PackedFloat32Array()
 var mic_recording := false
 const MIC_PERMISSION := "android.permission.RECORD_AUDIO"
 var headless := false
+var testing := false             # a test is running, not a person playing
 ## True while a note is being played by a lesson demo rather than a person.
 var auto_note := false
 ## While note_played is being sent: 0 for the key that was pressed, 1 and up
@@ -3198,7 +3199,7 @@ func send_project(show: bool = true) -> String:
 	else:
 		toast.emit("Written to %s" % path)
 		if not Phone.on_phone():
-			OS.shell_show_in_file_manager(path)
+			show_outside(path, true)
 	return path
 
 
@@ -3272,6 +3273,16 @@ func new_project(quiet: bool = false) -> void:
 	changed.emit("tape")
 	if not quiet:
 		toast.emit("New project.")
+
+
+## A link in the browser, or a file in its folder. The tests open neither.
+func show_outside(what: String, in_folder: bool = false) -> void:
+	if testing:
+		return
+	if in_folder:
+		OS.shell_show_in_file_manager(what)
+	else:
+		OS.shell_open(what)
 
 
 ## Where finished songs go. On a phone that is a private folder: from there

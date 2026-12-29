@@ -270,6 +270,7 @@ typedef struct fam fam_t;       /* the running voices; see fam.c */
 fam_t *fam_new(void);
 void fam_free(fam_t *f);
 void fam_panic(fam_t *f);
+void fam_fresh(fam_t *f);
 /* chain 0: played by hand, 1: by the sequencer */
 void fam_voice_on(fam_t *f, int chain, const fpat_t *p, float note, float seqp, float vel, int accent, float gate_samples, const fstep_t *locks);
 void fam_voice_off(fam_t *f, int chain, float note);
@@ -289,6 +290,7 @@ extern const float KICK_SAFE[KICK_KNOBS];
 typedef struct rack rack_t;
 rack_t *rack_new(void);
 void rack_free(rack_t *r);
+void rack_hush(rack_t *r);
 void rack_set(rack_t *r, const float *knobs17x4);
 void rack_defaults(float *knobs17x4);
 /* live: bit i = effect i held; final: bit i = finishing effect i on. Returns 0 if it had nothing to do. */
@@ -301,6 +303,7 @@ enum { R2_RISER, R2_BOOM, R2_STOP, R2_BACK, R2_FREEZE, R2_THIN, R2_PITCH, R2_PUM
 typedef struct rack2 rack2_t;
 rack2_t *rack2_new(void);
 void rack2_free(rack2_t *r);
+void rack2_hush(rack2_t *r);
 void rack2_set(rack2_t *r, const float *knobs12x4);
 /* sixteenths: where the music is. Returns 0 if it had nothing to do, 2 if something is still ringing. */
 int rack2_process(rack2_t *r, uint32_t held, float *left, float *right, int n, double bpm, double sixteenths);

@@ -114,6 +114,16 @@ static void echo_clear(rack_t *r)
     r->ef1[0] = r->ef1[1] = r->ef2[0] = r->ef2[1] = 0.0f;
 }
 
+/* as if nothing had ever gone through it */
+void rack_hush(rack_t *r)
+{
+    fx_reset();
+    memset(st_rec, 0, sizeof st_rec);
+    echo_clear(r);
+    r->ew = 0;
+    r->quiet = 0;
+}
+
 int rack_process(rack_t *k, uint32_t live, uint32_t final, float *l, float *r, int count, double bpm, double tick)
 {
     const fxset_t *s = &k->set;

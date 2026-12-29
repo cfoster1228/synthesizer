@@ -208,6 +208,24 @@ void fam_panic(fam_t *f)
     }
 }
 
+/* every voice as it was when the instrument was switched on; the sounds stay */
+void fam_fresh(fam_t *f)
+{
+    int c;
+    fam_panic(f);
+    for (c = 0; c < 2; c++) {
+        memset(&f->v[c].sy, 0, sizeof f->v[c].sy);
+        memset(&f->v[c].cs, 0, sizeof f->v[c].cs);
+        f->v[c].sy.silent = 1;
+        f->v[c].pw = 0.5f;
+        f->v[c].pph = 0.0f;
+        memset(&f->k[c].kk, 0, sizeof f->k[c].kk);
+        memset(&f->k[c].kk_ghost, 0, sizeof f->k[c].kk_ghost);
+        kdsp_init(&f->k[c].k, 0x1234u + (uint32_t)c);
+        kdsp_init(&f->k[c].k_ghost, 0x4321u + (uint32_t)c);
+    }
+}
+
 static int drum_part(__typeof__(kk) *state, const uint8_t *p, float gain, int *ghost, float *out, int n)
 {
     int i;

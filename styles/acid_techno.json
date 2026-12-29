@@ -42,7 +42,7 @@
 			"C": ["E1:16"]
 		},
 		{
-			"name": "Second line",
+			"name": "Line two",
 			"bars": 2,
 			"drums": {
 				"clap":  ["................", "x...x...x.x.xxxx"]
@@ -53,7 +53,7 @@
 	"chain": [
 		["Kick", 1, 8, {"off": "a"}],
 		["First line", 1, 16, {"filter": "opens", "end": "Fill, crash"}],
-		["Second line", 3, 4, {"end": "Build"}],
+		["Line two", 3, 4, {"end": "Build"}],
 		["The argument", 2, 16, {"end": "Cut"}],
 		["First line", 1, 8, {"end": "Roll"}],
 		["Two lines", 2, 16]

@@ -860,6 +860,55 @@ static void test_parts(void)
     engine_free(e);
 }
 
+/* the same song twice, with something else played in between: chance and slow
+ * waves included, it has to come out the same */
+static void test_same(void)
+{
+    static int16_t one[BLOCK * 2 * 700], two[BLOCK * 2 * 700];
+    static float sum[SRATE * 3];
+    static const int WHAT[5] = {E_STORM, E_CHOIR, E_SWARM, E_ACID, E_STRING};
+    engine_t *e = engine_new();
+    int i, k, p, blocks = 700, diff = 0;
+    double worst = 0;
+    band(e);
+    CMD(OP_SET, F_MASTER, 0.35, 0, 0);
+    for (k = 0; k < 5; k++) {
+        patch_t s = PLAIN;
+        s.engine = WHAT[k];
+        s.mot[1] = 0.3f;
+        s.mot[2] = 0.4f;
+        patch(e, 1 + k % 4, &s);
+        CMD(OP_SET, F_SOLO, 0, 0, 0);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, one, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        for (i = 0; i < 6; i++) {           /* some playing about, with an echo left hanging */
+            CMD(OP_NOTE_ON, 50 + 5 * i, 0.8, 0, 0);
+            CMD(OP_FX_HELD, 1 << (7 + i), 0, 0, 0);
+            run(e, 37);
+            CMD(OP_NOTE_OFF, 50 + 5 * i, 0, 0, 0);
+        }
+        CMD(OP_FX_HELD, 0, 0, 0, 0);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, two, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        for (i = 0; i < blocks * BLOCK * 2; i++) diff += one[i] != two[i];
+        memset(sum, 0, sizeof sum);
+        for (p = 0; p < PARTS; p++) {
+            CMD(OP_SET, F_SOLO, 1 << p, 0, 0);
+            CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+            engine_export_pcm(e, two, blocks);
+            CMD(OP_EXPORT_END, 0, 0, 0, 0);
+            for (i = 0; i < blocks * BLOCK; i++) sum[i] += two[2 * i] / 32767.0f;
+        }
+        for (i = 0; i < blocks * BLOCK; i++) worst = fmax(worst, fabs(one[2 * i] / 32767.0f - sum[i]));
+    }
+    printf("Exported twice: %d of %d numbers differ; in parts it is off by %.4f at most\n", diff, 5 * blocks * BLOCK * 2, worst);
+    want(diff == 0, "the same song, the same file");
+    want(worst < 0.01, "parts add up whatever makes the sound");
+    engine_free(e);
+}
+
 /* anything at all, thrown at the engine: it must never crash or shout */
 static void test_storm(void)
 {
@@ -937,6 +986,7 @@ int main(void)
     test_song();
     test_pump();
     test_parts();
+    test_same();
     test_storm();
     printf("Rate converter\n");
     test_resample();

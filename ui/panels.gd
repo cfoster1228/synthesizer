@@ -850,7 +850,7 @@ func _build_export() -> void:
 				App.toast.emit("Saved." if ok else "Could not save it there.")))))
 	else:
 		_body.add_child(_label(App.last_export, true, 12))
-		row.add_child(_fill(_button("Show in folder", func(): OS.shell_show_in_file_manager(App.last_export))))
+		row.add_child(_fill(_button("Show in folder", func(): App.show_outside(App.last_export, true))))
 
 
 static func _mime(path: String) -> String:
@@ -907,6 +907,11 @@ func _pick_sample() -> void:
 		_file_dialog = FileDialog.new()
 		_file_dialog.access = FileDialog.ACCESS_FILESYSTEM
 		_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		_file_dialog.deleting_enabled = false            # this is for choosing, not for tidying up
+		_file_dialog.folder_creation_enabled = false
+		var music := OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)
+		if DirAccess.dir_exists_absolute(music):
+			_file_dialog.current_dir = music
 		_file_dialog.filters = PackedStringArray(["*.wav ; WAV audio"])
 		_file_dialog.size = Vector2i(760, 520)
 		_file_dialog.file_selected.connect(_load_sample)
@@ -969,7 +974,7 @@ func _build_mods() -> void:
 	var more := _row()
 	_body.add_child(more)
 	if not Phone.on_phone():
-		more.add_child(_fill(_button("Open folder", func(): OS.shell_open(App.mods.user_path()))))
+		more.add_child(_fill(_button("Open folder", func(): App.show_outside(App.mods.user_path()))))
 	more.add_child(_fill(_button("Reload all", _reload_mods)))
 	var replaced: PackedStringArray = []
 	for id in App.mods.screens:
@@ -1177,8 +1182,8 @@ func _build_about() -> void:
 	_body.add_child(_heading("David Amo"))
 	_body.add_child(_label("FAM's voice and drum, its factory sounds and its dice come from MY-FAM. The kicks, the rhythm makers and all the FX pads come from FM-KICK. Both are instruments by David Amo, free under the Mozilla Public License 2.0, and Sprocket keeps his files under that license. He used fast math by Charles Vestal.", false, 14))
 	_body.add_child(_row([
-		_fill(_button("MY-FAM", func(): OS.shell_open("https://github.com/davidamomusic/my-fam"))),
-		_fill(_button("FM-KICK", func(): OS.shell_open("https://github.com/davidamomusic/fm-kick"))),
+		_fill(_button("MY-FAM", func(): App.show_outside("https://github.com/davidamomusic/my-fam"))),
+		_fill(_button("FM-KICK", func(): App.show_outside("https://github.com/davidamomusic/fm-kick"))),
 	]))
 	_body.add_child(_heading("Godot Engine"))
 	_body.add_child(_label("Made with Godot, free under the MIT license.", false, 14))
