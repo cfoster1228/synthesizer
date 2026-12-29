@@ -506,6 +506,40 @@ func _check_box() -> void:
 	expect("switched off, it hears nothing", not App.engine.playing and not App.box.on)
 
 
+## The sketches from hardware/, run by hardware/test/run.sh at the same time.
+func check_hardware() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.box.set_on(true)
+	var heard := {}
+	var low := 1.0
+	var high := 0.0
+	var others := 0.0
+	var ran := 0
+	var was := false
+	App.note_played.connect(func(n: int, _v: float): heard[n] = true)
+	var second := float(App.knob_info()[1]["value"])
+	var until := Time.get_ticks_msec() + 11000
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		var v := float(App.knob_info()[0]["value"])
+		low = minf(low, v)
+		high = maxf(high, v)
+		others = maxf(others, absf(float(App.knob_info()[1]["value"]) - second))
+		if App.engine.playing != was:
+			was = App.engine.playing
+			ran += 1
+	var names: PackedStringArray = App.box.friends()
+	print("  heard from %s; knob 1 went from %.2f to %.2f; notes %s; play and stop %d" % [names, low, high, heard.keys(), ran])
+	expect("both sketches said hello", names.size() == 2)
+	expect("the real knob turned the one on the screen, all the way", low < 0.03 and high > 0.97)
+	expect("trembling knobs stay quiet", others < 0.001)
+	expect("the button started and stopped the music", ran == 2)
+	expect("seven fruits, seven notes of the scale", heard.keys().size() == 7)
+	expect("and none of them hangs", App.sounding_notes().is_empty())
+	App.box.set_on(false)
+
+
 # ----------------------------------------------------------------- exports
 
 func _check_exports() -> void:

@@ -39,6 +39,8 @@ func _run() -> void:
 		await check_input()
 	if parts.has("studio"):
 		await check_studio()
+	if parts.has("hardware"):
+		await check_hardware()
 	if parts.has("monkey"):
 		await check_monkey()
 	if parts.has("sound"):
@@ -636,7 +638,7 @@ func _studio_shots() -> void:
 	App.set_page(App.pages().size() - 1)
 	App.set_knob(0, 0.2)
 	await _shot("synth_arp")
-	for which in ["sound", "effect", "kit", "pattern", "section", "styles", "export", "setup", "sampler"]:
+	for which in ["sound", "effect", "kit", "pattern", "section", "styles", "export", "setup", "sampler", "mods", "learn"]:
 		App.set_mode("drum" if which == "kit" else ("song" if which == "section" else "synth"))
 		main.panels.open(which)
 		await wait(0.25)

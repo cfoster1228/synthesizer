@@ -108,7 +108,7 @@ sleep 8
 adb exec-out screencap -p > "$OUT/app_start.png"
 adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
 say "first minutes of a new player: start the first lesson, play middle C, look through the list"
-adb shell input tap 2232 557; sleep 5                   # Start
+adb shell input tap 2232 682; sleep 5                   # Start
 adb exec-out screencap -p > "$OUT/app_lesson.png"
 adb shell input tap 2015 138; sleep 4                   # NEXT
 adb shell input swipe 412 1000 412 1000 600; sleep 1    # middle C, held a little

@@ -1164,7 +1164,7 @@ func _build_setup() -> void:
 				App.box.address() if App.box.address() != "" else "this device (it is not on a Wi-Fi network now)", App.box.PORT,
 				"Plugged in: %s." % ", ".join(who) if not who.is_empty() else "Nobody is there yet."], false, 14))
 		else:
-			_body.add_child(_label(App.box.problem if App.box.problem != "" else "An ESP32 with a few knobs, or wires in a row of bananas, can play Sprocket. The hardware folder of the project has the sketches. While this is on, anything on the same Wi-Fi can turn the knobs, and nothing else.", true, 13))
+			_body.add_child(_label(App.box.problem if App.box.problem != "" else "An ESP32 with a few knobs, or wires in a row of bananas, can play Sprocket. The hardware folder of the project has the sketches. While this is on, anything on the same Wi-Fi can play notes, turn knobs and press PLAY. It cannot reach files or settings.", true, 13))
 	if not Phone.on_phone():
 		_body.add_child(_heading("MIDI"))
 		var midi: PackedStringArray = App.midi.devices
