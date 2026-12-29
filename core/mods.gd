@@ -1,12 +1,16 @@
 extends RefCounted
 ## Finds screens, themes and lessons: the built-in ones that ship with the
-## project, and anything dropped into the user's mods folder.
+## project, and anything dropped into the user's mods folder. (Sounds, kits
+## and styles are looked after by core/library.gd.)
 ##
 ## The mods folder lives next to the saved projects (the MODS panel has a
 ## button that opens it):
 ##     mods/screens/*.gd     custom screens
 ##     mods/themes/*.json    color themes
 ##     mods/lessons/*.json   your own lessons
+##     mods/sounds/*.json    sounds you kept
+##     mods/kits/*.json      drum kits you kept
+##     mods/styles/*.json    whole pieces written as text
 
 const ScreenMod = preload("res://core/screen_mod.gd")
 const Files = preload("res://core/files.gd")
@@ -133,7 +137,7 @@ func _seed_user_folder() -> void:
 		return
 	var f := FileAccess.open(marker, FileAccess.WRITE)
 	if f != null:
-		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   color themes (.json files)\nlessons/  your own lessons (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
+		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   color themes (.json files)\nlessons/  your own lessons (.json files)\nsounds/   sounds you kept (.json files)\nkits/     drum kits you kept (.json files)\nstyles/   whole pieces written as text (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
 		f.close()
 	f = FileAccess.open(USER_DIR + "/screens/my_first_screen.gd", FileAccess.WRITE)
 	if f != null:
@@ -221,10 +225,28 @@ func lesson_paths() -> PackedStringArray:
 ## Every file of the user's own, as [folder, name].
 func user_files() -> Array:
 	var out: Array = []
-	for kind: Array in [["screens", ".gd"], ["themes", ".json"], ["lessons", ".json"]]:
+	for kind: Array in [["screens", ".gd"], ["themes", ".json"], ["lessons", ".json"], ["styles", ".json"], ["sounds", ".json"], ["kits", ".json"]]:
 		for file in Files.list_files("%s/%s" % [USER_DIR, kind[0]], kind[1]):
 			out.append([kind[0], file])
 	return out
+
+
+## Which folder a file belongs in, going by what is inside. "" if it is none of ours.
+static func folder_for(text: String) -> String:
+	if text.strip_edges().begins_with("extends"):
+		return "screens"
+	var data = JSON.parse_string(text)
+	if not (data is Dictionary):
+		return ""
+	if data.get("steps") is Array:
+		return "lessons"
+	if data.get("patterns") is Array:
+		return "styles"
+	if data.get("kit") is Array:
+		return "kits"
+	if data.has("engine"):
+		return "sounds"
+	return "themes" if data.get("colors") is Dictionary else ""
 
 
 ## Check a screen's script before it replaces the running one. Returns "" if

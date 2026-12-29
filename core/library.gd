@@ -23,6 +23,8 @@ var app
 var sounds: Array = []
 var kits: Array = []
 var styles: Array = []
+## Problems with files of the user's own, for the MODS panel.
+var errors: PackedStringArray = []
 
 
 func _init(p_app) -> void:
@@ -31,6 +33,7 @@ func _init(p_app) -> void:
 
 
 func scan() -> void:
+	errors.clear()
 	sounds = []
 	for row in Sounds.LIST:
 		sounds.append({"name": row[0], "group": row[1], "about": row[10], "octave": row[8], "row": row})
@@ -55,11 +58,21 @@ func scan() -> void:
 		paths.append("user://mods/styles/" + file)
 	for path in paths:
 		var data = Files.read_json(path)
-		if data is Dictionary and data.has("patterns"):
+		if data is Dictionary and data.get("patterns") is Array:
 			data["id"] = path.get_file().get_basename()
 			data["mine"] = path.begins_with("user")
+			if data["mine"] and find_style(data["id"]).size() > 0:
+				data["id"] = "my_" + data["id"]             # not in place of one that ships with Sprocket
 			styles.append(data)
+		elif path.begins_with("user"):
+			errors.append("%s is not a valid style file." % path.get_file())
 	styles.sort_custom(func(a, b): return float(a.get("order", 999)) < float(b.get("order", 999)))
+	for s: Dictionary in styles:
+		if s["mine"]:
+			var wrong: PackedStringArray = []
+			Styles.to_song(s, self, wrong)
+			for w in wrong.slice(0, 3):
+				errors.append("%s: %s." % [s["id"], w])
 
 
 func groups() -> PackedStringArray:
@@ -126,6 +139,16 @@ func save_kit(name: String) -> void:
 	scan()
 	app.changed.emit("kit")
 	app.toast.emit("The kit \"%s\" is in the list." % name)
+
+
+## Write the current project down as a style: a text file that can be read,
+## changed and passed on. Recordings and the tape are not in it.
+func save_style(name: String) -> String:
+	DirAccess.make_dir_recursive_absolute("user://mods/styles")
+	var path := "user://mods/styles/%s.json" % Files.safe_name(name).replace(" ", "_")
+	Files.write_text(path, Styles.text_of(Styles.from_song(app.song, self, name)) + "\n")
+	scan()
+	return path
 
 
 func use_kit(name: String) -> bool:

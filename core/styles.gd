@@ -137,6 +137,22 @@ static func read_pattern(p: Dictionary, errors: PackedStringArray = []) -> Dicti
 			read_notes(pat, lane, _text(p[key]), errors)
 	if p.get("lens") is Array:
 		pat["lens"] = p["lens"].duplicate()
+	# the fine print: {"kick": {"5": [1, 0, 0.6]}} repeats, chance and loudness of a hit,
+	# {"A": {"3": {"cond": 2, "locks": {"k0": 0.7}}}} anything else about a note
+	var fine: Dictionary = p.get("fine", {})
+	for name: String in fine:
+		for key: String in fine[name]:
+			var step := key.to_int()
+			var more = fine[name][key]
+			if DRUM_ROWS.has(name) and more is Array and more.size() == 3:
+				for which in 3:
+					Patterns.set_extra(pat, DRUM_ROWS[name], step, which, float(more[which]))
+			elif Patterns.TRACK_NAMES.has(name) and more is Dictionary:
+				var st = Patterns.note_at(pat, Patterns.TRACK_NAMES.find(name), step)
+				if st != null:
+					(st as Dictionary).merge(more, true)
+	if p.get("fam") is Dictionary:
+		pat["fam"] = (p["fam"] as Dictionary).duplicate(true)
 	return pat
 
 
@@ -178,11 +194,17 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		song["tracks"][lane] = lane
 		if t.is_empty():
 			continue
-		var entry: Dictionary = library.find_sound(String(t.get("sound", "")))
-		if entry.is_empty():
-			errors.append("there is no sound called \"%s\"" % t.get("sound", ""))
-			continue
-		var sound: Dictionary = library.as_sound(entry)
+		var sound: Dictionary = {}
+		var entry: Dictionary = {}
+		if t.get("own") is Dictionary:           # the whole sound is written down here
+			sound = Song.repair_sound((t["own"] as Dictionary).duplicate(true))
+			sound["name"] = String(t.get("sound", "Mine"))
+		else:
+			entry = library.find_sound(String(t.get("sound", "")))
+			if entry.is_empty():
+				errors.append("there is no sound called \"%s\"" % t.get("sound", ""))
+				continue
+			sound = library.as_sound(entry)
 		# single knobs of the sound can be different here: {"k": {"2": 0.5}, "env": {...}, "arp": [1, 3, 2, 0.5]}
 		for part in ["k", "env", "mot", "fxp", "fxp2"]:
 			for i in t.get(part, {}):
@@ -195,7 +217,7 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		for q in ["level", "pan", "width", "send", "mute", "pump"]:
 			if t.has(q):
 				p[q] = t[q]
-		if lane == 0:
+		if lane == 0 and entry.has("octave"):
 			song["octave"] = int(entry["octave"])
 	# the kick is the loudest thing in this music, but the rest wants to be heard
 	song["parts"]["drums"]["level"] = 0.66
@@ -230,3 +252,232 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 	song["lane"] = 0
 	song["slot"] = 0
 	return Song.repair(song)
+
+
+# ------------------------------------------------------- the other way round
+
+## Write a project down as a style. Recordings and the tape stay behind.
+static func from_song(song: Dictionary, library, name: String) -> Dictionary:
+	var out := {
+		"name": name, "about": "My own.", "bpm": snappedf(float(song["bpm"]), 0.1),
+		"key": Theory.note_name(int(song["key"]), false), "scale": String(song["scale"]),
+		"swing": snappedf(float(song["swing"]), 0.001), "space": snappedf(float(song["space"]), 0.01), "room": snappedf(float(song["room"]), 0.01),
+	}
+	# the kit: by name if it is one from the list, and what is different about single drums
+	var base: Array = []
+	for k in library.kits:
+		if k["name"] == String(song.get("kit_name", "")):
+			base = k["kit"]
+			out["kit"] = k["name"]
+	if base.is_empty():
+		base = library.kits[0]["kit"]
+		out["kit"] = library.kits[0]["name"]
+	var words := ["kind", "tune", "decay", "tone", "level"]
+	for drum: String in DRUM_ROWS:
+		var d: int = DRUM_ROWS[drum]
+		var change := {}
+		for q in words.size():
+			var now := float(song["kit"][d][q])
+			if absf(now - float(base[d][q])) > 0.002:
+				change[words[q]] = String(library.Sounds.KINDS[int(now)]) if q == 0 else snappedf(now, 0.001)
+		if not change.is_empty():
+			if not out.has("drums"):
+				out["drums"] = {}
+			out["drums"][drum] = change
+	# the sounds
+	out["tracks"] = {}
+	for lane in Patterns.LANES:
+		var used := false
+		for pat in song["patterns"]:
+			used = used or not Patterns.lane_empty(pat, lane)
+		if not used:
+			continue
+		var sound: Dictionary = song["slots"][int(song["tracks"][lane])]
+		var t := {"sound": String(sound["name"])}
+		var entry: Dictionary = library.find_sound(String(sound["name"]))
+		if entry.is_empty() or not _same_sound(library.as_sound(entry), sound):
+			var own := {}
+			for key in sound:
+				if key != "name":
+					own[key] = _short(sound[key])
+			t["own"] = own
+		var p: Dictionary = song["parts"][Chain.PARTS[1 + lane]]
+		for q in ["level", "pan", "width", "send", "mute", "pump"]:
+			t[q] = _short(p[q])
+		out["tracks"][Patterns.TRACK_NAMES[lane]] = t
+	for part in ["drums", "keys"]:
+		var p := {}
+		for q in ["level", "pan", "width", "send", "mute", "pump"]:
+			p[q] = _short(song["parts"][part][q])
+		out[part + "_part"] = p
+	out["pump"] = [_short(song["pump"]["amount"]), _short(song["pump"]["time"]), "beat" if int(song["pump"]["source"]) == 1 else "kick"]
+	# the patterns, up to the last one with something in it
+	var last := -1
+	for i in (song["patterns"] as Array).size():
+		if not Patterns.is_empty(song["patterns"][i]):
+			last = i
+	out["patterns"] = []
+	for i in last + 1:
+		out["patterns"].append(write_pattern(song["patterns"][i]))
+	out["chain"] = []
+	for s: Dictionary in song["chain"]:
+		var row: Array = [String(s["name"]), int(s["pat"]) + 1, int(s["bars"])]
+		var more := {}
+		if not (s["off"] as Array).is_empty():
+			more["off"] = " ".join(PackedStringArray(s["off"]))
+		if int(s["sweep"]) > 0:
+			more["filter"] = ["", "opens", "closes"][int(s["sweep"])]
+		if int(s["end"]) > 0:
+			more["end"] = Chain.ENDINGS[int(s["end"])][0]
+		if not more.is_empty():
+			row.append(more)
+		out["chain"].append(row)
+	return out
+
+
+static func _short(v) -> Variant:
+	if v is Array:
+		return v.map(func(x): return _short(x))
+	if v is float:
+		return snappedf(v, 0.0001)
+	return v
+
+
+static func _same_sound(a: Dictionary, b: Dictionary) -> bool:
+	var x := Song.repair_sound(a.duplicate(true))
+	var y := Song.repair_sound(b.duplicate(true))
+	for key in x:
+		if key in ["name", "octave", "break"]:
+			continue
+		var p = x[key]
+		var q = y.get(key)
+		if p is Array:
+			if not (q is Array) or p.size() != q.size():
+				return false
+			for i in p.size():
+				if absf(float(p[i]) - float(q[i])) > 0.0002:
+					return false
+		elif str(p) != str(q) and not (p is float and absf(p - float(q)) < 0.0002) and not (p is int and int(q) == p):
+			return false
+	return int(a.get("break", 0)) == int(b.get("break", 0))
+
+
+## One pattern as text, a line for each bar.
+static func write_pattern(pat: Dictionary) -> Dictionary:
+	var out := {"bars": Patterns.bars(pat)}
+	var fine := {}
+	var drums := {}
+	for name: String in DRUM_ROWS:
+		var d: int = DRUM_ROWS[name]
+		var row: Array = pat["drums"][d]
+		if not row.any(func(v) -> bool: return int(v) > 0):
+			continue
+		var text := ""
+		for s in row.size():
+			var x := Patterns.extras(pat, d, s)
+			var plain := int(x[0]) == 0 and int(x[1]) == 0 and float(x[2]) <= 0.0
+			var c := "."
+			if int(row[s]) == 2:
+				c = "X"
+			elif int(row[s]) == 1:
+				c = "x"
+				if int(x[0]) == 0 and int(x[1]) == 0 and absf(float(x[2]) - 0.35) < 0.001:
+					c = "o"
+					plain = true
+				elif int(x[0]) > 0 and int(x[1]) == 0 and float(x[2]) <= 0.0:
+					c = str(int(x[0]) + 1)
+					plain = true
+				elif int(x[0]) == 0 and int(x[1]) == 10 and float(x[2]) <= 0.0:
+					c = "?"
+					plain = true
+			if int(row[s]) > 0 and not plain:
+				if not fine.has(name):
+					fine[name] = {}
+				fine[name][str(s)] = [int(x[0]), int(x[1]), _short(float(x[2]))]
+			text += c
+		drums[name] = _by_bar(text)
+	if not drums.is_empty():
+		out["drums"] = drums
+	for lane in Patterns.LANES:
+		if Patterns.lane_empty(pat, lane):
+			continue
+		var list: Array = Patterns.notes(pat, lane)
+		var key := Patterns.TRACK_NAMES[lane]
+		var words: PackedStringArray = []
+		var until := 0.0
+		for s in list.size():
+			var st = list[s]
+			if st == null:
+				words.append("-" if s < until else ".")
+				continue
+			var names: PackedStringArray = []
+			for n in st["n"]:
+				names.append(Theory.note_name(int(n)))
+			var word := "+".join(names)
+			var more := {}
+			var vel := float(st["vel"])
+			if absf(vel - 0.45) < 0.001:
+				word += "o"
+			elif absf(vel - 0.8) > 0.001:
+				more["vel"] = _short(vel)
+			if int(st.get("rat", 0)) > 0:
+				word += "x%d" % (int(st["rat"]) + 1)
+			if int(st.get("cond", 0)) == 10:
+				word += "?"
+			elif int(st.get("cond", 0)) > 0:
+				more["cond"] = int(st["cond"])
+			if int(st.get("slide", 0)):
+				word += "~"
+			if int(st.get("accent", 0)):
+				word += "!"
+			if not (st.get("locks", {}) as Dictionary).is_empty():
+				more["locks"] = st["locks"].duplicate()
+			# how far it reaches, as long as that can be said with "-"
+			until = s + float(st["len"])
+			var free := list.size()
+			for q in range(s + 1, list.size()):
+				if list[q] != null:
+					free = q
+					break
+			if until != floorf(until) or until > free:
+				more["len"] = _short(float(st["len"]))
+				until = 0.0
+			if not more.is_empty():
+				if not fine.has(key):
+					fine[key] = {}
+				fine[key][str(s)] = more
+			words.append(word)
+		var bars: Array = []
+		for b in Patterns.bars(pat):
+			bars.append(" ".join(words.slice(b * Cfg.STEPS, (b + 1) * Cfg.STEPS)))
+		out[key] = bars
+	if (pat["lens"] as Array).any(func(v) -> bool: return int(v) > 0):
+		out["lens"] = (pat["lens"] as Array).map(func(v) -> int: return int(v))
+	if not fine.is_empty():
+		out["fine"] = fine
+	if not Patterns.fam_empty(pat):
+		out["fam"] = pat["fam"].duplicate(true)
+	return out
+
+
+## A line for each bar, or just one when all bars are the same.
+static func _by_bar(text: String) -> Variant:
+	var bars: Array = []
+	for i in range(0, text.length(), Cfg.STEPS):
+		bars.append(text.substr(i, Cfg.STEPS))
+	return bars[0] if bars.all(func(b: String) -> bool: return b == bars[0]) else bars
+
+
+## JSON for people: what fits on a line stays on one.
+static func text_of(v, indent: String = "", room: int = 110) -> String:
+	var flat := JSON.stringify(v, "", false)
+	if flat.length() + indent.length() <= room or not (v is Array or v is Dictionary):
+		return flat.replace("\":", "\": ").replace(",\"", ", \"")
+	var lines: PackedStringArray = []
+	if v is Dictionary:
+		for key in v:
+			lines.append("%s  %s: %s" % [indent, JSON.stringify(str(key)), text_of(v[key], indent + "  ", room)])
+		return "{\n%s\n%s}" % [",\n".join(lines), indent]
+	for x in v:
+		lines.append("%s  %s" % [indent, text_of(x, indent + "  ", room)])
+	return "[\n%s\n%s]" % [",\n".join(lines), indent]

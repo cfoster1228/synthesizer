@@ -44,6 +44,7 @@ func check_studio() -> void:
 	await _check_catch()
 	await _check_second_pads()
 	await _check_library()
+	await _check_styles()
 	await _check_patterns()
 	await _check_drawing()
 	await _check_midi()
@@ -300,6 +301,83 @@ func _check_library() -> void:
 	await App.load_project("test-before-style")
 	expect("and can be opened again", App.cur_notes()[0] != null and int(App.cur_notes()[0]["n"][0]) == 60)
 	App.delete_project("test-before-style")
+
+
+## A style written down again has to say the same as before.
+func _check_styles() -> void:
+	const Styles = preload("res://core/styles.gd")
+	var bad: PackedStringArray = []
+	var longest := 0
+	for style: Dictionary in App.library.styles:
+		var one: Dictionary = Styles.to_song(style, App.library)
+		var text: String = Styles.text_of(Styles.from_song(one, App.library, String(style["name"])))
+		longest = maxi(longest, text.length())
+		var again = JSON.parse_string(text)
+		if not (again is Dictionary):
+			bad.append("%s cannot be read" % style["id"])
+			continue
+		var errors: PackedStringArray = []
+		var two: Dictionary = Styles.to_song(again, App.library, errors)
+		if not errors.is_empty():
+			bad.append("%s: %s" % [style["id"], errors[0]])
+		for key in ["bpm", "key", "scale", "swing", "kit", "parts", "pump", "patterns", "chain", "space"]:
+			if _norm(one[key]) != _norm(two[key]):
+				bad.append("%s: %s differs" % [style["id"], key])
+		for lane in Patterns.LANES:
+			var used := false
+			for pat in one["patterns"]:
+				used = used or not Patterns.lane_empty(pat, lane)
+			if used and _norm(one["slots"][lane]) != _norm(two["slots"][lane]):
+				bad.append("%s: sound %s differs" % [style["id"], Patterns.TRACK_NAMES[lane]])
+	for b in bad:
+		print("    ", b)
+	expect("%d styles survive being written down (at most %d characters)" % [App.library.styles.size(), longest], bad.is_empty())
+	# and something odd: everything a pattern can hold at once
+	App.new_project()
+	App.set_note_track(1)
+	App.set_pattern_bars(2)
+	App.set_step(3, [61, 66], 9)
+	var st: Dictionary = App.cur_notes()[3]
+	st.merge({"vel": 0.33, "rat": 2, "cond": 4, "slide": 1, "accent": 1, "locks": {"2": 0.4}}, true)
+	App.set_drum_step(4, 21, 2)
+	Patterns.set_extra(App.cur_pattern(), 4, 21, 0, 3)
+	Patterns.set_extra(App.cur_pattern(), 4, 21, 1, 5)
+	App.cur_pattern()["lens"][1] = 28
+	App.set_knob(0, 0.11)
+	var before := _norm(App.cur_pattern())
+	var path: String = App.library.save_style("Odd one")
+	expect("a style of one's own is in the list", not App.library.find_style(path.get_file().get_basename()).is_empty() and App.library.errors.is_empty())
+	App.new_project()
+	await App.open_style(path.get_file().get_basename())
+	var after := _norm(App.song["patterns"][0])
+	if not expect("and nothing is lost in it", before == after):
+		print("    ", before.left(1500))
+		print("    ", after.left(1500))
+	DirAccess.remove_absolute(path)
+	App.library.scan()
+
+
+## The same text for the same content, whatever the order and kind of numbers.
+func _norm(v) -> String:
+	if v is Dictionary:
+		var keys: Array = v.keys().map(func(k): return str(k))
+		keys.sort()
+		var out: PackedStringArray = []
+		for k: String in keys:
+			if k == "octave" or k == "break":
+				continue
+			var x = v.get(k, v.get(k.to_int()) if k.is_valid_int() else null)
+			if x is Dictionary and x.is_empty() or (x is float or x is int) and float(x) == 0.0:
+				continue                                 # not there or nothing: the same
+			out.append("%s:%s" % [k, _norm(x)])
+		return "{%s}" % ",".join(out)
+	if v is Array:
+		if v.all(func(x) -> bool: return x == null):
+			return "[]"                                      # a track of rests is an empty track
+		return "[%s]" % ",".join(PackedStringArray(v.map(func(x): return _norm(x))))
+	if v is float or v is int:
+		return str(snappedf(float(v), 0.001))
+	return str(v)
 
 
 func _check_patterns() -> void:

@@ -639,6 +639,9 @@ func _build_styles() -> void:
 				App.open_style(id))
 			go.custom_minimum_size.x = 96
 			_body.add_child(_row([_label("%s  %d beats a minute." % [String(s.get("about", "")), int(s["bpm"])], false, 14), go]))
+	_body.add_child(_heading("Your own"))
+	_body.add_child(_label("A style is a text file. Your project can be written down as one too, to read, to change by hand or to send to someone. (Recordings and the tape stay behind.)", true, 14))
+	_body.add_child(_row([_fill(_button("Write this project down as a style", func(): _edit(App.library.save_style(App.project_name))))]))
 
 
 func _build_fam_sounds() -> void:
@@ -969,8 +972,10 @@ func _build_mods() -> void:
 	_body.add_child(add)
 	add.add_child(_fill(_button("New screen", func(): _new_file("screens", "my_screen", ".gd", App.mods.STARTER.replace("My First Screen", "My Screen")))))
 	add.add_child(_fill(_button("New colors", func(): _new_file("themes", "my_colors", ".json", App.mods.STARTER_THEME))))
+	if App.engine.FULL:
+		add.add_child(_fill(_button("This project as a style", func(): _edit(App.library.save_style(App.project_name)))))
 	add.add_child(_fill(_button("Add a file", func():
-		Phone.pick("Add a screen, theme or lesson", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
+		Phone.pick("Add a screen, colors, lesson, style, sound or kit", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
 	var more := _row()
 	_body.add_child(more)
 	if not Phone.on_phone():
@@ -983,14 +988,16 @@ func _build_mods() -> void:
 			replaced.append("%s replaces the %s screen" % [e["title"], e["kind"]])
 	if not replaced.is_empty():
 		_body.add_child(_label("\n".join(replaced), true, 13))
-	if not App.mods.errors.is_empty():
-		var err := _label("\n".join(App.mods.errors), false, 13)
+	var wrong: PackedStringArray = App.mods.errors + App.library.errors
+	if not wrong.is_empty():
+		var err := _label("\n".join(wrong), false, 13)
 		err.add_theme_color_override("font_color", App.color("rec"))
 		_body.add_child(err)
 
 
 func _reload_mods() -> void:
 	App.mods.scan()
+	App.library.scan()
 	lessons.load_all()
 	App.set_theme(String(App.settings["theme"]))
 	App.changed.emit("mods")
@@ -1016,13 +1023,10 @@ func _import_mod(from: String) -> void:
 	if text == "":
 		App.toast.emit("Could not read that file.")
 		return
-	var folder := "screens"
-	if not text.strip_edges().begins_with("extends"):
-		var data = JSON.parse_string(text)
-		if not (data is Dictionary):
-			App.toast.emit("That is not a screen, a theme or a lesson.")
-			return
-		folder = "lessons" if data.has("steps") else "themes"
+	var folder: String = Mods.folder_for(text)
+	if folder == "":
+		App.toast.emit("That is not a screen, colors, a lesson, a style, a sound or a kit.")
+		return
 	var ext := ".gd" if folder == "screens" else ".json"
 	Files.write_text("%s/%s/%s%s" % [App.mods.USER_DIR, folder, Files.safe_name(file.get_basename()).replace(" ", "_"), ext], text)
 	_reload_mods()
@@ -1074,6 +1078,7 @@ func _save_and_run() -> void:
 		_on_problem("This is not valid JSON yet. Look for a missing comma or quote.")
 		return
 	App.mods.scan()
+	App.library.scan()
 	lessons.load_all()
 	var id := _edit_path.get_file().get_basename()
 	if _edit_path.contains("/screens/") and App.mods.screens.has(id):
@@ -1091,6 +1096,20 @@ func _save_and_run() -> void:
 		App.set_theme(id)
 		App.save_settings()
 		close()
+	elif _edit_path.contains("/styles/"):
+		for w in App.library.errors:
+			if w.begins_with(id):
+				_on_problem(w)
+				return
+		var mine: Array = App.library.styles.filter(func(s: Dictionary) -> bool: return s["mine"] and s["id"] in [id, "my_" + id])
+		if not mine.is_empty():
+			close()
+			App.open_style(String(mine[0]["id"]))
+	elif _edit_path.contains("/sounds/") or _edit_path.contains("/kits/"):
+		var name := String((JSON.parse_string(text) as Dictionary).get("name", id))
+		if App.library.use_sound(name) if _edit_path.contains("/sounds/") else App.library.use_kit(name):
+			close()
+			App.toast.emit("\"%s\" is loaded." % name)
 	else:
 		App.changed.emit("mods")
 		open("learn")
