@@ -69,7 +69,7 @@ func _pointer(id: int, pos: Vector2, phase: int) -> void:
 func _process(_dt: float) -> void:
 	if not visible:
 		return
-	var moved := hinted()
+	var moved := hinted() or not (App.hint.get("controls", []) as Array).is_empty()
 	for i in _meter.size():
 		var now := 0.0
 		if i < 8:
@@ -89,6 +89,8 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var n := _count()
 	var cw := size.x / n
+	var hints: Array = App.hint.get("controls", [])
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 	Draw.box(self, Rect2(Vector2.ZERO, size), App.color("panel_lo"), 10.0)
 	for q in n:
 		var i := _index(q)
@@ -112,6 +114,8 @@ func _draw() -> void:
 		Draw.box(self, Rect2(knob.position + Vector2(0, 2), knob.size), App.color("panel_lo"), 5.0)
 		Draw.box(self, knob, App.color("label") if chosen else App.color("label_dim"), 5.0)
 		draw_line(Vector2(knob.position.x + 4.0, y), Vector2(knob.end.x - 4.0, y), App.color("panel_lo"), 2.0)
+		if part and hints.has("part_" + Chain.PARTS[i]):
+			Draw.box(self, box.grow(2.0), Color.TRANSPARENT, 7.0, 3.0, Color(App.color("hint"), 0.45 + 0.55 * pulse))
 		if q == 8:
 			draw_line(Vector2(x, 6.0), Vector2(x, size.y - 6.0), App.color("edge"), 2.0)
 	if hinted():

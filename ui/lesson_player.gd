@@ -12,6 +12,9 @@ const Cfg = preload("res://core/config.gd")
 const Phone = preload("res://core/phone.gd")
 const Clips = preload("res://core/clips.gd")
 const Songs = preload("res://core/songs.gd")
+const Patterns = preload("res://core/patterns.gd")
+const Chain = preload("res://core/chain.gd")
+const Styles = preload("res://core/styles.gd")
 
 signal updated
 
@@ -168,6 +171,10 @@ func _put_clips_away() -> void:
 	Clips.forget()
 	if not App.song_map.is_empty():
 		App.show_map({})
+	if App.song.has("style") and App.in_lesson_project():
+		App.new_project(true)
+		App.song["lesson"] = true
+		return
 	if not App.song.has("track_names"):
 		return
 	App.stop()
@@ -381,6 +388,7 @@ func _set_hint() -> void:
 		"pads": _ints(st.get("pads", [])),
 		"fx": _ints(st.get("fx", [])),
 		"steps": _ints(st.get("steps", [])),
+		"cells": st.get("cells", []),
 	}
 
 
@@ -540,6 +548,138 @@ func _do(action) -> void:
 			App.dice = App.Dice.new(int(v))
 		"select_fx":
 			App.select_fx(int(v))
+		# ---- styles, tracks and songs
+		"style":                # ["style", id, pattern (1 is the first), "the parts to hear"]
+			_put_style(String(v), int(a[2]) if a.size() > 2 else 1, String(a[3]) if a.size() > 3 else "")
+		"parts":                # ["parts", "drums a c"]: only these are heard, "" for all
+			_only_parts(String(v))
+		"section":              # ["section", number]: go to this section of the song and choose it
+			App.set_mode("song")
+			App.select_section(int(v) - 1)
+			App.engine.seek(int(Chain.start_of(App.song["chain"], int(v) - 1) * Cfg.STEPS * App.engine.samples_per_step()))
+		"song_loop":            # stay in the chosen section
+			App.set_song_loop(bool(v))
+		"sound":                # ["sound", name from the list]: into the chosen place
+			App.library.use_sound(String(v), a.size() < 3)
+		"note_track":           # "a", "b", "c" or "d"
+			App.set_note_track(["a", "b", "c", "d"].find(String(v)))
+		"notes":                # ["notes", "a", "E2 . E2~ G2"]: a new line for this track, in words as in styles/
+			var lane_i := ["a", "b", "c", "d"].find(String(v))
+			var empty := Patterns.empty(Patterns.bars(App.cur_pattern()))
+			if lane_i == 0:
+				App.cur_pattern()["notes"] = empty["notes"]
+			else:
+				App.cur_pattern()["more"][lane_i - 1] = []
+			Styles.read_notes(App.cur_pattern(), lane_i, String(a[2]))
+			App._pattern_changed()
+		"beat":                 # ["beat", "kick", "x...x...x...x..."]
+			var d: int = Styles.DRUM_ROWS[String(v)]
+			(App.cur_pattern()["drums"][d] as Array).fill(0)
+			for key: String in App.cur_pattern()["dx"].keys():
+				if key.begins_with("%d," % d):
+					App.cur_pattern()["dx"].erase(key)
+			Styles.read_drums(App.cur_pattern(), d, String(a[2]))
+			App._pattern_changed()
+		"bars":
+			Patterns.set_bars(App.cur_pattern(), int(v))
+			App._in_range()
+			App._pattern_changed()
+		"kit":
+			App.library.use_kit(String(v))
+		"pump":                 # ["pump", how deep, how long in beats, "kick" or "beat"]
+			App.song["pump"] = {"amount": float(v), "time": float(a[2]) if a.size() > 2 else 0.6, "source": 1 if a.size() > 3 and String(a[3]) == "beat" else 0}
+			App.apply_parts()
+			App.changed.emit("knobs")
+		"part_level":           # ["part_level", "b", 0.5]
+			App.set_part_level(Chain.PARTS.find(String(v)), float(a[2]))
+		"width":
+			App.song["parts"][String(v)]["width"] = float(a[2])
+			App.apply_parts()
+			App.changed.emit("mix")
+		"select_part":
+			App.select_part(Chain.PARTS.find(String(v)))
+		"turn":                 # ["turn", number, value]: a knob of the chosen sound, wherever the page is
+			App.slot()["k"][int(v)] = float(a[2])
+			App.apply_patch()
+			App.changed.emit("knobs")
+		"shape":                # ["shape", "env" or "mot" or "fxp", number, value]
+			App.slot()[String(v)][int(a[2])] = float(a[3])
+			App.apply_patch()
+			App.changed.emit("knobs")
+		"grid":
+			get_parent()._set_big(bool(v))
+		"bank":
+			App.set_fx_bank(int(v) - 1)
+		"arp":                  # ["arp", how, speed, octaves, length], see Song.ARP_MODES
+			App.slot()["arp"] = [int(v), int(a[2]), int(a[3]), float(a[4])]
+			App.apply_patch()
+			App.changed.emit("knobs")
+		"swing":
+			App.song["swing"] = float(v) * 0.66
+			App.engine.swing = float(App.song["swing"])
+			App.changed.emit("knobs")
+
+
+# ------------------------------------------------------ styles and their parts
+
+## Load a style into the lesson's project, or go back to it if it is there.
+func _put_style(id: String, pattern: int, parts: String) -> void:
+	var style: Dictionary = App.library.find_style(id)
+	if style.is_empty():
+		push_error("There is no style called %s" % id)
+		return
+	var on: bool = App.engine.playing and String(App.song.get("style", "")) == String(style["name"]) and not App.engine.song_on
+	if on:                                       # let the music run, and only put things back
+		var fresh := Styles.to_song(style, App.library)
+		for key in ["slots", "tracks", "kit", "patterns", "parts", "pump", "chain", "space", "room", "swing"]:
+			App.song[key] = fresh[key]
+		App.apply_parts()
+		for i in Cfg.PATTERNS:
+			App.apply_pattern(i)
+		for d in Cfg.DRUMS:
+			App.apply_drum(d)
+		for q in 4:
+			App.apply_track(q)
+		App.engine.swing = float(App.song["swing"])
+		App.set_note_track(int(App.song["lane"]))
+		App.apply_mix()
+		App.apply_chain()
+		App.set_tempo(float(style["bpm"]))
+	else:
+		App.library.apply_style(style)
+		App.song["lesson"] = true
+	App._forget_patterns()
+	if int(App.song["pattern"]) != pattern - 1:
+		App.set_pattern(pattern - 1)
+	App.song["loop_start"] = 0
+	App.song["loop_bars"] = 4
+	App.set_loop_on(true)
+	_only_parts(parts)
+
+
+func _only_parts(parts: String) -> void:
+	var list := parts.to_lower().split(" ", false)
+	for i in Chain.PARTS.size() - 1:
+		App.song["parts"][Chain.PARTS[i]]["mute"] = 0 if list.is_empty() or list.has(Chain.PARTS[i]) else 1
+	App.apply_parts()
+	App.changed.emit("mix")
+
+
+## The parts that can be heard now.
+func _heard_parts() -> PackedStringArray:
+	var out: PackedStringArray = []
+	for i in Chain.PARTS.size() - 1:
+		if int(App.song["parts"][Chain.PARTS[i]]["mute"]) == 0:
+			out.append(Chain.PARTS[i])
+	return out
+
+
+func _count_marks(what: String) -> int:
+	var n := 0
+	for st in App.cur_notes():
+		if st != null and int(st.get(what, 0)) != 0:
+			n += 1
+	return n
 
 
 # ------------------------------------------------------------ songs and maps
@@ -955,7 +1095,7 @@ func _check() -> bool:
 				ok = _check_drum_steps(v, 2)
 			"steps_filled":
 				var filled := 0
-				for st in App.cur_pattern()["notes"]:
+				for st in App.cur_notes():
 					if st != null:
 						filled += 1
 				ok = filled >= int(v)
@@ -1088,6 +1228,79 @@ func _check() -> bool:
 				ok = bool(App.song["drum_on"]) == bool(v)
 			"seq_on":
 				ok = bool(App.song["seq_on"]) == bool(v)
+			# ---- styles, tracks and songs
+			"hear":                      # these parts are not muted: "a" or "drums b"
+				for part in String(v).split(" ", false):
+					ok = ok and _heard_parts().has(part)
+			"silent":                    # these are
+				for part in String(v).split(" ", false):
+					ok = ok and not _heard_parts().has(part)
+			"no_drum_steps":             # {"0": [4, 12]}: nothing on these steps
+				for d in v:
+					for s in v[d]:
+						ok = ok and int(App.cur_pattern()["drums"][int(d)][int(s)]) == 0
+			"note_steps":                # the current track has a note on each of these steps
+				for s in _ints(v):
+					ok = ok and Patterns.note_at(App.cur_pattern(), int(App.song["lane"]), s) != null
+			"of":                        # ... and every note there is one of these, in any octave
+				for st in App.cur_notes():
+					if st != null:
+						for n in st["n"]:
+							ok = ok and _ints(v).any(func(want: int) -> bool: return posmod(int(n) - want, 12) == 0)
+			"line_notes":                # at least so many different notes on the current track
+				var heights := {}
+				for st in App.cur_notes():
+					if st != null:
+						for n in st["n"]:
+							heights[int(n)] = true
+				ok = heights.size() >= int(v)
+			"slides":
+				ok = _count_marks("slide") >= int(v)
+			"note_accents":
+				ok = _count_marks("accent") >= int(v)
+			"grid":
+				ok = App.big == bool(v)
+			"note_track":
+				ok = int(App.song["lane"]) == ["a", "b", "c", "d"].find(String(v))
+			"sound":                     # one of these from the list of sounds
+				ok = (v as Array).has(String(App.slot()["name"])) if v is Array else String(App.slot()["name"]) == String(v)
+			"sound_changed":             # any other sound than this one
+				ok = String(App.slot()["name"]) != String(v)
+			"kit":
+				ok = String(App.song.get("kit_name", "")) == String(v)
+			"kit_changed":
+				ok = String(App.song.get("kit_name", "")) != String(v)
+			"kind":                      # [pad, one of these kinds]
+				ok = _ints(v[1]).has(int(App.song["kit"][int(v[0])][0]))
+			"pattern":                   # 1 is the first
+				ok = int(App.song["pattern"]) == int(v) - 1
+			"bars_long":
+				ok = Patterns.bars(App.cur_pattern()) == int(v)
+			"sections":
+				ok = (App.song["chain"] as Array).size() >= int(v)
+			"song_bars":
+				ok = Chain.total(App.song["chain"]) >= int(v)
+			"ending":                    # the chosen section ends with one of these
+				ok = (v as Array).has(Chain.ENDINGS[int(App.cur_section().get("end", 0))][0])
+			"sweep":                     # its filter: 1 opens, 2 closes
+				ok = int(App.cur_section().get("sweep", 0)) == int(v)
+			"rests":                     # these parts rest in the chosen section
+				for part in String(v).split(" ", false):
+					ok = ok and (App.cur_section().get("off", []) as Array).has(part)
+			"song_at":                   # the song is playing and has come to this section
+				ok = App.engine.playing and App.engine.song_on and int(App.engine.section) >= int(v) - 1
+			"any_song_at":               # the last section of the song
+				ok = App.engine.playing and App.engine.song_on and int(App.engine.section) >= (App.song["chain"] as Array).size() - 1
+			"arp_on":
+				ok = (int(App.slot()["arp"][0]) != 0) == bool(v)
+			"bank":
+				ok = App.fx_bank == int(v) - 1
+			"pump_above":
+				ok = float(App.song["pump"]["amount"]) >= float(v)
+			"swing_above":
+				ok = float(App.song["swing"]) / 0.66 >= float(v)
+			"held":                      # so many keys at once
+				ok = App.sounding_notes().size() >= int(v)
 			_:
 				ok = true
 		if not ok:

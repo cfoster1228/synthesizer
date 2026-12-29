@@ -3123,7 +3123,7 @@ func set_aside() -> void:
 				keep = "my-song-%d" % n
 				n += 1
 		await save_project(keep)
-		new_project()
+		new_project(true)
 		toast.emit("Your own project is safe: it was saved as \"%s\"." % keep)
 	song["lesson"] = true
 
@@ -3248,7 +3248,7 @@ func delete_project(project: String) -> void:
 	DirAccess.remove_absolute(dir)
 
 
-func new_project() -> void:
+func new_project(quiet: bool = false) -> void:
 	engine.stop_transport()
 	release_all()
 	engine.tape_clear()
@@ -3265,7 +3265,8 @@ func new_project() -> void:
 	changed.emit("mode")
 	changed.emit("knobs")
 	changed.emit("tape")
-	toast.emit("New project.")
+	if not quiet:
+		toast.emit("New project.")
 
 
 ## Where finished songs go. On a phone that is a private folder: from there

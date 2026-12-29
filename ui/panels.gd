@@ -669,8 +669,8 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var courses: PackedStringArray = ["play", "sound", "genres"]
-	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres"], 3, courses.find(_course), func(i: int):
+	var courses: PackedStringArray = ["play", "sound", "genres", "road"]
+	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres", "Jungle to trance"], 4, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
@@ -681,6 +681,8 @@ func _build_learn() -> void:
 			_body.add_child(_button("Word list", open.bind("words")))
 		"genres":
 			_body.add_child(_label("How the racer's kind of music is put together: which layers, for how many bars, and what happens in between. Then the styles next door. You get a map of each song and can tap it. Use headphones.", true, 14))
+		"road":
+			_body.add_child(_label("A walk from jungle through rave, trance, house and acid to techno. Every lesson opens a small finished piece in that style, and you change it with your own hands: beat, bass, sound and song.", true, 14))
 		_:
 			_body.add_child(_label("Each lesson takes a few minutes. The instrument listens while you play and moves on when you get it. New to all this? Start at the top.", true, 14))
 	var shown: Array = lessons.in_course(_course)

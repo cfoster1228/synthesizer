@@ -25,7 +25,12 @@ static func tempo(bar: int = BAR) -> float:
 static func samples(clip: String) -> PackedFloat32Array:
 	if _cache.has(clip):
 		return _cache[clip]
-	var stream := load("%s/%s.ogg" % [DIR, clip]) as AudioStreamOggVorbis
+	var path := "%s/%s.ogg" % [DIR, clip]
+	var stream: AudioStreamOggVorbis = null
+	if ResourceLoader.exists(path):
+		stream = load(path) as AudioStreamOggVorbis
+	elif FileAccess.file_exists(path):               # run straight from the source, before the editor has prepared the clips
+		stream = AudioStreamOggVorbis.load_from_file(path)
 	if stream == null:
 		return PackedFloat32Array()
 	var need := roundi(stream.get_length() * Cfg.SR)
