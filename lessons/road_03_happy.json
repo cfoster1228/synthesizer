@@ -1,0 +1,62 @@
+{
+	"id": "road_03_happy",
+	"course": "road",
+	"unit": "A · Out of the jungle",
+	"title": "Happy hardcore",
+	"minutes": 6,
+	"summary": "Jungle's twin went the other way: straight kick, bouncing bass, major chords.",
+	"steps": [
+		{
+			"say": "Happy hardcore: about as fast as jungle, around 170, but with the kick on every beat and a smile. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "happy_hardcore", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Only the drums. The open hat sits exactly between two kicks: boom, tss, boom, tss. That's called the off-beat.",
+			"wait": "next",
+			"do": [["style", "happy_hardcore", 1, "drums"], ["play"]]
+		},
+		{
+			"say": "The bass goes there too. Tap the first lit step, then play the glowing key. Then the next lit step, until all four are filled.",
+			"wait": {"note_steps": [2, 6, 10, 14], "of": [2]},
+			"do": [
+				["stop"],
+				["mode", "seq"],
+				["pattern", 7],
+				["clear"],
+				["parts", ""],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "open", "..x...x...x...x."],
+				["note_track", "a"],
+				["octave", 2]
+			],
+			"steps": [2, 6, 10, 14],
+			"keys": [38],
+			"after": "Off-beat bass: it jumps in whenever the kick is out of the way."
+		},
+		{
+			"say": "PLAY it. Kick, bass, kick, bass.",
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "You'll meet that bounce again in trance. It's the same trick."
+		},
+		{
+			"say": "Same piano, same rhythm, two chords. Which one is happy?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Major", "do": [["style", "happy_hardcore", 1, "drums b"], ["bars", 1], ["notes", "b", "D4+F#4+A4!:2 . D4+F#4+A4:2 . D4+F#4+A4:2 .:2 D4+F#4+A4 . D4+F#4+A4:2 .:2"], ["play"]]},
+				{"name": "Minor", "do": [["style", "happy_hardcore", 1, "drums b"], ["bars", 1], ["notes", "b", "D4+F4+A4!:2 . D4+F4+A4:2 . D4+F4+A4:2 .:2 D4+F4+A4 . D4+F4+A4:2 .:2"], ["play"]]}
+			],
+			"wrong": "Listen to the middle note of the chord. In this one it's a half step lower, and the sun goes in.",
+			"after": "Major. One note, one half step, is the whole difference between happy and sad."
+		},
+		{
+			"say": "Its songs take turns: a part to sing, then a part to stomp. Let this one run until the stomp comes.",
+			"wait": {"song_at": 2},
+			"do": [["style", "happy_hardcore"], ["go", 5], ["play"]],
+			"after": "First the arms, then the feet."
+		}
+	]
+}

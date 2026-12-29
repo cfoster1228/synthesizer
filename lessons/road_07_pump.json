@@ -1,0 +1,58 @@
+{
+	"id": "road_07_pump",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "The pump",
+	"minutes": 5,
+	"summary": "Why the chords in dance music breathe, and how to make them.",
+	"steps": [
+		{
+			"say": "Listen to the chords, not the drums. PLAY.",
+			"wait": {"playing": true},
+			"do": [
+				["stop"],
+				["mode", "mix"],
+				["page", "PUMP"],
+				["style", "uplifting", 1, "drums c"],
+				["pump", 0.0, 0.7]
+			],
+			"controls": ["play"],
+			"after": "They just lie there. Let's wake them up."
+		},
+		{
+			"say": "The first knob is PUMP. Turn it up slowly.",
+			"wait": {"knob": 0, "above": 0.6},
+			"do": [["page", "PUMP"], ["play"]],
+			"controls": ["knob1"],
+			"after": "Every kick pushes the chords away, and they swim back. Now they breathe with the beat."
+		},
+		{
+			"say": "LENGTH is how long they take to come back. Short is a hiccup, long is a wave. Try both ends.",
+			"wait": {"knob": 1},
+			"do": [["page", "PUMP"], ["play"]],
+			"controls": ["knob2"]
+		},
+		{
+			"say": "With and without, once more.",
+			"wait": {"both": true},
+			"do": [["play"]],
+			"ab": [
+				{"name": "Pumping", "do": [["pump", 0.75, 0.7]]},
+				{"name": "Flat", "do": [["pump", 0.0, 0.7]]}
+			],
+			"after": "It also makes room: while the kick is loud, nothing else is."
+		},
+		{
+			"say": "Now the magic trick: the drums are muted, but the chords still duck for a kick that nobody hears.",
+			"wait": "next",
+			"do": [["pump", 0.85, 0.8], ["parts", "c"], ["play"]]
+		},
+		{
+			"say": "On the screen you see the stage: the parts duck there too. Bring the drums and the bass back in.",
+			"wait": {"hear": "drums a"},
+			"do": [["page", "PART"], ["play"]],
+			"controls": ["part_drums", "part_a"],
+			"after": "People who mix call this sidechain compression. You can say: more pump, less pump."
+		}
+	]
+}

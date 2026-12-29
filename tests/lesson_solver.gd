@@ -3,6 +3,8 @@ extends Node
 ## every step can actually be completed. Run with:
 ##   godot --headless --path . -- --solve
 ## Prints one line per lesson and "SOLVER OK" or "SOLVER FAILED" at the end.
+## With --lazy as well it first waits a moment at each step and names the
+## tasks that are done before anyone did anything.
 
 const STEP_TIMEOUT := 45.0
 
@@ -44,6 +46,8 @@ func _run() -> void:
 	var lp: Node = main.lessons
 	var failures: Array = []
 	var total := 0
+	var easy: Array = []
+	var lazy := OS.get_cmdline_user_args().has("--lazy")
 	var only: PackedStringArray = []
 	if arg.contains("="):
 		only = arg.split("=")[1].split(",")
@@ -53,11 +57,19 @@ func _run() -> void:
 		await lp.start(String(l["id"]))
 		await _frames(2)
 		var stuck := false
+		if not lp.active():
+			failures.append("%s did not even start" % l["id"])
+			stuck = true
 		while lp.active() and not lp.completed:
 			var idx: int = lp.index
 			total += 1
 			var waited := 0.0
 			var tried := 0.0
+			if lazy:                              # a task must not solve itself
+				var asks = lp.step().get("wait", "next")
+				await _secs(1.2)
+				if lp.solved and asks is Dictionary:
+					easy.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(asks)])
 			await _solve(lp)
 			while not lp.solved and waited < STEP_TIMEOUT:
 				await _frames(1)
@@ -72,12 +84,17 @@ func _run() -> void:
 			if lp.active() and lp.index == idx and not lp.completed:
 				lp.next()
 			await _frames(1)
+			if not lp.active() and idx < (l["steps"] as Array).size() - 1:
+				failures.append("%s went away after step %d" % [l["id"], idx + 1])
+				stuck = true
 		print("%-18s %s (%d steps)" % [l["id"], "stuck" if stuck else "ok", (l["steps"] as Array).size()])
 		lp.stop()
 		App.stop()
 		App.release_all()
 	for f in failures:
 		print("FAILED ", f)
+	for e in easy:
+		print("SOLVES ITSELF ", e)
 	# lessons must leave the player's own work alone
 	var kept: PackedStringArray = App.list_projects()
 	if only.is_empty() and not kept.has("my-own"):
@@ -145,12 +162,13 @@ func _solve(lp: Node) -> void:
 					App.select_step(0 if App.sel_step < 0 else App.sel_step)
 	await _frames(1)
 	await _solve_fam(w)
+	await _solve_studio(w)
 	if w.has("playing") and App.engine.playing != bool(w["playing"]):
 		App.toggle_play()
 	if w.has("knob"):
 		if App.mode == "seq":
 			# the step knobs only exist for a step that holds a note
-			var notes: Array = App.cur_pattern()["notes"]
+			var notes: Array = App.cur_notes(true)
 			if App.sel_step < 0 or notes[App.sel_step] == null:
 				for q in notes.size():
 					if notes[q] != null:
@@ -206,7 +224,7 @@ func _solve(lp: Node) -> void:
 		var guard := 0
 		while guard < 20:
 			guard += 1
-			var notes: Array = App.cur_pattern()["notes"]
+			var notes: Array = App.cur_notes(true)
 			var filled := 0
 			var first_empty := -1
 			for i in notes.size():
@@ -216,6 +234,10 @@ func _solve(lp: Node) -> void:
 					first_empty = i
 			if filled >= int(w["steps_filled"]):
 				break
+			if App.big:
+				App.toggle_note(first_empty, main.grid.row_note(guard % 5))
+				await _frames(1)
+				continue
 			if App.sel_step < 0 or notes[App.sel_step] != null:
 				if App.sel_step >= 0:
 					App.select_step(App.sel_step)
@@ -290,6 +312,81 @@ func _solve(lp: Node) -> void:
 		await App.export_wav(OS.get_user_data_dir().path_join("solver_export.wav"), 1)
 
 
+## Styles, tracks and songs.
+func _solve_studio(w: Dictionary) -> void:
+	for key in ["hear", "silent"]:
+		if w.has(key):
+			for part in String(w[key]).split(" ", false):
+				var i: int = App.Chain.PARTS.find(part)
+				if (int(App.song["parts"][part]["mute"]) != 0) != (key == "silent"):
+					App.toggle_part_mute(i)
+	if w.has("grid"):
+		main._set_big(bool(w["grid"]))
+	if w.has("note_track"):
+		App.set_note_track(["a", "b", "c", "d"].find(String(w["note_track"])))
+	if w.has("no_drum_steps"):
+		for d in w["no_drum_steps"]:
+			for s in w["no_drum_steps"][d]:
+				App.set_drum_step(int(d), int(s), 0)
+	if w.has("note_steps"):
+		for s in w["note_steps"]:
+			if App.big:                              # tap the square the lesson points at
+				App.toggle_note(int(s), int(App.hint["cells"][0][0]))
+			else:
+				if App.sel_step != int(s):
+					App.select_step(int(s))
+				await _tap(int(App.hint["keys"][0]))
+			await _frames(1)
+	for mark in [["note_accents", "accent"], ["slides", "slide"]]:
+		if w.has(mark[0]):
+			var left := int(w[mark[0]])
+			var notes: Array = App.cur_notes()
+			for s in notes.size():
+				if notes[s] != null and left > 0 and int(notes[s].get(mark[1], 0)) == 0:
+					App.toggle_mark(s, mark[1])
+					left -= 1
+	if w.has("sound"):
+		App.library.use_sound(String(w["sound"]) if w["sound"] is String else String(w["sound"][0]))
+	if w.has("sound_changed"):
+		App.library.use_sound("Rubber Bass")
+	if w.has("kit"):
+		App.library.use_kit(String(w["kit"]))
+	if w.has("kit_changed"):
+		App.library.use_kit("Punch Box")
+	if w.has("bank"):
+		App.set_fx_bank(int(w["bank"]) - 1)
+	if w.has("hits"):
+		for i in int(w["hits"]):
+			App.set_drum_step(i % 4, i * 2 % 16, 1)
+	if w.has("sections"):
+		while (App.song["chain"] as Array).size() < int(w["sections"]):
+			App.add_section()
+			await _frames(1)
+	if w.has("arranged"):
+		App.select_section(0)
+		App.toggle_section_part("drums")
+		App.select_section(2)
+		App.set_knob(3, 1.0)
+	if w.has("chosen"):
+		App.select_section(int(w["chosen"]) - 1)
+	if w.has("sweep"):
+		App.set_knob(2, int(w["sweep"]) / 2.0)
+	if w.has("ending"):
+		for i in App.Chain.ENDINGS.size():
+			if App.Chain.ENDINGS[i][0] == String(w["ending"][0]):
+				App.set_knob(3, i / float(App.Chain.ENDINGS.size() - 1))
+	if w.has("arp_on"):
+		App.set_knob(0, 1.0 / 6.0)
+	if w.has("held"):
+		for i in int(w["held"]):
+			App.press("held%d" % i, 60 + 3 * i)
+		await _frames(4)
+		for i in int(w["held"]):
+			App.release("held%d" % i)
+	if (w.has("song_at") or w.has("any_song_at")) and not App.engine.playing:
+		App.toggle_play()
+
+
 ## FAM and the FX pads.
 func _solve_fam(w: Dictionary) -> void:
 	if w.has("fam_steps"):
@@ -345,7 +442,10 @@ func _solve_fam(w: Dictionary) -> void:
 				break
 	if w.has("pads_tried"):
 		for i in w["pads_tried"]:
-			App.fx_pad("solver", int(i))
+			@warning_ignore("integer_division")
+			if App.fx_bank != int(i) / 12:
+				App.set_fx_bank(int(i) / 12)
+			App.fx_pad("solver", int(i) % 12)
 			await _frames(3)
 			App.fx_release("solver")
 	if w.has("pads_together"):

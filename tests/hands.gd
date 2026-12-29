@@ -457,6 +457,82 @@ func check_maps() -> void:
 	expect("another project ends the lesson", not lp.active() and App.song_map.is_empty())
 
 
+## Whatever a lesson points at has to be on the screen when it points.
+func check_pointers() -> void:
+	var lp: Node = main.lessons
+	var bad: PackedStringArray = []
+	var pointed := 0
+	for l: Dictionary in lp.lessons:
+		if lp.current != l:
+			await lp.start(String(l["id"]))
+		for i in (l["steps"] as Array).size():
+			if i > 0:
+				lp._enter(i)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var where := "%s step %d" % [l["id"], i + 1]
+			var points: Array = App.hint.get("controls", [])
+			var door: bool = points.any(func(c): return String(c).get_slice("_", 0) in ["surface", "page", "mode"] and _points_at(String(c)))
+			for c in points:
+				pointed += 1
+				if not door and not _points_at(String(c)):       # behind a door is fine
+					bad.append("%s: nothing to see of \"%s\" (%s, %s)" % [where, c, App.mode, App.page_name()])
+			var steps: Array = App.hint.get("steps", [])
+			if not steps.is_empty():
+				pointed += 1
+				if App.big and App.mode == "drum":
+					bad.append("%s: lit steps, but the big grid is open" % where)
+				elif not App.mode in ["drum", "seq", "fam"]:
+					bad.append("%s: lit steps in %s" % [where, App.mode])
+				for s in steps:
+					if int(s) >= 16:
+						bad.append("%s: step %d is not on this bar" % [where, s])
+			for c in App.hint.get("cells", []):
+				pointed += 1
+				if not App.big:
+					bad.append("%s: squares, but no big grid" % where)
+				elif App.mode == "seq" and main.grid._note_row(int(c[0])) in [-1, 1000]:
+					bad.append("%s: note %d is not in the grid" % [where, c[0]])
+				@warning_ignore("integer_division")
+				if int(c[1]) / 16 != App.bar:
+					bad.append("%s: step %d is in another bar" % [where, c[1]])
+			if not (App.hint.get("fx", []) as Array).is_empty() and not main.fxpads.is_visible_in_tree():
+				bad.append("%s: no FX pads to be seen" % where)
+			if not (App.hint.get("pads", []) as Array).is_empty() and not main.pads.is_visible_in_tree():
+				bad.append("%s: no drum pads to be seen" % where)
+			if not (App.hint.get("keys", []) as Array).is_empty() and not main.keys.is_visible_in_tree():
+				bad.append("%s: no keys to be seen" % where)
+			var w: Dictionary = lp._wait()               # and on as if it had been done
+			if w.has("surface"):
+				App.set_surface(String(w["surface"]))
+			if w.has("grid"):
+				main._set_big(bool(w["grid"]))
+			if w.has("bank"):
+				App.set_fx_bank(int(w["bank"]) - 1)
+	lp.stop()
+	App.stop()
+	for b in bad:
+		print("    ", b)
+	print("  %d pointers followed" % pointed)
+	expect("everything a lesson points at can be seen", bad.is_empty())
+
+
+func _points_at(what: String) -> bool:
+	if what == "screen":
+		return main.screen.is_visible_in_tree()
+	if what.begins_with("page_"):
+		return main.tabs.is_visible_in_tree() and main.tabs.names.has(what.substr(5))
+	if what.begins_with("part_") and main.faders.is_visible_in_tree() and App.Chain.PARTS.has(what.substr(5)):
+		return true
+	if what.begins_with("dice_"):
+		return main.dice.is_visible_in_tree()
+	var all := Rect2(Vector2.ZERO, main.size).grow(2.0)
+	for w in main.find_children("*", "Control", true, false):
+		if "hint_name" in w and w.hint_name == what and w.is_visible_in_tree() and w.size.x > 4.0 and all.encloses(w.get_global_rect()):
+			return true
+	return false
+
+
 ## Every step of every lesson, with every remark the teacher can make about it:
 ## nothing cut off, nothing under a button, letters big enough to read.
 func check_strip() -> void:
@@ -520,7 +596,8 @@ func check_strip() -> void:
 					var room: float = plan["note_room"]
 					if plan["size"] < 0:
 						room = strip.size.x - 8.0 - strip._words_end
-						text = text.get_slice(". ", 0) + "."
+						if text.contains(". "):
+							text = text.get_slice(". ", 0) + "."
 					if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > room:
 						bad.append("%s: no room for \"%s\"" % [where, text])
 	strip._toast_until = 0

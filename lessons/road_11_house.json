@@ -1,0 +1,74 @@
+{
+	"id": "road_11_house",
+	"course": "road",
+	"unit": "C · House and acid",
+	"title": "House",
+	"minutes": 7,
+	"summary": "Where the straight kick comes from: Chicago, swing, and a clap on two and four.",
+	"steps": [
+		{
+			"say": "We slow down, to 122. House, Chicago, early eighties: the grandparent of nearly everything on this road. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "house", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "The kick is straight, as you know it. The clap answers on two and four. I took it out. Put it back: the two lit steps.",
+			"wait": {"drum_steps": {"4": [4, 12]}},
+			"do": [
+				["mode", "drum"],
+				["style", "house", 1, "drums"],
+				["bars", 1],
+				["beat", "clap", "................"],
+				["select_drum", 4],
+				["play"]
+			],
+			"steps": [4, 12],
+			"after": "Two and four. If you clap along at a concert, clap there."
+		},
+		{
+			"say": "This beat is stiff as a board now. House leans: every second sixteenth comes a little late. Turn SWING up until it starts to walk.",
+			"wait": {"knob": 0, "above": 0.2},
+			"do": [["page", "GROOVE"], ["swing", 0.0], ["play"]],
+			"controls": ["knob1"],
+			"after": "A little is enough. Too much and it stumbles."
+		},
+		{
+			"say": "Straight or swung? Which one is swinging?",
+			"wait": {"pick": 1},
+			"do": [["play"]],
+			"ab": [
+				{"name": "Straight", "do": [["swing", 0.0], ["play"]]},
+				{"name": "Swung", "do": [["swing", 0.5], ["play"]]}
+			],
+			"wrong": "Listen to the shaker. This one ticks like a clock.",
+			"after": "You feel it more than you hear it."
+		},
+		{
+			"say": "Bass and organ. The organ never lands on the beat; it answers in the gaps. Play along: CHORD is on, every key fits.",
+			"wait": {"notes": 6},
+			"do": [
+				["mode", "synth"],
+				["style", "house", 1, "drums a b"],
+				["note_track", "b"],
+				["lock", true],
+				["chord", 1],
+				["play"]
+			],
+			"controls": ["keys"]
+		},
+		{
+			"say": "A house track changes slowly: every eight bars one thing comes in or goes out. You decide now. Take the organ, B, away, count to eight, and bring it back.",
+			"wait": {"silent": "b"},
+			"do": [["chord", 0], ["mode", "mix"], ["style", "house", 1], ["play"]],
+			"controls": ["part_b"]
+		},
+		{
+			"say": "Now bring it back, on a \"one\".",
+			"wait": {"hear": "b"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_b"],
+			"after": "That's what a DJ does all night."
+		}
+	]
+}

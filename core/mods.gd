@@ -37,6 +37,15 @@ const GENRE_LESSONS: PackedStringArray = [
 	"genre_06_family", "genre_07_jungle", "genre_08_atmospheric", "genre_09_breakcore", "genre_10_dubstep",
 	"genre_11_wave", "genre_12_phonk", "genre_13_which", "genre_14_borrow", "genre_15_build",
 ]
+## The fourth course: from jungle to trance, by hand.
+const ROAD_LESSONS: PackedStringArray = [
+	"road_01_two_feet", "road_02_rave", "road_03_happy", "road_04_kick",
+	"road_05_engine", "road_06_saws", "road_07_pump", "road_08_climb",
+	"road_09_storm", "road_10_psy", "road_11_house", "road_12_acid",
+	"road_13_filter", "road_14_two_step", "road_15_techno", "road_16_acid_techno",
+	"road_17_dub", "road_18_electro", "road_19_big_room", "road_20_future",
+	"road_21_which", "road_22_seven_moves", "road_23_yours",
+]
 const USER_DIR := "user://mods"
 
 const STARTER := """extends "res://core/screen_mod.gd"
@@ -200,7 +209,7 @@ func lesson_paths() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id in BUILTIN_LESSONS:
 		out.append("res://lessons/%s.json" % id)
-	for id in SOUND_LESSONS + GENRE_LESSONS:
+	for id in SOUND_LESSONS + GENRE_LESSONS + ROAD_LESSONS:
 		out.append("res://lessons/%s.json" % id)
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)

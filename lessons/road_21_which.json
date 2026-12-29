@@ -1,0 +1,92 @@
+{
+	"id": "road_21_which",
+	"course": "road",
+	"unit": "F · Putting it to use",
+	"title": "Which one is this?",
+	"minutes": 6,
+	"summary": "Seven pairs. Trust your ears.",
+	"steps": [
+		{
+			"say": "Two pieces each time, and I ask for one of them. Switch between A and B, then press THIS ONE while the right one plays. Ready?",
+			"wait": "next",
+			"do": [["stop"], ["mode", "mix"], ["style", "trance", 1]]
+		},
+		{
+			"say": "Which one is trance?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Trance", "do": [["style", "trance", 1], ["play"]]},
+				{"name": "House", "do": [["style", "house", 1], ["play"]]}
+			],
+			"wrong": "That one swings, and it's slower. Trance marches, and it has an arpeggio.",
+			"after": "Bass between the kicks, an arpeggio that never stops: trance."
+		},
+		{
+			"say": "Which one is psytrance?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Psytrance", "do": [["style", "psytrance", 2], ["play"]]},
+				{"name": "Acid techno", "do": [["style", "acid_techno", 2], ["play"]]}
+			],
+			"wrong": "Listen to the bass under the kick. Psytrance has three short notes after each one.",
+			"after": "Kick, bass, bass, bass."
+		},
+		{
+			"say": "Which one is breakbeat hardcore?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Hardcore", "do": [["style", "hardcore_rave", 2], ["play"]]},
+				{"name": "Happy hardcore", "do": [["style", "happy_hardcore", 1], ["play"]]}
+			],
+			"wrong": "No chopped break in there, and it's smiling. The other one.",
+			"after": "The chopped break gives it away."
+		},
+		{
+			"say": "Which one is UK garage?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Garage", "do": [["style", "garage", 1], ["play"]]},
+				{"name": "Electro", "do": [["style", "electro", 1], ["play"]]}
+			],
+			"wrong": "Those are the robots. Garage skips.",
+			"after": "Two kicks in a bar and a lot of swing."
+		},
+		{
+			"say": "Which one is uplifting trance?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Uplifting", "do": [["style", "uplifting", 1], ["play"]]},
+				{"name": "Big room", "do": [["style", "big_room", 1], ["play"]]}
+			],
+			"wrong": "Too empty. Uplifting trance fills the whole sky with chords.",
+			"after": "Wide chords that pump, and a bass that rolls."
+		},
+		{
+			"say": "Which one is techno?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Techno", "do": [["style", "techno", 1], ["play"]]},
+				{"name": "Filter house", "do": [["style", "french_house", 1], ["play"]]}
+			],
+			"wrong": "That's a disco loop behind a filter. Look for the machines.",
+			"after": "Short chords, moved as a block, over a beat that doesn't care."
+		},
+		{
+			"say": "Last one. Which is hardstyle?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Hardstyle", "do": [["style", "hardstyle", 3], ["play"]]},
+				{"name": "Gabber", "do": [["style", "gabber", 2], ["play"]]}
+			],
+			"wrong": "Faster and with no tune: that's gabber.",
+			"after": "Slower than gabber, with a melody and a bass that swells between the kicks."
+		}
+	]
+}

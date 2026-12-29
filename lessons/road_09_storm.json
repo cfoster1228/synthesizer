@@ -1,0 +1,83 @@
+{
+	"id": "road_09_storm",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "The storm lead",
+	"minutes": 8,
+	"summary": "The buzzing, hammering lead of 1999, step by step, and a riff of your own.",
+	"steps": [
+		{
+			"say": "The end of the nineties. One kind of lead was everywhere: thin, buzzing, hammering, as in Darude's \"Sandstorm\". The recipe is theirs, this riff is mine. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "storm", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Let's build the sound while it runs. We start with a single plain saw. First, more of them: BLEND up.",
+			"wait": {"knob": 1, "above": 0.6},
+			"do": [
+				["mode", "synth"],
+				["style", "storm", 1, "b drums"],
+				["note_track", "b"],
+				["turn", 1, 0.0],
+				["turn", 6, 0.0],
+				["turn", 7, 0.0],
+				["fx", 0],
+				["page", "SOUND"],
+				["play"]
+			],
+			"controls": ["knob2"]
+		},
+		{
+			"say": "Too heavy for a lead. THIN takes the bottom away. Turn the third knob to about half.",
+			"wait": {"knob": 2, "above": 0.38},
+			"do": [["page", "MORE"], ["play"]],
+			"controls": ["knob3"],
+			"after": "Now it cuts through instead of sitting on the bass."
+		},
+		{
+			"say": "A little dirt: DRIVE, the fourth knob. The sound on that record went through a fuzz, too.",
+			"wait": {"knob": 3, "above": 0.2},
+			"do": [["page", "MORE"], ["play"]],
+			"controls": ["knob4"]
+		},
+		{
+			"say": "And an echo to fill the gaps. Tap the right arrow of EFFECT until it says Echo.",
+			"wait": {"fx": 1},
+			"do": [["page", "EFFECT"], ["play"]],
+			"controls": ["fx"],
+			"after": "There it is."
+		},
+		{
+			"say": "The other half is the rhythm: fast notes, and most of them come twice before the line moves on. Write a riff: at least ten squares, at least three different notes.",
+			"wait": {"steps_filled": 10, "line_notes": 3},
+			"do": [
+				["stop"],
+				["mode", "seq"],
+				["pattern", 7],
+				["clear", "notes"],
+				["parts", ""],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "open", "..x...x...x...x."],
+				["notes", "a", ". . E1 . . . E1 . . . E1 . . . E1 ."],
+				["note_track", "b"],
+				["octave", 5],
+				["grid", true]
+			],
+			"controls": ["grid"]
+		},
+		{
+			"say": "PLAY it. Change squares while it runs, until it won't leave your head.",
+			"wait": {"playing": true},
+			"do": [["grid", true]],
+			"controls": ["play"],
+			"after": "E minor, 136 beats a minute, your riff."
+		},
+		{
+			"say": "And this is how it sits in a whole track: a calm part, the lead alone, then everything.",
+			"wait": {"song_at": 4},
+			"do": [["grid", false], ["style", "storm"], ["go", 21], ["play"]],
+			"after": "The lead comes in alone first, so that you already know it when the kick returns."
+		}
+	]
+}

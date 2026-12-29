@@ -1,0 +1,67 @@
+{
+	"id": "road_06_saws",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "Seven saws",
+	"minutes": 6,
+	"summary": "How one key becomes the widest sound in dance music.",
+	"steps": [
+		{
+			"say": "This is one saw wave: buzzy, a bit thin. Hold a few keys.",
+			"wait": {"notes": 3},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["style", "trance", 1],
+				["sound", "Super Saw"],
+				["turn", 0, 0.42],
+				["turn", 1, 0.0],
+				["turn", 5, 0.0],
+				["page", "SOUND"],
+				["chord", 0],
+				["lock", true]
+			],
+			"controls": ["keys"]
+		},
+		{
+			"say": "BLEND brings in six more, three on each side of it. Hold a key and turn the second knob up.",
+			"wait": {"knob": 1, "above": 0.7},
+			"controls": ["knob2"],
+			"after": "The same note, seven times."
+		},
+		{
+			"say": "They are not quite in tune with each other, and that is the trick. SPREAD pulls them apart. Turn the first knob all the way up, then back to where it still sounds like one note.",
+			"wait": {"knob": 0, "above": 0.85},
+			"controls": ["knob1"],
+			"after": "A little is wide. A lot is seasick. Trance stays just below seasick."
+		},
+		{
+			"say": "This sound wants chords. Tap CHORD: now one key plays three notes that fit.",
+			"wait": {"chord_mode": 1},
+			"do": [["turn", 0, 0.45]],
+			"controls": ["chord"]
+		},
+		{
+			"say": "Play three or four different keys, slowly, and let each one stand.",
+			"wait": {"notes": 4},
+			"controls": ["keys"]
+		},
+		{
+			"say": "Now the same saws as a cloud. The page ENVELOPE is about time. Open it and turn ATTACK past the middle.",
+			"wait": {"page": "ENVELOPE", "knob": 0, "above": 0.55},
+			"controls": ["page_ENVELOPE", "knob1"],
+			"after": "Slow to come, slow to go: that's a pad."
+		},
+		{
+			"say": "Two sounds, one engine. Which one is the pluck?",
+			"wait": {"pick": 1},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Pad", "do": [["style", "trance", 1, "c"], ["play"]]},
+				{"name": "Pluck", "do": [["style", "trance", 1, "b"], ["play"]]}
+			],
+			"wrong": "This one floats. A pluck starts at once and is gone at once.",
+			"after": "Both are seven saws. Only the envelope is different."
+		}
+	]
+}

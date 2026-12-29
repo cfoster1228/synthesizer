@@ -84,7 +84,7 @@ func draw(c: CanvasItem) -> void:
 	var travel := h - top - 34.0
 	c.draw_rect(Rect2(mx - 10, top, 20, travel), Color(col("dim"), 0.25))
 	var oh := travel * clampf(sqrt(_out), 0.0, 1.0)
-	c.draw_rect(Rect2(mx - 10, top + travel - oh, 20, oh), col("b") if _out < 0.8 else col("a"))
+	c.draw_rect(Rect2(mx - 10, top + travel - oh, 20, oh), col("b") if _out < 0.95 else col("a"))
 	var vy := top + travel * (1.0 - float(app.song["master"]))
 	c.draw_colored_polygon(PackedVector2Array([Vector2(mx + 14, vy), Vector2(mx + 23, vy - 6), Vector2(mx + 23, vy + 6)]), col("c"))
 	text(c, Vector2(mx, h - 8), "OUT", 10, col("dim"), 1)

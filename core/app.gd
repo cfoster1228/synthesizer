@@ -484,6 +484,7 @@ func apply_song() -> void:
 	for i in Cfg.PATTERNS:
 		apply_pattern(i)
 	_apply_runs()
+	engine.queued_pattern = -1
 	engine.pattern = int(song["pattern"])
 	for i in Cfg.PATTERNS:
 		apply_fam(i)
@@ -1985,6 +1986,7 @@ func set_pattern(i: int) -> void:
 	if engine.playing and not engine.song_on:
 		engine.queued_pattern = i
 	else:
+		engine.queued_pattern = -1              # one that was still waiting for its turn
 		engine.pattern = i
 	changed.emit("pattern")
 	changed.emit("steps")
@@ -3249,6 +3251,7 @@ func delete_project(project: String) -> void:
 
 
 func new_project(quiet: bool = false) -> void:
+	var lesson := quiet and in_lesson_project()      # a lesson that starts afresh is still a lesson
 	engine.stop_transport()
 	release_all()
 	engine.tape_clear()
@@ -3256,6 +3259,8 @@ func new_project(quiet: bool = false) -> void:
 	_samples_dirty = true
 	_forget_patterns()
 	song = Song.new_song()
+	if lesson:
+		song["lesson"] = true
 	project_name = "untitled"
 	mode = "synth"
 	page = 0

@@ -1,0 +1,54 @@
+{
+	"id": "road_13_filter",
+	"course": "road",
+	"unit": "C · House and acid",
+	"title": "One loop and a filter",
+	"minutes": 6,
+	"summary": "Paris in the nineties: two bars, played for five minutes, and never boring.",
+	"steps": [
+		{
+			"say": "Two bars. That is the whole track: the same two bars, over and over. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "french_house", 1, "drums a b"]],
+			"controls": ["play"]
+		},
+		{
+			"say": "The trick is to put a filter in front of it and to open it very slowly. Hold the FILTER pad for a bar, let go on the \"one\".",
+			"wait": {"pads_tried": [2]},
+			"do": [["mode", "fx"], ["bank", 1], ["finishers_off"], ["select_fx", 2], ["play"]],
+			"fx": [2],
+			"after": "Take the brightness away, and giving it back feels like a present."
+		},
+		{
+			"say": "In a song, SONG does it for you. This one starts under a blanket. Let it run until the drums come in.",
+			"wait": {"song_at": 2},
+			"do": [["style", "french_house"], ["go", 3], ["play"]],
+			"after": "Same two bars. You'd swear something new had started."
+		},
+		{
+			"say": "Hear the swirl on the chords? That's a phaser. With and without:",
+			"wait": {"both": true},
+			"do": [["mode", "mix"], ["style", "french_house", 1, "b"], ["play"]],
+			"ab": [
+				{"name": "Phaser", "do": [["note_track", "b"], ["shape", "fxp", 3, 0.9]]},
+				{"name": "Dry", "do": [["note_track", "b"], ["shape", "fxp", 3, 0.0]]}
+			]
+		},
+		{
+			"say": "And the pump, very deep. Turn it down, then up again until the loop gasps for air on every beat.",
+			"wait": {"knob": 0, "above": 0.7},
+			"do": [
+				["mode", "mix"],
+				["page", "PUMP"],
+				["style", "french_house", 1],
+				["pump", 0.2, 0.8],
+				["play"]
+			],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "The loops were cut from old disco records, a second or two each. You can do that too: a Sampler or Chopper sound and MENU, Sampler. Your own voice works as well.",
+			"wait": "next"
+		}
+	]
+}

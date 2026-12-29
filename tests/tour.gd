@@ -4,7 +4,7 @@ extends "res://tests/hands.gd"
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, sound, strip, exercise, files, speed, shots)
+##                                       (input, sound, strip, pointers, exercise, files, speed, shots, studio)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Song = preload("res://core/song.gd")
@@ -14,7 +14,7 @@ const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "sound", "strip", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "sound", "strip", "pointers", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -41,6 +41,10 @@ func _run() -> void:
 		await check_maps()
 	if parts.has("strip"):
 		await check_strip()
+	if parts.has("pointers"):
+		await check_pointers()
+	if parts.has("road"):
+		await _road_shots()
 	if parts.has("exercise"):
 		await _exercise()
 	if parts.has("files"):
@@ -545,6 +549,20 @@ func _lesson_shots() -> void:
 		await _shot("20_lesson_%02d" % (i + 1))
 		main.lessons.stop()
 	App.set_mode("synth")
+
+
+## A picture of every step of the course from jungle to trance.
+func _road_shots() -> void:
+	var lp: Node = main.lessons
+	for id in App.mods.ROAD_LESSONS:
+		await lp.start(id)
+		for i in (lp.current["steps"] as Array).size():
+			if i > 0:
+				lp._enter(i)
+			await wait(0.5)
+			await _shot("road_%s_%d" % [String(id).substr(5, 2), i + 1])
+		App.stop()
+		lp.stop()
 
 
 ## Pictures of what came with version 0.3: tracks, songs, new sounds, the big

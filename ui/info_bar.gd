@@ -358,7 +358,7 @@ func _draw_lesson() -> void:
 	elif plan["remark"]:                           # no line to spare: above the buttons then
 		var text := String(plan["note"])
 		var wide := size.x - 8.0 - _words_end
-		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > wide:
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > wide and text.contains(". "):
 			text = text.get_slice(". ", 0) + "."
 		Draw.fit(self, Vector2(_words_end, size.y - (42.0 if size.y < 74.0 else 44.0)), text, 12, plan["note_color"], wide, 0)
 	# one dot for every step

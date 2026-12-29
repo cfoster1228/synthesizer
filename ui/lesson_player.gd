@@ -557,6 +557,25 @@ func _do(action) -> void:
 			App.set_mode("song")
 			App.select_section(int(v) - 1)
 			App.engine.seek(int(Chain.start_of(App.song["chain"], int(v) - 1) * Cfg.STEPS * App.engine.samples_per_step()))
+		"go":                   # ["go", bar]: to this bar of the song, the first is 1
+			App.stop()                                   # whatever loops now is not the song
+			App.set_mode("song")
+			var chain: Array = App.song["chain"]
+			App.select_section(Chain.at_bar(chain, int(v) - 1))
+			App.engine.seek(int((int(v) - 1) * Cfg.STEPS * App.engine.samples_per_step()))
+		"ending":               # ["ending", section, how it ends]
+			for i in Chain.ENDINGS.size():
+				if Chain.ENDINGS[i][0] == String(a[2]):
+					App.song["chain"][int(v) - 1]["end"] = i
+			App._chain_changed()
+		"filter":               # ["filter", section, 0 nothing, 1 opens, 2 closes]
+			App.song["chain"][int(v) - 1]["sweep"] = int(a[2])
+			App._chain_changed()
+		"fresh":                # an empty instrument
+			App.new_project(true)
+			App.song["lesson"] = true
+			App.song["style"] = ""
+			App.clear_pattern("all")
 		"song_loop":            # stay in the chosen section
 			App.set_song_loop(bool(v))
 		"sound":                # ["sound", name from the list]: into the chosen place
@@ -1280,6 +1299,20 @@ func _check() -> bool:
 				ok = (App.song["chain"] as Array).size() >= int(v)
 			"song_bars":
 				ok = Chain.total(App.song["chain"]) >= int(v)
+			"chosen":                    # this section of the song, the first is 1
+				ok = App.sel_section == int(v) - 1
+			"hits":                      # so many drum hits in the pattern
+				var hits := 0
+				for row: Array in App.cur_pattern()["drums"]:
+					hits += _count_on(row, 1)
+				ok = hits >= int(v)
+			"arranged":                  # some part rests somewhere, and some section has an ending
+				var rests := false
+				var ends := false
+				for s: Dictionary in App.song["chain"]:
+					rests = rests or not (s["off"] as Array).is_empty()
+					ends = ends or int(s["end"]) > 0
+				ok = rests and ends
 			"ending":                    # the chosen section ends with one of these
 				ok = (v as Array).has(Chain.ENDINGS[int(App.cur_section().get("end", 0))][0])
 			"sweep":                     # its filter: 1 opens, 2 closes

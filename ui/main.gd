@@ -72,6 +72,7 @@ var _leave_at := 0
 var _touched_at := 0
 var _awake := true
 var _ctx_part := ""
+var _pointed := ""
 
 
 func _ready() -> void:
@@ -516,6 +517,13 @@ func _on_lesson() -> void:
 		_size_keys()
 		if keys.WHITES != before:
 			keys.queue_redraw()
+	# the rings around the last things pointed at have to go
+	var now := str(App.hint)
+	if now != _pointed:
+		_pointed = now
+		for w in find_children("*", "Control", true, false):
+			if "hint_name" in w and w.is_visible_in_tree():
+				w.queue_redraw()
 
 
 func _on_changed(what: String) -> void:
