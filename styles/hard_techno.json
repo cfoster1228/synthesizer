@@ -14,7 +14,7 @@
 		"A": {"sound": "Rumble", "level": 0.78},
 		"B": {"sound": "Rave Stab", "level": 0.62, "width": 0.5},
 		"C": {"sound": "Siren", "level": 0.34, "width": 0.6},
-		"D": {"sound": "Machine Room", "level": 0.4, "width": 0.6}
+		"D": {"sound": "Machine Room", "level": 0.8, "width": 0.6}
 	},
 	"pump": [0.85, 0.5, "kick"],
 	"patterns": [

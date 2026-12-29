@@ -332,6 +332,23 @@ func _check_styles() -> void:
 	for b in bad:
 		print("    ", b)
 	expect("%d styles survive being written down (at most %d characters)" % [App.library.styles.size(), longest], bad.is_empty())
+	# the examples in the modding guide have to work as they stand
+	var guide := "res://docs/MODDING.md"
+	if FileAccess.file_exists(guide):
+		var tried := 0
+		for block in FileAccess.get_file_as_string(guide).split("```json").slice(1):
+			var example = JSON.parse_string(block.get_slice("```", 0))
+			var wrong: PackedStringArray = []
+			if example is Dictionary and example.get("patterns") is Array:
+				var piece: Dictionary = Styles.to_song(example, App.library, wrong)
+				tried += 1
+				if not wrong.is_empty() or Patterns.lane_empty(piece["patterns"][1], 1) or (piece["chain"] as Array).size() != 3:
+					bad.append("the style in the guide: %s" % wrong)
+			elif example is Dictionary and example.has("engine"):
+				tried += 1
+				if NewSong.repair_sound(example.duplicate(true))["engine"] != example["engine"]:
+					bad.append("the sound in the guide")
+		expect("the examples in the modding guide work", tried == 2 and bad.is_empty())
 	# and something odd: everything a pattern can hold at once
 	App.new_project()
 	App.set_note_track(1)

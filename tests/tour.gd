@@ -576,6 +576,14 @@ func _road_shots() -> void:
 ## grid, the mixer and the panels that go with them.
 func _studio_shots() -> void:
 	App.new_project()
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
+	App.set_mode("fam")
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(1.0)
+	await _shot("fam")
+	App.stop()
 	App.library.apply_style(App.library.find_style("storm"))
 	App.set_mode("song")
 	App.toggle_play()

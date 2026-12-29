@@ -726,6 +726,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if k == null or k.echo:
 		return
 	if k.ctrl_pressed or k.meta_pressed or k.alt_pressed:
+		if k.pressed and not k.alt_pressed:
+			_shortcut(k)
 		return
 	var code := k.physical_keycode
 	var source := "key%d" % code
@@ -776,6 +778,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		select_number(code - KEY_1 + (8 if k.shift_pressed and mode in ["seq", "fam", "drum"] else 0))
 		return
 	if mode == "fx":
+		if code == KEY_B:
+			set_fx_bank(fx_bank + 1)
 		var pad := FX_KEYS.find(code)
 		if pad >= 0:
 			fx_pad(source, pad)
@@ -788,6 +792,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if d >= 0:
 			select_drum(d)
 			hit_drum(d)
+
+
+## Ctrl (or Cmd) with a letter: the usual ones, by what is printed on the key.
+func _shortcut(k: InputEventKey) -> void:
+	match k.keycode:
+		KEY_Z:
+			if mode in ["tape", "mix", "fx"]:
+				undo_take()
+			elif mode == "fam":
+				undo_dice()
+			elif k.shift_pressed:
+				redo_pattern()
+			else:
+				undo_pattern()
+		KEY_Y:
+			redo_pattern()
+		KEY_C:
+			copy_pattern()
+		KEY_V:
+			paste_pattern()
 
 
 ## Which note a computer key plays right now (-1 for none).

@@ -63,6 +63,7 @@ starting from a home note (the **root** or **tonic**).
 | Dorian | W H W W W H W | C D Eb F G A Bb | Minor with a hopeful lift |
 | Mixolydian | W W H W W H W | C D E F G A Bb | Major with a rock edge |
 | Harmonic minor | W H W W H 3 H | C D Eb F G Ab B | Minor with a dramatic pull home |
+| Phrygian | H W W W H W W | C Db Eb F G Ab Bb | Darkest of these: the note right above home rubs. Psytrance and acid techno like it |
 
 W = whole step, H = half step, 3 = three half steps.
 
@@ -179,9 +180,14 @@ same progression in any key.
 | I - IV | C F | Two-chord grooves |
 | i - VI - III - VII | Am F C G | Minor-key anthems |
 | i - iv - v | Am Dm Em | Plain minor |
+| VI - VII - i | F G Am | Trance: two steps up, and home with your arms in the air |
 | 12-bar blues | C C C C / F F C C / G F C G | Blues, and much of rock |
 
 Ending on I sounds finished. Ending on V sounds like a question.
+
+Techno often doesn't progress at all. It takes **one** minor chord and moves its
+whole shape up and down, without asking which chord would belong to the key.
+That is the "stab" of Detroit and of dub techno.
 
 ## 9. Rhythm
 
@@ -235,7 +241,29 @@ Half-time (slow and heavy)
   Hat            x . x . x . x . x . x . x . x .
   Snare          . . . . . . . . X . . . . . . .
   Kick           X . . . . . . . . . x . . . . .
+
+Two-step (UK garage; swing it well)
+  Hat            . . x . . . x . . . x . . . x .
+  Clap           . . . . x . . . . . . . x . . .
+  Kick           X . . . . . . . . . x . . . . .
+
+Electro
+  Hat            x . x . x . x . x . x . x . x .
+  Snare          . . . . X . . . . . . . X . . .
+  Kick           X . . . . . x . . . x . . x . .
 ```
+
+Where the **bass** goes matters as much as the drums. Against a straight kick:
+
+```
+                 1 e & a 2 e & a 3 e & a 4 e & a
+  Kick           X . . . x . . . x . . . x . . .
+Between          . . x . . . x . . . x . . . x .      house, happy hardcore, early trance
+Rolling          . x x x . x x x . x x x . x x x      trance, psytrance (very short notes)
+```
+
+Kick and bass live in the same low place. If they take turns, both can be loud.
+Where they do meet, the PUMP in MIX turns the rest down for a moment.
 
 ## 10. Rhythms that make themselves
 
@@ -311,6 +339,21 @@ A quick way to write a first song: choose a key and lock it; program a beat;
 choose a four-chord progression; record the roots as a bass line; record the
 chords; improvise a melody in the pentatonic scale over the top.
 
+**Dance music** counts differently. It is made of blocks of 8, 16 and 32 bars,
+and little of it is new: the same few layers are taken away and given back.
+
+| Section | Job | Typical length |
+|---|---|---|
+| Intro | Only drums, so a DJ can mix it in | 16 or 32 bars |
+| Groove | The layers come in, one every 8 bars | 32 |
+| Breakdown | The drums leave, the chords open up | 16 |
+| Build | A snare twice as fast every few bars, rising noise, then a beat of silence | 8 or 16 |
+| Drop | Everything, or as little as possible, very loud | 16 or 32 |
+| Outro | Only drums again | 16 or 32 |
+
+SONG in Sprocket is made for this: one or two patterns are enough, and each
+section says who rests, whether the filter opens, and how it ends.
+
 ## 13. Shaping sound
 
 | Word | Meaning |
@@ -347,6 +390,8 @@ Common envelope shapes:
 **Arpeggio** The notes of a chord played one after another.
 **Bar** A group of beats, four here.
 **bpm** Beats per minute.
+**Break** A few bars of drums on their own, often cut up and played again.
+**Breakdown, build, drop** The drums leave; tension grows; everything is back.
 **Chord** Three or more notes together.
 **Consonance / dissonance** Smooth / rough-sounding combinations.
 **Degree** A note's number within its scale.
@@ -362,6 +407,8 @@ Common envelope shapes:
 **Polymeter** Loops of different lengths running together.
 **Root** The note a chord or scale is named after.
 **Sharp** A half step higher.
+**Sidechain, pumping** One sound (the kick) turns the others down for a moment.
+**Supersaw** Several saw waves, slightly out of tune, as one sound.
 **Syncopation** Emphasis off the beat.
 **Tempo** The speed of the beat.
 **Tonic** The home note; chord I.
