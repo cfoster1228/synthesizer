@@ -41,6 +41,7 @@ func _check() -> void:
 
 func _shot_live(picture: String) -> void:
 	await wait(0.35)
+	main.queue_redraw()         # a phone draws nothing while nothing changes, and this would wait forever
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, picture])
 

@@ -92,8 +92,14 @@ if window permission 330; then
   window picker && { tap_text "received.sprocket" || { adb exec-out screencap -p > "$OUT/window_picker2.png"; adb shell input keyevent KEYCODE_BACK; }; }
   window save && tap_text "Save"
 fi
-wait_for_exit 60 && say "self-test finished" || say "self-test still running after 5 minutes"
+if wait_for_exit 60; then say "self-test finished"; else
+  say "PROBLEM: the self-test did not finish"
+  adb exec-out screencap -p > "$OUT/selftest_stuck.png"
+  # is the app busy, or waiting for something?
+  adb shell top -H -b -n 1 -p "$(adb shell pidof $PKG | tr -d '\r')" | head -25
+fi
 adb logcat -d > "$OUT/selftest_log.txt"
+grep -q "SELFTEST finished with 0 problems" "$OUT/selftest_log.txt" && echo passed > "$OUT/verdict.txt" || echo "not passed" > "$OUT/verdict.txt"
 said | tail -90
 mkdir -p "$OUT/shots"
 adb shell "run-as $PKG sh -c 'cd files && tar c selftest 2>/dev/null'" > "$OUT/shots.tar" && tar xf "$OUT/shots.tar" -C "$OUT/shots" 2>/dev/null; rm -f "$OUT/shots.tar"
