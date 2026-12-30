@@ -140,7 +140,7 @@ list. Return one of these instead and your script takes over that job:
 
 ```
 "synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"  "synth:draw"
-"synth:storm"  "synth:acid"  "synth:swarm"  "synth:choir"  "synth:chopper"
+"synth:storm"  "synth:acid"  "synth:swarm"  "synth:choir"  "synth:chopper"  "synth:duo"
 "drum"  "fam"  "seq"  "song"  "tape"  "fx"  "mix"  "map"
 ```
 
@@ -328,7 +328,7 @@ For tracks, songs and styles: `style` (id, pattern from 1, and the parts to hear
 `note_track` (`"a"`), `notes` (`"a"`, a line in [the words of a style](#4-styles)), `beat`
 (`"kick"`, `"x...x...x...x..."`), `bars`, `sound`, `kit`, `swing`, `arp` (kind, speed,
 octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `"mot"`,
-`"fxp"` or `"fxp2"`, which one, value), `part_level`, `width` (part, value), `pump` (how
+`"fxp"` or `"fxp2"`, which one, value), `mono` (true: one note at a time), `part_level`, `width` (part, value), `pump` (how
 deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
 `section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
 `filter` (section, 0 to 2), `song_loop`, and `fresh`: an empty instrument.
@@ -441,7 +441,7 @@ the other, so you can write a line for each bar.
 | Field | Meaning |
 |---|---|
 | `kit`, `drums` | A kit from the list, and changes to single drums: `kind`, `tune`, `decay`, `tone`, `level` |
-| `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp` as in a sound file |
+| `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp`, `mono` as in a sound file |
 | `drums_part`, `keys_part` | The same faders for the drums and your own hands |
 | `pump` | How deep, how long in beats, set off by the `"kick"` or every `"beat"` |
 | `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `fine` holds what the signs can't say; `fam` is FAM's part |
@@ -466,7 +466,7 @@ like everything else:
 `k` are the knobs of SOUND and MORE in order, `env` and `mot` those of ENVELOPE and
 MOTION, all from 0 to 1. `fx` and `fx2` count through the list of effects (0 is off), `fxp`
 and `fxp2` are their knobs. `arp` is kind, speed, octaves, length. `trim` makes the sound
-as loud as its neighbors. A drawn wave is `wave`, 64 numbers from -1 to 1.
+as loud as its neighbors. `mono` 1 plays one note at a time. A drawn wave is `wave`, 64 numbers from -1 to 1.
 
 A kit is `{"name": "...", "kit": [[kind, tune, decay, tone, level], ...]}` with eight rows.
 The kinds are numbered as in `KINDS` in `core/sounds.gd`.
@@ -481,7 +481,7 @@ places to start reading:
 | File | What you can change there |
 |---|---|
 | `core/song.gd` | The project, and the list of ways to make a sound |
-| `core/sounds.gd` | The 72 sounds, the kinds of drum and the kits |
+| `core/sounds.gd` | The 76 sounds, the kinds of drum and the kits |
 | `core/box.gd` | The words home-made controllers can say |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
 | `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |

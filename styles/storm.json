@@ -11,7 +11,7 @@
 	"kit": "Trance",
 	"tracks": {
 		"A": {"sound": "Robot Bass", "level": 0.95, "k": {"2": 0.32, "3": 0.2, "4": 0.4, "5": 0.5}, "env": {"1": 0.34, "2": 0.1}},
-		"B": {"sound": "Storm Lead", "level": 0.84, "width": 0.35},
+		"B": {"sound": "Storm Lead", "level": 0.86, "send": 0.3},
 		"C": {"sound": "Warm Strings", "level": 0.62, "width": 0.8},
 		"D": {"sound": "Trance Pluck", "level": 0.5, "width": 0.6}
 	},

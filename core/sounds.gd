@@ -34,9 +34,12 @@ const LIST := [
 	["Robot Bass", "Bass", "sawmill", [0.66, 0.05, 0.38, 0.5, 0.5, 0.35, 0.0, 0.3], [0.0, 0.3, 0.3, 0.08], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 2, 1.84, "Electro: stiff and proud"],
 	["Rumble", "Bass", "sawmill", [0.1, 0.3, 0.2, 0.1, 0.0, 0.7, 0.25, 0.5], [0.25, 0.5, 0.9, 0.4], [0.4, 0.0, 0.2, 0.0], [1, 0.2, 0.55, 0.25, 0.5], OFF, 1, 3.44, "A train under the floor"],
 	["Growl", "Bass", "swarm", [0.5, 0.0, 0.35, 0.3, 0.3, 0.6, 0.35, 0.6], [0.03, 0.5, 0.95, 0.15], [0.6, 0.0, 0.4, 0.1], OFF, OFF, 2, 1.82, "Many reeds, one bad mood"],
+	["Solid Bass", "Bass", "duo", [0.0102, 0.5, 0.42, 0.3, 0.3334, 0.6667, 0.2, 0.4], [0.0, 0.4, 0.55, 0.08], [0.5, 0.0, 0.0, 0.08], OFF, OFF, 3, 2.25, "A saw on top of a square, one note at a time"],
 	# ------------------------------------------------------------------ lead
 	["Singing Lead", "Lead", "sawmill", [0.33, 0.45, 0.62, 0.3, 0.25, 0.0, 0.0, 0.15], [0.03, 0.4, 0.75, 0.3], [0.6, 0.3, 0.0, 0.25], [1, 0.55, 0.4, 0.5, 0.3], OFF, 5, 0.87, "Slides from note to note"],
-	["Storm Lead", "Lead", "storm", [0.42, 0.72, 0.9, 0.08, 0.12, 0.0, 0.45, 0.3], [0.0, 0.45, 0.75, 0.22], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.3, 0.7, 0.24], OFF, 5, 1.27, "Seven thin saws. Play it fast, repeat every note"],
+	["Storm Lead", "Lead", "duo", [0.8878, 0.51, 0.84, 0.61, 0.3334, 0.6667, 0.7, 0.0], [0.0, 0.95, 0.3, 0.02], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 5, 1.29, "A saw, a square high above it, and dirt. Repeat every note"],
+	["Power Fifth", "Lead", "duo", [0.3980, 0.45, 0.72, 0.55, 0.3334, 0.3334, 0.15, 0.2], [0.0, 0.5, 0.8, 0.15], [0.5, 0.0, 0.0, 0.08], [1, 0.4, 0.3, 0.6, 0.2], OFF, 4, 1.91, "One finger plays two notes, a fifth apart"],
+	["Razor Saws", "Lead", "storm", [0.42, 0.72, 0.9, 0.08, 0.12, 0.0, 0.45, 0.3], [0.0, 0.45, 0.75, 0.22], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.3, 0.7, 0.24], OFF, 5, 1.27, "Seven thin saws and an echo"],
 	["Super Saw", "Lead", "storm", [0.5, 0.85, 0.85, 0.05, 0.1, 0.25, 0.2, 0.15], [0.05, 0.5, 0.85, 0.35], [0.5, 0.0, 0.0, 0.0], [2, 0.25, 0.4, 0.5, 0.35], [1, 0.55, 0.35, 0.6, 0.22], 4, 0.61, "The wall of sound"],
 	["Anthem", "Lead", "storm", [0.62, 0.9, 0.95, 0.05, 0.05, 0.4, 0.1, 0.25], [0.02, 0.5, 0.9, 0.4], [0.5, 0.06, 0.0, 0.08], [1, 0.55, 0.42, 0.6, 0.28], OFF, 4, 0.94, "Hands in the air"],
 	["Festival Lead", "Lead", "storm", [0.3, 0.5, 0.72, 0.2, 0.35, 0.5, 0.0, 0.55], [0.0, 0.42, 0.5, 0.15], [0.5, 0.0, 0.0, 0.1], [2, 0.2, 0.3, 0.5, 0.25], OFF, 4, 2.18, "One bold line for a big room"],
@@ -52,6 +55,7 @@ const LIST := [
 	# ----------------------------------------------------------------- pluck
 	["Nylon", "Pluck", "string", [0.6, 0.55, 0.5, 0.0], [0.0, 0.5, 1.0, 0.35], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 4, 2.08, "A plucked string"],
 	["Trance Pluck", "Pluck", "storm", [0.4, 0.7, 0.45, 0.15, 0.6, 0.15, 0.15, 0.1], [0.0, 0.4, 0.0, 0.2], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.5, 0.6, 0.35], OFF, 5, 2.31, "Falls like water, with an echo"],
+	["Music Box Saw", "Pluck", "duo", [0.6429, 0.4, 0.62, 0.12, 0.0, 0.3334, 0.2, 0.4], [0.0, 0.46, 0.0, 0.25], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.4, 0.6, 0.28], OFF, 4, 4.00, "A soft wave with a bright one far above"],
 	["Glass Pluck", "Pluck", "glass", [0.5, 0.35, 0.2, 0.2], [0.0, 0.45, 0.0, 0.3], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.45, 0.6, 0.3], OFF, 5, 2.20, "Small and shiny"],
 	["Harp", "Pluck", "string", [0.45, 0.75, 0.35, 0.35], [0.0, 0.5, 1.0, 0.5], [0.5, 0.0, 0.0, 0.0], [2, 0.2, 0.3, 0.5, 0.3], OFF, 4, 1.87, "Two soft strings at once"],
 	["Muted Guitar", "Pluck", "string", [0.2, 0.15, 0.85, 0.0], [0.0, 0.3, 1.0, 0.1], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 3, 2.91, "The palm rests on the strings"],
@@ -143,6 +147,10 @@ const KITS := [
 
 
 ## A line of the list as a sound a project can hold.
+## Sounds that play one note at a time.
+const MONO: PackedStringArray = ["Storm Lead", "Solid Bass"]
+
+
 static func make(row: Array) -> Dictionary:
 	var k: Array = (row[3] as Array).duplicate()
 	while k.size() < 8:
@@ -150,7 +158,7 @@ static func make(row: Array) -> Dictionary:
 	return {
 		"name": row[0], "engine": row[2], "k": k, "env": (row[4] as Array).duplicate(), "mot": (row[5] as Array).duplicate(),
 		"fx": int(row[6][0]), "fxp": (row[6] as Array).slice(1), "fx2": int(row[7][0]), "fxp2": (row[7] as Array).slice(1),
-		"arp": [0, 3, 1, 0.6], "trim": float(row[9]), "wave": [],
+		"arp": [0, 3, 1, 0.6], "trim": float(row[9]), "wave": [], "mono": int(MONO.has(row[0])),
 	}
 
 

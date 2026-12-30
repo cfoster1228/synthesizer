@@ -1011,7 +1011,12 @@ func knob_info() -> Array:
 			var a: Array = slot()["arp"]
 			out.append(_knob(Song.ARP_KNOBS[0], int(a[0]) / 6.0, Song.ARP_MODES[int(a[0])], 7))
 			if int(a[0]) == 0:
-				for i in 3:
+				# with the arpeggiator off: may notes sound together, or only one at a time?
+				if engine_id() == "acid":
+					out.append(_knob("Keys", 1.0, "One"))
+				else:
+					out.append(_knob("Keys", int(slot()["mono"]), "One" if int(slot()["mono"]) else "Many", 2))
+				for i in 2:
 					out.append(_blank())
 			else:
 				out.append(_knob(Song.ARP_KNOBS[1], int(a[1]) / 5.0, Song.ARP_RATES[int(a[1])], 6))
@@ -1154,7 +1159,12 @@ func set_knob(i: int, value: float) -> void:
 			var a: Array = slot()["arp"]
 			match i:
 				0: a[0] = int(roundf(v * 6.0))
-				1: a[1] = int(roundf(v * 5.0))
+				1:
+					if int(a[0]) == 0:
+						if engine_id() != "acid":           # that one always plays one note at a time
+							slot()["mono"] = int(v > 0.5)
+					else:
+						a[1] = int(roundf(v * 5.0))
 				2: a[2] = 1 + int(roundf(v * 3.0))
 				3: a[3] = maxf(v, 0.05)
 			_push_sound()
@@ -2134,6 +2144,15 @@ func vary_pattern() -> void:
 	remember_pattern()
 	var pat := cur_pattern()
 	var rows: Array = pat["drums"]
+	var before := JSON.stringify(rows)
+	for go in 8:                        # the dice can say "nothing": then roll again
+		_vary_drums(pat, rows)
+		if JSON.stringify(rows) != before:
+			break
+	_pattern_changed()
+
+
+func _vary_drums(pat: Dictionary, rows: Array) -> void:
 	var n := Patterns.steps(pat)
 	for d in Cfg.DRUMS:
 		var row: Array = rows[d]
@@ -2159,7 +2178,6 @@ func vary_pattern() -> void:
 						row[s] = 0
 				3:
 					row[s] = 3 - int(row[s])
-	_pattern_changed()
 
 
 func select_drum(d: int) -> void:

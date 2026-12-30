@@ -17,7 +17,7 @@ const Files = preload("res://core/files.gd")
 
 const BUILTIN_SCREENS: PackedStringArray = [
 	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
-	"synth_draw", "synth_storm", "synth_acid", "synth_swarm", "synth_choir", "synth_chopper",
+	"synth_draw", "synth_storm", "synth_acid", "synth_swarm", "synth_choir", "synth_chopper", "synth_duo",
 	"drum", "fam", "seq", "song", "tape", "fx", "mix", "map",
 	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden", "vis_warehouse", "vis_robot",
 ]

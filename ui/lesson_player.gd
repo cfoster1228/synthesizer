@@ -625,6 +625,10 @@ func _do(action) -> void:
 			App.slot()[String(v)][int(a[2])] = float(a[3])
 			App.apply_patch()
 			App.changed.emit("knobs")
+		"mono":                 # ["mono", true]: one note at a time
+			App.slot()["mono"] = int(bool(v))
+			App.apply_patch()
+			App.changed.emit("knobs")
 		"grid":
 			get_parent()._set_big(bool(v))
 		"bank":

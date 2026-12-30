@@ -276,7 +276,7 @@ func _speed() -> void:
 	App.toggle_play()
 	var stops: Array = App.MODES.duplicate()
 	if App.engine.FULL:
-		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "song storm", "mix storm"])
+		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "duo", "song storm", "mix storm"])
 	for m: String in stops:
 		if App.MODES.has(m):
 			App.set_mode(m)
@@ -293,7 +293,7 @@ func _speed() -> void:
 		else:
 			main._set_big(false)
 			App.set_mode("synth")
-			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper"}[m])
+			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[m])
 			for i in 3:
 				App.press("speed%d" % i, 55 + 4 * i)
 		await wait(0.3)
@@ -644,10 +644,10 @@ func _studio_shots() -> void:
 	await _shot("drum_grid")
 	main._set_big(false)
 	App.stop()
-	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper"]:
+	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper", "duo"]:
 		App.set_mode("synth")
 		App.set_note_track(0)
-		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper"}[id])
+		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[id])
 		if id == "acid":
 			var acid := []
 			for word in ["A2", "", "A2", "C3", "", "E3", "", "A2", "G2", "", "A2", "A3", "", "E3", "D3", ""]:

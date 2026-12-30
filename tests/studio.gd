@@ -280,6 +280,34 @@ func _check_library() -> void:
 	expect("and comes back as it was", absf(float(App.knob_info()[0]["value"]) - 0.33) < 0.02)
 	DirAccess.remove_absolute("user://mods/sounds/" + String(mine["file"]))
 
+	# Duo and the switch for one note at a time
+	App.new_project()
+	App.set_mode("synth")
+	App.library.use_sound("Storm Lead")
+	expect("the storm lead is a Duo, 31 half steps apart", App.engine_id() == "duo" and String(App.knob_info()[0]["text"]) == "+31 st")
+	expect("and plays one note at a time", int(App.slot()["mono"]) == 1)
+	var knob: Control = main.knobs[0]
+	var from := at(knob)
+	var down := inside(knob, knob.size * 0.5 + Vector2(0, 30)) - from
+	await touch(0, from, true)
+	await drag(0, from + down, down)
+	await touch(0, from + down, false)
+	var moved := int(String(App.knob_info()[0]["text"]))
+	expect("a knob with many steps moves slowly under a finger (%d)" % moved, moved >= 26 and moved <= 29)
+	App.set_page(App.pages().find("ARP"))
+	expect("the switch is on the ARP page", String(App.knob_info()[1]["text"]) == "One")
+	App.set_knob(1, 0.0)
+	expect("and can be turned off", int(App.slot()["mono"]) == 0 and String(App.knob_info()[1]["text"]) == "Many")
+	App.set_knob(1, 1.0)
+	App.project_name = "test-mono"
+	await App.save_project("test-mono")
+	App.new_project()
+	await App.load_project("test-mono")
+	expect("a project remembers it", int(App.slot()["mono"]) == 1)
+	App.delete_project("test-mono")
+	App.library.use_sound("Warm Keys")
+	expect("other sounds are as they were", int(App.slot()["mono"]) == 0)
+
 	App.set_mode("drum")
 	App.library.use_kit("Trance")
 	App.set_drum_kind(3, 21)

@@ -29,7 +29,7 @@ fit in what fits, with lessons that lead from jungle to trance, acid and techno.
 | A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
 | Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen at a time, shared by drums, notes and FAM |
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
-| Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of eleven ways to make a sound |
+| Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of twelve ways to make a sound |
 | User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, colors, lessons, sounds, kits and whole pieces, with an editor on the device |
 
 ### What larger setups have
@@ -219,10 +219,10 @@ Everything here was run with Godot 4.8, automatically.
 |---|---|---|
 | The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
-| The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 11 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
+| The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 12 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
 | Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
-| Loudness | All 72 sounds, 14 kits, 23 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Loudness | All 76 sounds, 14 kits, 23 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
 | Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave and a beat, patching a cable, two faders at once, playing into the pattern |
 | No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
 | Styles | Every one read, written down again and read once more | The same music |

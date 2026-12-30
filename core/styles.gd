@@ -209,7 +209,7 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		for part in ["k", "env", "mot", "fxp", "fxp2"]:
 			for i in t.get(part, {}):
 				sound[part][int(i)] = float(t[part][i])
-		for part in ["fx", "fx2", "arp", "wave"]:
+		for part in ["fx", "fx2", "arp", "wave", "mono"]:
 			if t.has(part):
 				sound[part] = t[part].duplicate() if t[part] is Array else t[part]
 		song["slots"][lane] = Song.repair_sound(sound)

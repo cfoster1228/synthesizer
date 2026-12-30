@@ -71,6 +71,11 @@ const ENGINES := [
 		"knobs": ["Slices", "Tune", "Length", "Flip"],
 		"about": "Cuts a sample up, one slice on each key",
 	},
+	{
+		"id": "duo", "name": "Duo",
+		"knobs": ["Pitch 2", "Mix", "Cutoff", "Drive", "Wave 1", "Wave 2", "Reso", "Snap"],
+		"about": "Two waves, the second as high as you like",
+	},
 ]
 ## Engines the original sound engine does not have.
 const NEW_ENGINES := 5
@@ -81,6 +86,7 @@ const SHAPE_NAMES: PackedStringArray = ["Triangle", "Saw", "Square", "Pulse"]
 const ARP_KNOBS: PackedStringArray = ["Arp", "Speed", "Octaves", "Length"]
 const ARP_MODES: PackedStringArray = ["Off", "Up", "Down", "Up & down", "Dice", "As played", "Chord"]
 const ARP_RATES: PackedStringArray = ["1/4", "1/8", "1/8 T", "1/16", "1/16 T", "1/32"]
+const DUO_STEPS := 49
 const SLICES: PackedInt32Array = [4, 8, 16, 32]
 const VOWELS: PackedStringArray = ["aah", "eh", "ee", "oh", "ooh"]
 
@@ -133,6 +139,8 @@ static func default_engine_knobs(id: String) -> Array:
 			return [0.0, 0.5, 0.15, 0.6]
 		"chopper":
 			return [0.5, 0.5, 1.0, 0.0]
+		"duo":
+			return [19.5 / 49.0, 0.5, 0.7, 0.15, 1.0 / 3.0, 1.0 / 3.0, 0.1, 0.1]
 		_:
 			return [0.0, 1.0, 0.5, 0.0]
 
@@ -141,7 +149,7 @@ static func default_engine_knobs(id: String) -> Array:
 const SOUND_FIELDS := {
 	"name": "Sound", "engine": "sawmill", "k": [0.22, 0.15, 0.55, 0.12, 0.3, 0.0, 0.0, 0.0], "env": [0.02, 0.5, 0.55, 0.35],
 	"mot": [0.5, 0.0, 0.0, 0.0], "fx": 0, "fxp": [0.0, 0.0, 0.0, 0.0], "fx2": 0, "fxp2": [0.0, 0.0, 0.0, 0.0],
-	"arp": [0, 3, 1, 0.6], "trim": 1.0, "wave": [],
+	"arp": [0, 3, 1, 0.6], "trim": 1.0, "wave": [], "mono": 0,
 }
 
 
@@ -170,6 +178,7 @@ static func repair_sound(slot: Dictionary) -> Dictionary:
 		arp[2] = clampi(int(arp[2]), 1, 4)
 		arp[3] = clampf(float(arp[3]), 0.05, 1.0)
 	slot["trim"] = clampf(float(slot["trim"]), 0.05, 4.0)
+	slot["mono"] = clampi(int(slot["mono"]), 0, 1) if typeof(slot["mono"]) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] else 0
 	return slot
 
 
@@ -184,6 +193,7 @@ static func pack_sound(slot: Dictionary, index: int) -> PackedFloat32Array:
 		out.append(float(slot[part[0]]))
 		for i in 4:
 			out.append(float(slot[part[1]][i]))
+	out.append(float(slot.get("mono", 0)))
 	return out
 
 
@@ -303,19 +313,29 @@ static func secs(t: float) -> String:
 	return "%.1f s" % t
 
 
+## Between two of the four basic waves.
+static func shape_text(v: float) -> String:
+	var x := clampf(v, 0.0, 1.0) * 3.0
+	var seg := mini(int(x), 2)
+	var f := x - seg
+	if f < 0.12:
+		return SHAPE_NAMES[seg]
+	if f > 0.88:
+		return SHAPE_NAMES[seg + 1]
+	return "%s>%s" % [SHAPE_NAMES[seg].left(3), SHAPE_NAMES[seg + 1].left(3)]
+
+
+## Duo's second wave, in half steps away from the first: -12 to +36.
+static func duo_steps(v: float) -> int:
+	return clampi(int(v * DUO_STEPS), 0, DUO_STEPS - 1) - 12
+
+
 static func sound_text(engine_id: String, i: int, v: float) -> String:
 	match engine_id:
 		"sawmill":
 			match i:
 				0:
-					var x := clampf(v, 0.0, 1.0) * 3.0
-					var seg := mini(int(x), 2)
-					var f := x - seg
-					if f < 0.12:
-						return SHAPE_NAMES[seg]
-					if f > 0.88:
-						return SHAPE_NAMES[seg + 1]
-					return "%s>%s" % [SHAPE_NAMES[seg].left(3), SHAPE_NAMES[seg + 1].left(3)]
+					return shape_text(v)
 		"glass":
 			if i == 0:
 				var r := Synth.FM_RATIOS[clampi(int(v * Synth.FM_RATIOS.size()), 0, Synth.FM_RATIOS.size() - 1)]
@@ -337,6 +357,12 @@ static func sound_text(engine_id: String, i: int, v: float) -> String:
 			if i == 1:
 				var st := int(roundf((v - 0.5) * 24.0))
 				return ("+%d" % st if st > 0 else str(st)) + " st"
+		"duo":
+			if i == 0:
+				var st := duo_steps(v)
+				return ("+%d" % st if st > 0 else str(st)) + " st"
+			if i == 4 or i == 5:
+				return shape_text(v)
 		"choir":
 			if i == 0:
 				return VOWELS[clampi(int(roundf(v * 4.0)), 0, 4)]
@@ -353,7 +379,7 @@ static func sound_text(engine_id: String, i: int, v: float) -> String:
 
 ## Which knob is the filter's, -1 for a sound without one.
 static func cutoff_knob(engine_id: String) -> int:
-	return {"sawmill": 2, "draw": 1, "storm": 2, "acid": 0, "swarm": 2}.get(engine_id, -1)
+	return {"sawmill": 2, "draw": 1, "storm": 2, "acid": 0, "swarm": 2, "duo": 2}.get(engine_id, -1)
 
 
 ## Knobs that only have a few positions.
@@ -362,6 +388,8 @@ static func knob_steps(engine_id: String, i: int) -> int:
 		return Synth.FM_RATIOS.size()
 	if engine_id == "chopper" and i == 0:
 		return SLICES.size()
+	if engine_id == "duo" and i == 0:
+		return DUO_STEPS
 	return 0
 
 

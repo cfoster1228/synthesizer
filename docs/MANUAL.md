@@ -69,7 +69,9 @@ Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide (sliding
 between notes). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
 which come one after the other. **ARP** takes the keys you hold and plays them
 one after the other: up, down, both, by dice, in the order you pressed them,
-or all together as a rhythm.
+or all together as a rhythm. While it is off, **Keys** next to it decides whether
+notes may sound together ("Many") or only one at a time ("One"), as on old synths:
+a new note takes over from the one before.
 
 | How the sound is made | Knobs | Good for |
 |---|---|---|
@@ -84,10 +86,13 @@ or all together as a rhythm.
 | **Swarm** | Buzz, Swoop, Cutoff, Reso; MORE: Swoop time, Low, Crowd, Drive | Rave's hoover, sirens, growls |
 | **Choir** | Vowel, Size, Breath, Crowd | People singing, robots talking |
 | **Chopper** | Slices, Tune, Length, Flip | A drum break or a voice, cut up, one slice on each key |
+| **Duo** | Pitch 2, Mix, Cutoff, Drive; MORE: Wave 1, Wave 2, Reso, Snap | Two waves driven together, the second up to three octaves higher: the storm lead, solid basses |
 
 - *Snap* makes the filter open with each note and close again (plucky).
 - *Sub* adds a pure tone an octave below. *Drive* adds grit. *Thin* takes the
   bottom away, so a lead doesn't fight the bass.
+- *Pitch 2* in Duo counts half steps ("st"): 7 is a fifth, 12 an octave, 31 two
+  octaves and a fifth.
 - *Ratio* in Glass is how fast the wobbling wave runs compared to the one you
   hear: whole numbers sound sweet, the in-between ones sound like metal.
 - *Twin* adds a second string tuned very slightly sharp.

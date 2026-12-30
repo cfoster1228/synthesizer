@@ -153,7 +153,8 @@ static void tape_write(tape_t *t, int track, int64_t pos, const float *src, int 
     ci = (int)(pos / CHUNK);
     off = (int)(pos % CHUNK);
     ch = t->chunk[track][ci];
-    if (t->take_open && !t->undo_has[ci]) {
+    /* (a track erased while the take runs has UNDO to itself) */
+    if (t->take_open && t->undo_track == track && !t->undo_all && !t->undo_has[ci]) {
         t->undo_has[ci] = 1;
         if (ch) {
             float *copy = tape_piece(t);
@@ -1448,6 +1449,7 @@ static void same_start(engine_t *e)
         s->nrng = 0x2545F491u;
         s->lfo_ph = s->lfo = s->last_freq = 0.0;
         memset(s->v, 0, sizeof s->v);
+        s->nheld = 0;
         n->arp.dice = 0x1D872B41u;
         n->arp.count = 0;
     }
@@ -1929,6 +1931,7 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
         for (j = 0; j < 4; j++)
             n->fx[i].p[j] = clampf(f[1 + j], 0.0f, 1.0f);
     }
+    synth_set_mono(s, f[0] > 0.5f);
 }
 
 /* the steps of one note track that have notes, each: step, how many, loudness, length, 1 slide + 2 accent,

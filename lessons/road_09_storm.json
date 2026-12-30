@@ -3,7 +3,7 @@
 	"course": "road",
 	"unit": "B · Trance",
 	"title": "The storm lead",
-	"minutes": 8,
+	"minutes": 9,
 	"summary": "The buzzing, hammering lead of 1999, step by step, and a riff of your own.",
 	"steps": [
 		{
@@ -13,40 +13,43 @@
 			"controls": ["play"]
 		},
 		{
-			"say": "Let's build the sound while it runs. We start with a single plain saw. First, more of them: BLEND up.",
-			"wait": {"knob": 1, "above": 0.6},
+			"say": "Let's build the sound while it runs. This is one plain saw. The sound is called Duo because it has a second wave: bring it in. MIX to the middle.",
+			"wait": {"knob": 1, "above": 0.42, "below": 0.6},
 			"do": [
 				["mode", "synth"],
 				["style", "storm", 1, "b drums"],
 				["note_track", "b"],
+				["turn", 0, 0.2551],
 				["turn", 1, 0.0],
-				["turn", 6, 0.0],
-				["turn", 7, 0.0],
-				["fx", 0],
+				["turn", 2, 0.84],
+				["turn", 3, 0.0],
+				["turn", 6, 0.2],
 				["page", "SOUND"],
 				["play"]
 			],
-			"controls": ["knob2"]
+			"controls": ["knob2"],
+			"after": "A saw and a square on the same note. Fuller, but tame."
 		},
 		{
-			"say": "Too heavy for a lead. THIN takes the bottom away. Turn the third knob to about half.",
-			"wait": {"knob": 2, "above": 0.38},
-			"do": [["page", "MORE"], ["play"]],
-			"controls": ["knob3"],
-			"after": "Now it cuts through instead of sitting on the bass."
+			"say": "Now the trick. PITCH 2 moves the second wave away from the first. Turn it up to exactly +31 st: two octaves and a fifth higher.",
+			"wait": {"knob": 0, "above": 0.88, "below": 0.895},
+			"do": [["page", "SOUND"], ["play"]],
+			"controls": ["knob1"],
+			"after": "Hear the whistle on top? Your finger plays one note and the sound brings its own high one."
 		},
 		{
-			"say": "A little dirt: DRIVE, the fourth knob. The sound on that record went through a fuzz, too.",
-			"wait": {"knob": 3, "above": 0.2},
-			"do": [["page", "MORE"], ["play"]],
-			"controls": ["knob4"]
-		},
-		{
-			"say": "And an echo to fill the gaps. Tap the right arrow of EFFECT until it says Echo.",
-			"wait": {"fx": 1},
-			"do": [["page", "EFFECT"], ["play"]],
-			"controls": ["fx"],
+			"say": "And dirt: DRIVE to about two thirds. It squeezes both waves together until they are one.",
+			"wait": {"knob": 3, "above": 0.55},
+			"do": [["page", "SOUND"], ["play"]],
+			"controls": ["knob4"],
 			"after": "There it is."
+		},
+		{
+			"say": "One more switch. Old synths could play only one note at a time, and fast lines stay clean that way. KEYS to \"One\".",
+			"wait": {"knob": 1, "above": 0.6},
+			"do": [["mono", false], ["page", "ARP"], ["play"]],
+			"controls": ["knob2"],
+			"after": "Every sound has this switch. It is there while the arpeggiator is off."
 		},
 		{
 			"say": "The other half is the rhythm: fast notes, and most of them come twice before the line moves on. Write a riff: at least ten squares, at least three different notes.",

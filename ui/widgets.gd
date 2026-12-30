@@ -276,6 +276,7 @@ class Knob extends Widget:
 	var value := 0.0
 	var title := ""
 	var readout := ""
+	var steps := 0
 	var off := false
 	var selected := false
 	## A step is held: this knob now changes only that step.
@@ -294,6 +295,7 @@ class Knob extends Widget:
 		value = float(info.get("value", 0.0))
 		title = String(info.get("label", ""))
 		readout = String(info.get("text", ""))
+		steps = int(info.get("steps", 0))
 		off = bool(info.get("off", false))
 		holding = bool(info.get("holding", false))
 		locked = bool(info.get("locked", false))
@@ -309,6 +311,8 @@ class Knob extends Widget:
 			_drag_value = value
 		elif phase == MOVE and id == _drag_id:
 			var fine := 0.25 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+			if steps > 24:               # many positions: a longer way, so that a finger can stop on each
+				fine *= 0.4
 			var delta := ((_drag_from.y - pos.y) + (pos.x - _drag_from.x) * 0.5) / 150.0 * fine
 			turned.emit(clampf(_drag_value + delta, 0.0, 1.0))
 		elif phase == UP and id == _drag_id:
@@ -316,7 +320,7 @@ class Knob extends Widget:
 
 	func _wheel(dir: int) -> void:
 		if not off:
-			turned.emit(clampf(value + dir * 0.02, 0.0, 1.0))
+			turned.emit(clampf(value + dir * (1.0 / (steps - 1) if steps > 1 else 0.02), 0.0, 1.0))
 
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)

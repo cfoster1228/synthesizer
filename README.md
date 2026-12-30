@@ -45,7 +45,7 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 
 | | |
 |---|---|
-| **SYNTH** | 72 sounds, made eleven ways: seven saws for trance, an acid box, a choir, a rave hoover, bells, strings, organ pipes, a wave you draw with a finger, anything you record, whole or in slices. Two effects and an arpeggiator for each |
+| **SYNTH** | 76 sounds, made twelve ways: seven saws for trance, two waves tuned far apart, an acid box, a choir, a rave hoover, bells, strings, organ pipes, a wave you draw with a finger, anything you record, whole or in slices. Two effects and an arpeggiator for each |
 | **DRUM** | 14 kits out of 40 kinds of drum, patterns of up to four bars with accents, rolls, chance and swing, and rhythm makers |
 | **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
 | **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in, and CATCH, which writes down what you play |

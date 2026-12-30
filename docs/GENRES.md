@@ -142,8 +142,10 @@ with seven saws; let everything duck when the kick lands. Key and chords can sta
 
 **The storm lead** (lesson 9) follows what Darude has told about "Sandstorm": a lead from an old tracker program sent
 through a fuzz, simple string chords underneath, a hollow square bass, a straight kick, 136 beats a minute in E minor.
-In Sprocket: STORM with a lot of BLEND, half the THIN and some DRIVE (or the effect Fuzz, for more dirt), then an
-Echo; fast notes, most of them doubled. The riff here is a new one; Darude's own is not in the lessons or the styles.
+The sound itself follows [Syntorial's recipe](https://www.syntorial.com/preset-recipe/darude-sandstorm-lead/): one
+note at a time, a saw and a square 31 half steps above it, equally loud, a bright low pass filter, a lot of distortion,
+a little reverb. In Sprocket: DUO with PITCH 2 at +31, MIX in the middle, DRIVE at two thirds, KEYS on "One"; fast notes,
+most of them doubled. No echo and no choir of saws (that is the sound Razor Saws, further from the record). The riff here is a new one; Darude's own is not in the lessons or the styles.
 
 **Which phrase lengths?** Change something small every eight bars and something big every sixteen. Dance music for DJs
 starts and ends with 32 bars of nearly nothing, so that one record can be mixed into the next. A festival track goes 16

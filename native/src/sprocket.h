@@ -97,7 +97,7 @@ static inline float tread(const float *t, double ph)
 /* ------------------------------------------------------------------ synth */
 
 enum {
-    E_SAWMILL, E_GLASS, E_STRING, E_PIPES, E_SAMPLER, E_DRAW, E_STORM, E_ACID, E_SWARM, E_CHOIR, E_CHOPPER, E_COUNT
+    E_SAWMILL, E_GLASS, E_STRING, E_PIPES, E_SAMPLER, E_DRAW, E_STORM, E_ACID, E_SWARM, E_CHOIR, E_CHOPPER, E_DUO, E_COUNT
 };
 enum { ST_IDLE, ST_ATTACK, ST_DECAY, ST_SUSTAIN, ST_RELEASE };
 enum { NOTE_LEGATO = 1, NOTE_ACCENT = 2 };      /* slide over from the note before; hit harder */
@@ -131,6 +131,7 @@ typedef struct {
     float k[8], envk[4], mot[4], vol;
     double att, dec, rel, sus, lfo_rate, glide_t, lfo_ph, lfo, last_freq;
     int glide_on;
+    int mono, held[16], nheld;          /* one note at a time: the keys that are down, the newest last */
     table_t pipes[2];
     int pipes_cur;
     table_t *draw;                      /* a wave drawn by hand, one table for each band (not owned) */
@@ -143,6 +144,7 @@ typedef struct {
 void synth_init(synth_t *s);
 void synth_derive(synth_t *s);
 void synth_set_engine(synth_t *s, int engine);
+void synth_set_mono(synth_t *s, int on);
 void synth_note_on(synth_t *s, int note, float vel, int flags);
 void synth_note_off(synth_t *s, int note);
 void synth_all_off(synth_t *s);
@@ -151,12 +153,14 @@ int synth_render(synth_t *s, float *out, int n);
 double synth_knob_time(double x, double lo, double hi);
 #define VOICE_GAIN 0.32
 /* voices.c: the engines added in version 0.3 */
+void voices_init(void);
 void voice_start(synth_t *s, voice_t *v, int flags);
 void render_storm(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
 void render_acid(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
 void render_swarm(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
 void render_choir(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
 void render_chopper(synth_t *s, voice_t *v, float *out, int n, double e0, double e1);
+void render_duo(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1);
 void draw_tables(table_t *out, const float *points, int n);
 
 /* ------------------------------------------------------------------ drums */
@@ -520,5 +524,5 @@ enum {
     GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
 };
 /* PUT_PATCH: index 0 the keys, 1-4 the lanes; numbers: engine, slot, volume, 8 knobs, 4 envelope, 4 motion, 4 arp,
- * effect 1 and its 4 knobs, effect 2 and its 4 knobs */
-#define PATCH_NUMS (3 + 8 + 4 + 4 + 4 + 5 + 5)
+ * effect 1 and its 4 knobs, effect 2 and its 4 knobs, 1 for one note at a time */
+#define PATCH_NUMS (3 + 8 + 4 + 4 + 4 + 5 + 5 + 1)

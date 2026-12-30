@@ -5,6 +5,7 @@
  *   Swarm     a wave whose width keeps moving, swooping up to its note: rave's hoover
  *   Choir     waves through the resonances of a mouth
  *   Chopper   a recording cut into slices, one for each key
+ *   Duo       two waves, the second tuned as far away as you like, driven hard together
  *
  * Each works on short stretches (32 samples) and keeps its memory in the voice. */
 #include "sprocket.h"
@@ -49,6 +50,23 @@ static inline double turn(double ph, double inc)
     return ph >= TSIZE ? ph - TSIZE : ph;
 }
 
+/* from twice the speed back to the normal one, without folding what is too high
+ * back into the music: a half-band filter, every second number of it is zero */
+#define HALF 46
+static float half_band[HALF + 1];
+void voices_init(void)
+{
+    double sum = 0.0;
+    int i;
+    for (i = 0; i <= HALF; i++) {
+        double t = i - HALF / 2, w = 0.42 - 0.5 * cos(TAU * i / HALF) + 0.08 * cos(2.0 * TAU * i / HALF);
+        half_band[i] = (float)((t == 0.0 ? 0.5 : sin(PI * t * 0.5) / (PI * t)) * w);
+        sum += half_band[i];
+    }
+    for (i = 0; i <= HALF; i++)
+        half_band[i] = (float)(half_band[i] / sum);
+}
+
 static int slices_of(const synth_t *s)
 {
     static const int N[4] = {4, 8, 16, 32};
@@ -65,6 +83,8 @@ void voice_start(synth_t *s, voice_t *v, int flags)
         v->hp1 = v->hp2 = 0.0f;
         memset(v->lad, 0, sizeof v->lad);
         memset(v->form, 0, sizeof v->form);
+        if (s->engine == E_DUO)
+            memset(v->dl, 0, HALF * sizeof(float));
     }
     v->swoop = 1.0;
     v->fade = 0;
@@ -358,4 +378,62 @@ void draw_tables(table_t *out, const float *p, int n)
             out[b][i] /= peak;
         out[b][TSIZE] = out[b][0];
     }
+}
+
+/* -------------------------------------------------------------------- Duo */
+
+/* an octave down to three octaves up, in half steps */
+static int duo_semitones(float knob)
+{
+    return clampi((int)(knob * 49.0f), 0, 48) - 12;
+}
+
+void render_duo(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+{
+    /* knobs: 0 Pitch 2  1 Mix  2 Cutoff  3 Drive  4 Wave 1  5 Wave 2  6 Reso  7 Snap */
+    const float *k = s->k, *h = half_band;
+    int away = duo_semitones(k[0]), i, j, m = n * 2;
+    /* at a whole octave two waves would stand still against each other, so there the second is a hair off */
+    double f2 = f * pow(2.0, (away + (away % 12 == 0 ? 0.05 : 0.0)) / 12.0), inc = f * 0.5 * TSIZE / SRATE, inc2 = f2 * 0.5 * TSIZE / SRATE, fc;
+    double w1 = clampd(k[4], 0.0, 1.0) * 3.0, w2 = clampd(k[5], 0.0, 1.0) * 3.0;
+    int s1 = (int)w1 < 2 ? (int)w1 : 2, s2 = (int)w2 < 2 ? (int)w2 : 2, b1 = table_band(f), b2 = table_band(f2);
+    const float *a0 = tab_sets[s1][b1], *a1 = tab_sets[s1 + 1][b1], *c0 = tab_sets[s2][b2], *c1 = tab_sets[s2 + 1][b2];
+    float x1 = (float)(w1 - s1), x2 = (float)(w2 - s2), mix = clampf(k[1], 0.0f, 1.0f), push = powf(25.0f, k[3]);
+    /* driven sounds are denser, so they come back quieter */
+    float comp = 0.95f / powf(push, 0.62f), gain, e, de, buf[HALF + 2 * 128];
+    svf_t lp;
+    if (f2 > SRATE * 0.45)
+        mix = 0.0f;
+    fc = 40.0 * pow(2.0, k[2] * 9.0) * pow(f / 261.6, 0.35);
+    fc *= pow(2.0, k[7] * 6.0 * (e0 + e1) * 0.5 + s->lfo * s->mot[2] * 2.5 + v->accent * 0.4);
+    lp = svf(clampd(fc, 30.0, SRATE * 0.45) * 0.5, 2.0 - 1.85 * clampd(k[6], 0.0, 1.0));
+    gain = VOICE_GAIN * v->vel * (1.0f + 0.25f * v->accent);
+    memcpy(buf, v->dl, HALF * sizeof(float));
+    for (i = 0; i < m; i++) {
+        float a, b;
+        v->ph = turn(v->ph, inc);
+        v->sph[1] = turn(v->sph[1], inc2);
+        a = tread(a0, v->ph);
+        a += (tread(a1, v->ph) - a) * x1;
+        b = tread(c0, v->sph[1]);
+        b += (tread(c1, v->sph[1]) - b) * x2;
+        a += (b - a) * mix;
+        a = svf_low(&lp, &v->ic1, &v->ic2, a);
+        buf[HALF + i] = soft(a * push) * comp;
+    }
+    memcpy(v->dl, buf + m, HALF * sizeof(float));
+    e = (float)(e0 * gain);
+    de = (float)((e1 * gain - e0 * gain) / n);
+    for (i = 0; i < n; i++) {
+        const float *x = buf + 2 * i + 1;
+        float y = h[HALF / 2] * x[HALF / 2];
+        for (j = 0; j < HALF / 2; j += 2)
+            y += h[j] * (x[j] + x[HALF - j]);
+        v->hp1 += 0.0015f * (y - v->hp1);       /* keep the middle in the middle */
+        e += de;
+        out[i] += (y - v->hp1) * e;
+    }
+    v->ic1 = flush(v->ic1);
+    v->ic2 = flush(v->ic2);
+    v->hp1 = flush(v->hp1);
 }

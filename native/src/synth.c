@@ -97,6 +97,7 @@ void tables_init(void)
     if (ready)
         return;
     ready = 1;
+    voices_init();
     for (i = 0; i <= TSIZE; i++)
         tab_sine[i] = (float)sin(TAU * (i & TMASK) / TSIZE);
     for (h = 1; h <= MAX_HARM; h++) {
@@ -184,8 +185,38 @@ void synth_set_engine(synth_t *s, int engine)
         s->engine = engine;
         for (i = 0; i < VOICES; i++)
             s->v[i].active = s->v[i].gate = 0;
+        s->nheld = 0;
     }
     synth_derive(s);
+}
+
+/* one note at a time: a new note takes over from the old one, and when it is
+ * let go the key still held below it comes back */
+void synth_set_mono(synth_t *s, int on)
+{
+    if (!on == !s->mono)
+        return;
+    synth_all_off(s);
+    s->mono = on != 0;
+}
+
+static void forget(synth_t *s, int note)
+{
+    int i, j = 0;
+    for (i = 0; i < s->nheld; i++)
+        if (s->held[i] != note)
+            s->held[j++] = s->held[i];
+    s->nheld = j;
+}
+
+static void remember(synth_t *s, int note)
+{
+    forget(s, note);
+    if (s->nheld == 16) {
+        memmove(s->held, s->held + 1, 15 * sizeof s->held[0]);
+        s->nheld = 15;
+    }
+    s->held[s->nheld++] = note;
 }
 
 void synth_derive(synth_t *s)
@@ -258,7 +289,7 @@ static voice_t *pick_voice(synth_t *s, int note)
 {
     voice_t *free_v = NULL, *quiet = NULL, *oldest = &s->v[0];
     int i;
-    if (s->engine == E_ACID)            /* one voice, like the box it is modeled on */
+    if (s->engine == E_ACID || (s->mono && s->engine != E_CHOPPER))     /* one voice, like the box Acid is modeled on */
         return &s->v[0];
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
@@ -295,6 +326,8 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
     double f = 440.0 * pow(2.0, (note - 69) / 12.0);
     if (s->engine == E_ACID && s->v[0].active && s->v[0].gate)
         flags |= NOTE_LEGATO;           /* a key pressed while another is down */
+    if (s->mono)
+        remember(s, note);
     if ((flags & NOTE_LEGATO) && s->engine != E_STRING && s->engine != E_CHOPPER && (v = held_voice(s))) {
         v->note = note;
         v->freq = f;
@@ -359,6 +392,17 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
 void synth_note_off(synth_t *s, int note)
 {
     int i;
+    if (s->mono) {
+        voice_t *v = &s->v[0];
+        forget(s, note);
+        if (s->nheld > 0 && v->active && v->gate && v->note == note && s->engine != E_STRING && s->engine != E_CHOPPER) {
+            v->note = s->held[s->nheld - 1];            /* back to the key that is still down */
+            v->freq = 440.0 * pow(2.0, (v->note - 69) / 12.0);
+            v->slide = 0.0;
+            s->last_freq = v->freq;
+            return;
+        }
+    }
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
         if (v->active && v->gate && v->note == note) {
@@ -371,6 +415,7 @@ void synth_note_off(synth_t *s, int note)
 void synth_all_off(synth_t *s)
 {
     int i;
+    s->nheld = 0;
     for (i = 0; i < s->nvoices; i++)
         if (s->v[i].active) {
             s->v[i].gate = 0;
@@ -381,6 +426,7 @@ void synth_all_off(synth_t *s)
 void synth_panic(synth_t *s)
 {
     int i;
+    s->nheld = 0;
     for (i = 0; i < s->nvoices; i++) {
         s->v[i].active = s->v[i].gate = 0;
         s->v[i].env = 0.0;
@@ -707,6 +753,7 @@ int synth_render(synth_t *s, float *out, int n)
         case E_SWARM: render_swarm(s, v, out, n, f, e0, e1); break;
         case E_CHOIR: render_choir(s, v, out, n, f, e0, e1); break;
         case E_CHOPPER: render_chopper(s, v, out, n, e0, e1); break;
+        case E_DUO: render_duo(s, v, out, n, f, e0, e1); break;
         default: v->stage = ST_IDLE; break;
         }
         v->env = e1;

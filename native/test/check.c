@@ -223,7 +223,7 @@ static void hit(int drum, int step, int how) { word((float)drum); word((float)st
 static void note(int step, int n, float len, int flags, int rat, int cond) { word((float)step); word(1); word(0.8f); word(len); word((float)flags); word((float)rat); word((float)cond); word(0); word((float)n); }
 static void put(engine_t *e, int op, int index) { engine_put(e, op, index, words, nw); nw = 0; }
 static void shape(engine_t *e, int pattern, int bars, int len_a) { word((float)bars); word((float)len_a); word(0); word(0); word(0); put(e, PUT_SHAPE, pattern); }
-typedef struct { int engine; float k[8], env[4], mot[4], arp[4]; int fx; float fxp[4]; } patch_t;
+typedef struct { int engine; float k[8], env[4], mot[4], arp[4]; int fx; float fxp[4]; float mono; } patch_t;
 static const patch_t PLAIN = {E_SAWMILL, {0.4f, 0.3f, 0.7f, 0.2f, 0.3f}, {0.02f, 0.3f, 0.7f, 0.3f}, {0.5f}, {0, 3, 1, 0.6f}, 0, {0}};
 static void patch(engine_t *e, int lane, const patch_t *p)
 {
@@ -236,6 +236,7 @@ static void patch(engine_t *e, int lane, const patch_t *p)
     word((float)p->fx);
     for (i = 0; i < 4; i++) word(p->fxp[i]);
     for (i = 0; i < 5; i++) word(0);
+    word(p->mono);
     want(nw == PATCH_NUMS, "a sound is as many numbers as it says");
     put(e, PUT_PATCH, lane);
 }
@@ -403,7 +404,7 @@ static void test_resample(void)
 
 /* ---------------------------------------------------------------- new in 0.3 */
 
-static const char *ENGINE_NAMES[E_COUNT] = {"Saw Mill", "Glass", "String", "Pipes", "Sampler", "Draw", "Storm", "Acid", "Swarm", "Choir", "Chopper"};
+static const char *ENGINE_NAMES[E_COUNT] = {"Saw Mill", "Glass", "String", "Pipes", "Sampler", "Draw", "Storm", "Acid", "Swarm", "Choir", "Chopper", "Duo"};
 static double mean(const float *x, int n) { double s = 0; int i; for (i = 0; i < n; i++) s += x[i]; return s / (n ? n : 1); }
 
 /* every sound engine: knobs in the middle and at their ends, single notes and chords */
@@ -454,6 +455,71 @@ static void test_engines(void)
         printf("   wild: peak %.2f, lean %.3f\n", worst, lean);
         engine_free(e);
     }
+}
+
+/* the strength of one frequency */
+static double tone(const float *x, int n, double f)
+{
+    double c = 0, s = 0;
+    int i;
+    for (i = 0; i < n; i++) { double w = 0.5 - 0.5 * cos(TAU * i / n); c += w * x[i] * cos(TAU * f * i / SRATE); s += w * x[i] * sin(TAU * f * i / SRATE); }
+    return 4 * sqrt(c * c + s * s) / n;
+}
+
+/* Duo: the second wave is where the knob says, distortion does not fold back; and one note at a time */
+static void test_duo(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    static const float LEAD[8] = {43.5f / 49, 0.5f, 0.86f, 0.68f, 0.3334f, 0.6667f, 0.2f, 0};
+    double f = 440 * pow(2, 7 / 12.0), all, rest = 0;
+    int i, k;
+    p.engine = E_DUO;
+    memcpy(p.k, LEAD, sizeof LEAD);
+    p.env[0] = 0; p.env[2] = 1; p.env[3] = 0; p.mono = 1;
+    patch(e, 0, &p);
+    CMD(OP_SET, F_SPACE, 0, 0, 0);
+    got = 0;
+    CMD(OP_NOTE_ON, 76, 0.8, 0, 0);
+    run(e, 400);
+    all = rms(left + 60 * BLOCK, 340 * BLOCK);
+    printf("Duo, E5 with a pulse 31 half steps above, overtones in dB:");
+    for (k = 1; k <= 12; k++) {
+        double best = 0, q;
+        for (q = -6; q <= 6; q += 0.7) best = fmax(best, tone(left + 60 * BLOCK, 340 * BLOCK, k * f + q));
+        printf(" %.0f", 20 * log10(best / (all * 1.414)));
+        if (k == 6) want(best > all * 1.0, "the second wave stands out six times as high");
+    }
+    {   /* everything that is not near an overtone (two waves 2 cents apart beat with each other close by), up to 18 kHz (a Hann window counts each strength 1.5 times) */
+        int n = 100 * BLOCK;
+        double at, step = (double)SRATE / n;
+        for (at = 40; at < 18000; at += step)
+            if (fabs(at / f - floor(at / f + 0.5)) * f > 120) rest += pow(tone(left + 60 * BLOCK, n, at), 2) / 2 / 1.5;
+    }
+    printf("\n  between them %.0f dB\n", 10 * log10(rest / (all * all)));
+    want(10 * log10(rest / (all * all)) < -60, "driven hard, and still clean between the overtones");
+    /* a second key takes over, letting it go brings the first one back */
+    p.k[1] = 0; p.k[3] = 0; p.k[4] = 0; p.k[2] = 1; p.k[6] = 0;
+    CMD(OP_ALL_OFF, -1, 0, 0, 0); run(e, 200);
+    patch(e, 0, &p);
+    CMD(OP_NOTE_ON, 57, 0.8, 0, 0); run(e, 60);
+    got = 0; CMD(OP_NOTE_ON, 69, 0.8, 0, 0); run(e, 200);
+    want(tone(left + 60 * BLOCK, 140 * BLOCK, 440) > 20 * tone(left + 60 * BLOCK, 140 * BLOCK, 220), "mono: the new note is alone");
+    got = 0; CMD(OP_NOTE_OFF, 69, 0, 0, 0); run(e, 200);
+    want(tone(left + 60 * BLOCK, 140 * BLOCK, 220) > 0.02, "mono: the key still down comes back");
+    CMD(OP_NOTE_OFF, 57, 0, 0, 0); run(e, 200); got = 0; run(e, 40);
+    want(rms(left, 40 * BLOCK) < 0.001, "mono: nothing hangs");
+    /* and any other sound can do it */
+    for (k = 0; k < E_COUNT; k++) {
+        if (k == E_SAMPLER || k == E_CHOPPER || k == E_DRAW) continue;
+        p = (patch_t)PLAIN; p.engine = k; p.mono = 1; p.env[3] = 0;
+        patch(e, 0, &p);
+        for (i = 0; i < 5; i++) { CMD(OP_NOTE_ON, 50 + 3 * i, 0.8, 0, 0); run(e, 9); }
+        for (i = 0; i < 5; i++) { CMD(OP_NOTE_OFF, 50 + 3 * ((i * 3) % 5), 0, 0, 0); run(e, 5); }
+        run(e, 260); got = 0; run(e, 40);
+        want(rms(left, 40 * BLOCK) < 0.002, "mono: nothing hangs, whatever the sound");
+    }
+    engine_free(e);
 }
 
 /* how loud each drum kind is, how long, and where its weight lies */
@@ -866,7 +932,7 @@ static void test_same(void)
 {
     static int16_t one[BLOCK * 2 * 700], two[BLOCK * 2 * 700];
     static float sum[SRATE * 3];
-    static const int WHAT[5] = {E_STORM, E_CHOIR, E_SWARM, E_ACID, E_STRING};
+    static const int WHAT[5] = {E_DUO, E_CHOIR, E_SWARM, E_ACID, E_STRING};
     engine_t *e = engine_new();
     int i, k, p, blocks = 700, diff = 0;
     double worst = 0;
@@ -942,6 +1008,7 @@ static void test_storm(void)
         case 17: case 18: {
             patch_t p;
             p.engine = rand() % E_COUNT;
+            p.mono = rand() & 1;
             for (i = 0; i < 8; i++) p.k[i] = (rand() % 101) / 100.0f;
             for (i = 0; i < 4; i++) { p.env[i] = (rand() % 101) / 100.0f; p.mot[i] = (rand() % 101) / 100.0f; p.fxp[i] = (rand() % 101) / 100.0f; }
             p.arp[0] = (float)(rand() % 7); p.arp[1] = (float)(rand() % 6); p.arp[2] = (float)(1 + rand() % 4); p.arp[3] = (rand() % 100) / 100.0f;
@@ -977,6 +1044,7 @@ int main(void)
     test_rack();
     test_fx_tape();
     test_engines();
+    test_duo();
     test_drums();
     test_sfx();
     test_rack2();
