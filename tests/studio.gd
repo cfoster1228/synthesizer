@@ -482,6 +482,9 @@ func _check_styles() -> void:
 		for key in ["bpm", "key", "scale", "swing", "kit", "parts", "pump", "patterns", "chain", "space"]:
 			if _norm(one[key]) != _norm(two[key]):
 				bad.append("%s: %s differs" % [style["id"], key])
+		for i in (one["patterns"] as Array).size():
+			if _moves_apart(one["patterns"][i], two["patterns"][i]) > 2:
+				bad.append("%s: the movements of pattern %d differ" % [style["id"], i + 1])
 		for lane in Patterns.LANES:
 			var used := false
 			for pat in one["patterns"]:
@@ -520,6 +523,11 @@ func _check_styles() -> void:
 	Patterns.set_extra(App.cur_pattern(), 4, 21, 1, 5)
 	App.cur_pattern()["lens"][1] = 28
 	App.set_knob(0, 0.11)
+	Moves.lane(App.cur_pattern(), 1)["fx2"] = Moves.from_text("3:20 9.5:77 21- 24.25:10", 32)
+	var wavy := Moves.points(App.cur_pattern(), 1, 2, true)          # as if drawn by hand
+	for i in 128:
+		wavy[i] = roundi(500.0 + 300.0 * sin(i * 0.21) + 90.0 * sin(i * 0.83))
+	var drawn := App.cur_pattern().duplicate(true)
 	var before := _norm(App.cur_pattern())
 	var path: String = App.library.save_style("Odd one")
 	expect("a style of one's own is in the list", not App.library.find_style(path.get_file().get_basename()).is_empty() and App.library.errors.is_empty())
@@ -529,8 +537,26 @@ func _check_styles() -> void:
 	if not expect("and nothing is lost in it", before == after):
 		print("    ", before.left(1500))
 		print("    ", after.left(1500))
+	var apart := _moves_apart(drawn, App.song["patterns"][0])
+	expect("not even in the movements of its knobs (%d thousandths apart)" % apart, apart <= 12)
 	DirAccess.remove_absolute(path)
 	App.library.scan()
+
+
+## How far the movements of two patterns are apart at worst, in thousandths.
+func _moves_apart(one: Dictionary, two: Dictionary) -> int:
+	var far := 0
+	for t in Patterns.LANES:
+		var a := Moves.lane(one, t)
+		var b := Moves.lane(two, t)
+		if a.keys().any(func(k) -> bool: return not b.has(k)) or a.size() != b.size():
+			return 1000
+		for key: String in a:
+			if (a[key] as Array).size() != (b[key] as Array).size():
+				return 1000
+			for i in (a[key] as Array).size():
+				far = maxi(far, absi(int(a[key][i]) - int(b[key][i])))
+	return far
 
 
 ## The same text for the same content, whatever the order and kind of numbers.
@@ -540,7 +566,7 @@ func _norm(v) -> String:
 		keys.sort()
 		var out: PackedStringArray = []
 		for k: String in keys:
-			if k == "octave" or k == "break":
+			if k == "octave" or k == "break" or k == "moves":        # those are allowed to be a hair apart
 				continue
 			var x = v.get(k, v.get(k.to_int()) if k.is_valid_int() else null)
 			if x is Dictionary and x.is_empty() or (x is float or x is int) and float(x) == 0.0:

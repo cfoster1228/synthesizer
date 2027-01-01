@@ -186,8 +186,17 @@ static func _fill(line: Array, from: float, to: float, a: float, b: float) -> vo
 		line[i] = clampi(roundi(lerpf(a, b, u) * FULL_SCALE), 0, int(FULL_SCALE))
 
 
-## The fewest corners that describe the line to within a percent or so.
+## The fewest corners that describe the line: exactly if it is made of a few
+## straight pieces, and to within a percent if a hand has drawn it.
 static func to_text(line: Array) -> String:
+	for near: float in [1.1, 4.0]:
+		var text := _to_text(line, near)
+		if text.count(":") <= 24:
+			return text
+	return _to_text(line, 9.0)
+
+
+static func _to_text(line: Array, near: float) -> String:
 	var out: PackedStringArray = []
 	var i := 0
 	while i < line.size():
@@ -198,7 +207,7 @@ static func to_text(line: Array) -> String:
 		while z + 1 < line.size() and int(line[z + 1]) >= 0:
 			z += 1
 		var corners := {i: true, z: true}
-		_corners(line, i, z, corners)
+		_corners(line, i, z, corners, near)
 		var order := corners.keys()
 		order.sort()
 		for q: int in order:
@@ -209,8 +218,8 @@ static func to_text(line: Array) -> String:
 	return " ".join(out)
 
 
-static func _corners(line: Array, a: int, z: int, out: Dictionary) -> void:
-	var far := 9.0
+static func _corners(line: Array, a: int, z: int, out: Dictionary, near: float) -> void:
+	var far := near
 	var at := -1
 	for i in range(a + 1, z):
 		var d := absf(float(line[i]) - lerpf(float(line[a]), float(line[z]), (i - a) / float(z - a)))
@@ -219,8 +228,8 @@ static func _corners(line: Array, a: int, z: int, out: Dictionary) -> void:
 			at = i
 	if at >= 0:
 		out[at] = true
-		_corners(line, a, at, out)
-		_corners(line, at, z, out)
+		_corners(line, a, at, out, near)
+		_corners(line, at, z, out, near)
 
 
 static func _short(v: float) -> String:
