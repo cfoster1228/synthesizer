@@ -26,7 +26,7 @@
 			"after": "Green teeth meet. There the two notes help each other."
 		},
 		{
-			"say": "Every third tooth of C meets every second tooth of G: 3 to 2. Simple numbers mean many meetings, and that sounds smooth. Pythagoras noticed it about 2500 years ago, on strings.",
+			"say": "Every third tooth of C meets every second tooth of G: 3 to 2. Simple numbers mean many meetings, and that sounds smooth. Pythagoras is said to have found that out on strings, 2500 years ago.",
 			"wait": "next",
 			"score": {"kind": "comb", "notes": [60, 67]}
 		},

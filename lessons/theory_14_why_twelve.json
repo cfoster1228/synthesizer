@@ -37,7 +37,7 @@
 			"score": {"kind": "circle", "seen": {"0": true, "7": true, "2": true, "9": true, "4": true}, "path": [[0, 1], [1, 2], [2, 3], [3, 4]], "words": ["C G D A E", "in order: C D E G A"]},
 			"choices": ["a major chord", "the pentatonic scale", "the blues"],
 			"wrong": "Count them: penta means five.",
-			"after": "Found on bone flutes and in folk songs all over the world. Now you know why."
+			"after": "Folk songs all over the world use it. Now you know why."
 		},
 		{
 			"say": "Add one more at each end, F on the left and B on the right.",

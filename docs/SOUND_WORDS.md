@@ -1,6 +1,6 @@
 # Words for sound
 
-The vocabulary behind the second course ("Talk about sound" in MENU, Lessons). The app has the same list, with a
+The vocabulary behind the course "Talk about sound" (MENU, Lessons). The app has the same list, with a
 button on every word that opens the lesson that plays it.
 
 It has one job: to let a person and Claude mean the same thing. The last column says what the word turns into when
@@ -151,7 +151,7 @@ These complaints sound alike and need different fixes:
 
 ## Songs and styles
 
-From the third course, [Know the genres](GENRES.md).
+From the course about genres, [Know the genres](GENRES.md).
 
 | Word | Means | Opposite | In the racer's kit |
 |---|---|---|---|

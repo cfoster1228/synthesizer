@@ -67,7 +67,7 @@
 			"after": "It stopped on V, with the door wide open."
 		},
 		{
-			"say": "In A minor the V would be E minor, and it hardly pulls. So for five hundred years people have borrowed a G# and made it major. Play it by hand: E G# B, then A C E.",
+			"say": "In A minor the V would be E minor, and it hardly pulls. So for over five hundred years people have borrowed a G# and made it major. Play it by hand: E G# B, then A C E.",
 			"wait": {"chords": ["E", "Am"]},
 			"do": [["key", 9], ["scale", "minor"], ["chord", 0]],
 			"score": {"kind": "family"},

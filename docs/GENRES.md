@@ -1,8 +1,8 @@
 # Know the genres
 
-The reference behind the third course ("Know the genres" in MENU, Lessons): how the music of the hard SF racer is
+The reference behind the course "The genres" (MENU, Lessons): how the music of the hard SF racer is
 put together, and the styles next door. The lessons play all of it; this page is for looking things up. The second
-half, [From jungle to trance](#from-jungle-to-trance), belongs to the fourth course.
+half, [From jungle to trance](#from-jungle-to-trance), belongs to the course of that name.
 
 Three kinds of facts are in here, and they are not equally solid:
 
@@ -106,7 +106,7 @@ synthetic break lacks the drummer, and there is no MC in the jungle and no rap i
 
 ## From jungle to trance
 
-The fourth course walks from the chopped break to the straight kick and on through its whole family. Every stop is a
+The course "Jungle to trance" walks from the chopped break to the straight kick and on through its whole family. Every stop is a
 style in MENU, Styles, to open and take apart. Tempos in brackets are what is written about the style; without
 brackets the number is only the one chosen here, because the sources give none.
 
@@ -173,7 +173,7 @@ not yet judged by ear.
   [Cymatics on song structure](https://cymatics.fm/blogs/production/edm-song-structure),
   [Native Instruments](https://blog.native-instruments.com/how-to-make-dubstep/)
 - Wave and hardwave: [Melodigging](https://www.melodigging.com/genre/hardwave)
-- The fourth course: Wikipedia on [trance](https://en.wikipedia.org/wiki/Trance_music),
+- Jungle to trance: Wikipedia on [trance](https://en.wikipedia.org/wiki/Trance_music),
   [uplifting trance](https://en.wikipedia.org/wiki/Uplifting_trance), [psytrance](https://en.wikipedia.org/wiki/Psychedelic_trance),
   [breakbeat hardcore](https://en.wikipedia.org/wiki/Breakbeat_hardcore), [happy hardcore](https://en.wikipedia.org/wiki/Happy_hardcore),
   [gabber](https://en.wikipedia.org/wiki/Gabber), [hardstyle](https://en.wikipedia.org/wiki/Hardstyle),

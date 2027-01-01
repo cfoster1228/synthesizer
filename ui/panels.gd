@@ -713,6 +713,7 @@ func _build_learn() -> void:
 				open("learn")))
 			if _practice != "":
 				_body.add_child(_practice_card(_practice))
+			_body.add_child(_button("Word list", open.bind("words")))
 		"sound":
 			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
 			_body.add_child(_button("Word list", open.bind("words")))
@@ -784,10 +785,10 @@ func _practice_card(id: String) -> Control:
 	return _row([words, less, more, go])
 
 
-## Every word of the second course, with a way back to the lesson that plays it.
+## The words of a course, each with a way back to the lesson that plays it.
 func _build_words() -> void:
 	_title.text = "Word list"
-	var data = Files.read_json("res://lessons/words.json")
+	var data = Files.read_json("res://lessons/words_theory.json" if _course == "theory" else "res://lessons/words.json")
 	_body.add_child(_button("Back to the lessons", open.bind("learn")))
 	for group: Dictionary in data["groups"]:
 		_body.add_child(_heading(group["name"]))
@@ -1258,10 +1259,11 @@ func _build_about() -> void:
 		_fill(_button("MY-FAM", func(): App.show_outside("https://github.com/davidamomusic/my-fam"))),
 		_fill(_button("FM-KICK", func(): App.show_outside("https://github.com/davidamomusic/fm-kick"))),
 	]))
-	_body.add_child(_heading("Godot Engine"))
-	_body.add_child(_label("Made with Godot, free under the MIT license.", false, 14))
+	_body.add_child(_heading("Godot Engine, and the signs on the sheet music"))
+	_body.add_child(_label("Made with Godot, free under the MIT license. Clefs, notes and rests are a selection from Leland, the music font of MuseScore, free under the SIL Open Font License. They go by another name here because that license asks for it.", false, 14))
 	_body.add_child(_row([
 		_button("License of David Amo's parts", _show_text.bind("res://core/amo/LICENSE", "Mozilla Public License 2.0")),
+		_button("License of the signs", _show_text.bind("res://ui/notes.license.txt", "SIL Open Font License 1.1")),
 		_button("Godot's licenses", _show_text.bind("", "Godot Engine")),
 	]))
 

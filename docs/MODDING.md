@@ -231,7 +231,11 @@ Each step can have:
 | `say_phone` | Other words to use on a phone, for steps that mention a mouse or keyboard |
 | `wait` | What must happen before moving on (table below). Leave it out for a NEXT button |
 | `do` | Set-up instructions carried out when the step starts (table below) |
-| `demo` | Notes the instrument plays: `[note, seconds]`, `[[notes], seconds]` for a chord, `[null, seconds]` for a rest |
+| `demo` | Notes the instrument plays: `[note, seconds]`, `[[notes], seconds]` for a chord, `[null, seconds]` for a rest. `"score"` plays what is on the sheet |
+| `score` | A sheet of music or a picture in the place of the screen and the knobs, see [Sheets and pictures](#sheets-and-pictures). It stays until another step brings a new one, or `do` has `["score"]` |
+| `choices` | Two to eight buttons with these words, for `wait` with `choose` |
+| `picks` | With `"choose": true`: a list of `do` instructions for every button |
+| `ear` | `true`: the keys stay dark during the demo until the step is done, and hints only say higher or lower |
 | `after` | Praise shown when the step is completed |
 | `keys` | Keys to light up (MIDI numbers). Filled in automatically from `wait` |
 | `hide_keys` | `true` to not light the answer |
@@ -239,8 +243,8 @@ Each step can have:
 | `fx` | FX pads (0 to 11, on the page that is open) to light up |
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
-| `wrong` | What to say to a wrong answer, for a step with `pick` or `section` |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `wrong` | What to say to a wrong answer, for a step with `pick`, `section` or `choose`. With `choose` it can be a list, one for each button |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -307,6 +311,19 @@ Several can be combined; all must be true.
 | `{"ruler": true}`, `{"run": 7}`, `{"shake": 0.6}` | The ruler is there instead of the keys; one finger has passed seven notes without lifting; it is that far up in the waves (0 to 1) |
 | `{"pump_above": 0.5}`, `{"swing_above": 0.2}` | The pump and the swing are at least that strong |
 
+| `{"choose": 1}` | The second of the `choices` was tapped. `{"choose": true}`: any of them |
+| `{"read": true}` | Every note on the sheet was played, in order, as slowly as you like |
+| `{"tap": true}`, `{"perform": true}` | One round of the sheet in time with the music: tapped on any pad or key, or played on the right keys. `"loose": 2.2` allows for more ticks of imprecision (1.7 otherwise; a quarter has 12) |
+| `{"place": [60, 67]}` | Those notes were tapped onto a sheet with `"touch": true` |
+| `{"walk": [0, 7, 2]}` | C, G and D were played in that order, in any octave, or tapped on the `circle` |
+| `{"chords": ["Am", "F", "C"]}` | Those chords were played one after another. `"travel": 7` allows no more than seven half steps of movement from one to the next |
+| `{"chord_is": "C/E"}` | That chord is being held, with that note at the bottom |
+| `{"path": 8, "end": "C"}` | Any eight chords, the last one C |
+| `{"pairs": 5}` | Five different distances between two held notes |
+| `{"paper": true}` | SCORE is on in the big grid |
+| `{"melody": ["lands", "steps"]}` | The current track is a tune with these qualities: `lands`, `steps`, `peak`, `returns`, `breathes`, `home`, `open`, `asks`, `range`, and for a bass `roots` and `walks`. `"least": 10` also wants ten notes, `"need": 5` keeps the hints back until there are five |
+| `{"ticks": 5}` | Any five of the first six of them |
+
 ### `do` instructions
 
 Each is a small list: `["mode", "drum"]`.
@@ -332,7 +349,9 @@ octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `
 `"fxp"` or `"fxp2"`, which one, value), `mono` (1: one note at a time, 2: tied, 0: many), `ruler` (true: the strip in place of the keys), `part_level`, `width` (part, value), `pump` (how
 deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
 `section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
-`filter` (section, 0 to 2), `song_loop`, and `fresh`: an empty instrument.
+`filter` (section, 0 to 2), `song_loop`, `track_len` (`"a"`, steps: this track starts over after
+so many), `paper` (true: the big grid as sheet music), `keep` (a name: saves a copy of what the
+lesson has led to among the projects), and `fresh`: an empty instrument.
 
 For listening lessons: `names` (what is on each tape track; also empties the tape),
 `tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
@@ -346,14 +365,51 @@ those, looped, without a map), `map` (name, and if you like a list of names to l
 through: a map without sound), `stay` (first bar, bars: loops them), `run` (bar: plays on
 from there to the end), `mark` (first bar, bars: points at them; `["mark"]` stops).
 
-A lesson can also have `"course": "sound"`, `"genres"` or `"road"` to appear in the second,
-third or fourth course, and an `"ending"`, said after the last lesson.
+A lesson can also have `"course": "theory"`, `"sound"`, `"genres"` or `"road"` to appear in one
+of the other courses, and an `"ending"`, said after the last lesson.
 
 The built-in lessons in `lessons/` use all of these.
 
+### Sheets and pictures
+
+```json
+"score": {"text": "C4:q E4 G4:h | r:q F4:e. G4:s E4+G4+C5:h", "names": true}
+```
+
+A note is a letter, `#` or `b` if needed, and an octave; `+` puts notes on one stem, `r` is a
+rest, and `x` a tap without a pitch. After a colon comes its length: `w` `h` `q` `e` `s` for whole,
+half, quarter, eighth and sixteenth, with `.` for a dot, `t` for one of three, `~` for a tie to the
+next note. The length stays the same until another one comes. Bar lines (`|`) are for your own
+eyes. What the signature says is read from KEY and SCALE.
+
+| Field | Meaning |
+|---|---|
+| `kind` | `"notes"` (this is what you get without one), `"rhythm"` (one line, no pitches), or a picture, see below |
+| `track` | Instead of `text`: a track of the pattern, `"a"` to `"d"` |
+| `clef` | `"treble"`, `"bass"` or `"grand"` for both. Chosen by itself if left out |
+| `beats` | 3 for a waltz; 4 otherwise |
+| `names`, `count`, `numbers` | Write the names, the counting (1 e & a) or the numbers of the scale underneath |
+| `above` | Words over the notes: `[[tick, "Am"], ...]`. A quarter has 12 ticks, a bar 48 |
+| `lines` | On how many lines to print it |
+| `line` | `true`: a red line moves with the music |
+| `touch` | `true`: a finger can put notes on the staff |
+| `no_meter` | `true`: no 4/4 at the front |
+
+The pictures follow what is being played:
+
+| `kind` | Shows | Its fields |
+|---|---|---|
+| `comb` | The overtones of one or two notes, and where they meet | `notes`, `lit` (numbers of teeth), `mix` (`true`: as loud as they are in the chosen sound, for sounds drawn from overtones), `empty` (what to say before a note is played) |
+| `circle` | The twelve notes in fifths | `words` (lines beside it), `seen`, `path` |
+| `fifths` | The same as a row, with a window over the key | `tap_key` (`true`: a tap changes the key) |
+| `family` | The seven chords of the key, sorted by what they do. A tap plays one | |
+| `voices` | The last chords, and how far each voice had to move | `columns`, `chords` (to show some from the start) |
+| `tune` | The current track as a line over the chords of the others | `empty` |
+| `coach` | A list of what makes a tune work, with ticks | `rules` |
+
 ### Songs and their maps
 
-`lessons/songs.json` holds the examples of the third course. One of them, shortened:
+`lessons/songs.json` holds the examples of the course about genres. One of them, shortened:
 
 ```json
 "phonk": {
