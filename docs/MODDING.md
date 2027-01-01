@@ -244,7 +244,7 @@ Each step can have:
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick`, `section` or `choose`. With `choose` it can be a list, one for each button |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `tricks`, `trick_back` (or any other trick), `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `patch_bay`, `plug_wobble` (any source), `socket_k2` (any socket), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `tricks`, `trick_back` (or any other trick), `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -321,6 +321,7 @@ Several can be combined; all must be true.
 | `{"path": 8, "end": "C"}` | Any eight chords, the last one C |
 | `{"pairs": 5}` | Five different distances between two held notes |
 | `{"paper": true}` | SCORE is on in the big grid |
+| `{"plug": ["k2", "wobble"]}` | The chosen sound has a cable from Wobble to its third knob. `true`: any cable at all |
 | `{"tricks": true}`, `{"trick": "back"}` | The tape tricks are open; that one has been done: `back`, `half`, `double`, `earlier`, `later`, `fade_in`, `fade_out`, `again`, `bounce` or `undo`. A list means any of them, `"times": 3` so often |
 | `{"catching": true}`, `{"moves_view": true}` | CATCH is on; MOVES is on in the big grid |
 | `{"moves": "k0", "span": 0.3}` | That knob of the current track moves by itself, over at least so much of its range, and no finger is on it. `""` is any knob. With `"rises": 0.4` the line has to fill the pattern and end that much higher than it began. Names as in [the moves of a style](#4-styles) |
@@ -350,7 +351,8 @@ For tracks, songs and styles: `style` (id, pattern from 1, and the parts to hear
 `note_track` (`"a"`), `notes` (`"a"`, a line in [the words of a style](#4-styles)), `beat`
 (`"kick"`, `"x...x...x...x..."`), `bars`, `sound`, `kit`, `swing`, `arp` (kind, speed,
 octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `"mot"`,
-`"fxp"` or `"fxp2"`, which one, value), `mono` (1: one note at a time, 2: tied, 0: many), `ruler` (true: the strip in place of the keys), `part_level`, `width` (part, value), `pump` (how
+`"fxp"` or `"fxp2"`, which one, value), `mono` (1: one note at a time, 2: tied, 0: many), `plug` (`"k2"`, `"wobble"`, 0.4: a cable of the
+chosen sound; without a source it comes out, and `["plug"]` takes out all), `ruler` (true: the strip in place of the keys), `part_level`, `width` (part, value), `pump` (how
 deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
 `section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
 `filter` (section, 0 to 2), `song_loop`, `track_len` (`"a"`, steps: this track starts over after
@@ -516,7 +518,7 @@ middle), `width`, `space`. Eight for each track at most.
 | Field | Meaning |
 |---|---|
 | `kit`, `drums` | A kit from the list, and changes to single drums: `kind`, `tune`, `decay`, `tone`, `level` |
-| `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp`, `mono` as in a sound file |
+| `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp`, `mono`, `cables` as in a sound file |
 | `drums_part`, `keys_part` | The same faders for the drums and your own hands |
 | `pump` | How deep, how long in beats, set off by the `"kick"` or every `"beat"` |
 | `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `moves` turns knobs, see above; `fine` holds what the signs can't say; `fam` is FAM's part |
@@ -543,6 +545,11 @@ MOTION, all from 0 to 1. `fx` and `fx2` count through the list of effects (0 is 
 and `fxp2` are their knobs. `arp` is kind, speed, octaves, length. `trim` makes the sound
 as loud as its neighbors. `mono` 1 plays one note at a time, 2 ties them (the tone goes on and only its pitch changes). A drawn wave is `wave`, 64 numbers from -1 to 1.
 
+`cables` are the sound's patch cables, one for each socket at most:
+`"cables": {"k2": ["wobble", 0.35], "level": ["kick", -0.8]}`. The sockets are `k0` to `k7`,
+`pitch` and `level`, the sources `note`, `touch`, `volume`, `snap`, `wobble`, `tide`, `stairs`,
+`random` and `kick`, and the number is how strongly it pulls, from -1 to 1.
+
 A kit is `{"name": "...", "kit": [[kind, tune, decay, tone, level], ...]}` with eight rows.
 The kinds are numbered as in `KINDS` in `core/sounds.gd`.
 
@@ -556,7 +563,8 @@ places to start reading:
 | File | What you can change there |
 |---|---|
 | `core/song.gd` | The project, and the list of ways to make a sound |
-| `core/sounds.gd` | The 123 sounds, the kinds of drum and the kits |
+| `core/sounds.gd` | The 136 sounds, the kinds of drum and the kits |
+| `core/patch_cables.gd`, `core/moves.gd` | What a cable can connect; the movements of knobs in a pattern |
 | `core/box.gd` | The words home-made controllers can say |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
 | `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |

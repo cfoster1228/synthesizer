@@ -1372,13 +1372,29 @@ func _push_sound() -> void:
 
 # ============================================================ sound choices
 
+## Another sound can have other pages (MORE is only there for eight knobs). Stay on the
+## page that was open, or go to the first one if it is not there any more. In the patch bay,
+## choose a socket that has a cable.
+func _stay_on(open: String) -> void:
+	var at := pages().find(open)
+	var moved: bool = open != page_name() or at < 0
+	page = maxi(at, 0)
+	var c: Dictionary = slot()["cables"]
+	if not c.has(sel_socket) and not c.is_empty():
+		sel_socket = String(c.keys()[0])
+	elif not Plugs.sockets(engine_info()["knobs"]).has(sel_socket):
+		sel_socket = "level"
+	if moved:
+		changed.emit("page")
+
 ## Choose one of the project's eight sounds. The note track being worked on
 ## plays it from now on.
 func set_slot(i: int) -> void:
+	var open := page_name()
 	i = clampi(i, 0, Cfg.SLOTS - 1)
 	song["slot"] = i
 	song["tracks"][int(song["lane"])] = i
-	page = mini(page, pages().size() - 1)
+	_stay_on(open)
 	apply_patch()
 	changed.emit("slot")
 	changed.emit("knobs")
@@ -1386,13 +1402,14 @@ func set_slot(i: int) -> void:
 
 ## Choose the note track to work on, A (0) to D (3). The keys play its sound.
 func set_note_track(t: int) -> void:
+	var open := page_name()
 	t = clampi(t, 0, Patterns.LANES - 1)
 	song["lane"] = t
 	song["slot"] = int(song["tracks"][t])
 	sel_part = 1 + t
 	sel_step = -1
 	_step_open = false
-	page = mini(page, pages().size() - 1)
+	_stay_on(open)
 	apply_patch()
 	changed.emit("slot")
 	changed.emit("steps")
@@ -1403,6 +1420,7 @@ func set_engine(id: String) -> void:
 	var s := slot()
 	if String(s["engine"]) == id:
 		return
+	var open := page_name()
 	s["engine"] = id
 	var k := Song.default_engine_knobs(id)
 	while k.size() < 8:
@@ -1411,7 +1429,7 @@ func set_engine(id: String) -> void:
 	s["cables"] = {}
 	s["trim"] = 1.0
 	s["name"] = String(Song.ENGINES[Song.engine_index(id)]["name"])
-	page = mini(page, pages().size() - 1)
+	_stay_on(open)
 	_push_sample(int(song["slot"]))
 	apply_patch()
 	changed.emit("slot")
@@ -1450,11 +1468,12 @@ func plug_sources() -> PackedFloat32Array:
 
 ## Put a ready-made sound (see core/sounds.gd) into the chosen slot.
 func load_sound(sound: Dictionary) -> void:
+	var open := page_name()
 	var i := int(song["slot"])
 	song["slots"][i] = Song.repair_sound(sound.duplicate(true))
 	samples.erase(i)
 	_samples_dirty = true
-	page = mini(page, pages().size() - 1)
+	_stay_on(open)
 	_push_sample(i)
 	apply_patch()
 	changed.emit("slot")
@@ -1463,12 +1482,13 @@ func load_sound(sound: Dictionary) -> void:
 
 ## Put a sound slot back to its factory preset.
 func reset_slot(i: int) -> void:
+	var open := page_name()
 	i = clampi(i, 0, Cfg.SLOTS - 1)
 	song["slots"][i] = Song.repair_sound((Song.PRESETS[i] as Dictionary).duplicate(true))
 	samples.erase(i)
 	_samples_dirty = true
 	_push_sample(i)
-	page = mini(page, pages().size() - 1)
+	_stay_on(open)
 	for t in Patterns.LANES:
 		if int(song["tracks"][t]) == i:
 			apply_track(t)

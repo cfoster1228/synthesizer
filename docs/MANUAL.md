@@ -53,7 +53,7 @@ jungle to trance. Take one apart.
 
 | Control | What it does |
 |---|---|
-| SOUND | The eight sounds of this project. Tap the name for the list of 123, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
+| SOUND | The eight sounds of this project. Tap the name for the list of 136, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
 | EFFECT | One effect of ten. A second one waits on the page EFFECT 2 |
 | OCTAVE | Slides the keys lower or higher |
 | LOCK | Scale lock: keys outside the scale play the nearest scale note |
@@ -66,7 +66,8 @@ When the chosen sound belongs to a track of the pattern, the box says so
 Knob pages: **SOUND** (and **MORE**) are the sound's own knobs. **ENVELOPE**
 is Attack, Decay, Sustain, Release. **MOTION** is Speed (of the wobble),
 Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide (sliding
-between notes). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
+between notes). **CABLES** lets other things turn the knobs, see
+[Patch cables](#patch-cables). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
 which come one after the other. **ARP** takes the keys you hold and plays them
 one after the other: up, down, both, by dice, in the order you pressed them,
 or all together as a rhythm. While it is off, **Keys** next to it has three settings:
@@ -125,6 +126,36 @@ or all together as a rhythm. While it is off, **Keys** next to it has three sett
 
 **To keep a sound of your own**, open the list, give it a name under *Keep this
 sound* and save. It turns up in every project, under *Mine*.
+
+#### Patch cables
+
+The page CABLES is a patch bay for the chosen sound. What is plugged in there keeps
+turning a knob while a note sounds, and every note has cables of its own, so the notes of
+a chord can go different ways.
+
+- **Drag** from the top row to the bottom row, or tap one and then the other.
+- **AMOUNT** is how strongly the chosen cable pulls. Left of the middle it pulls the other
+  way, and the cable is striped. Tap a plug to choose its cable.
+- **Pull** the plug away to take it out. A new cable pushes an old one out of its socket.
+- A tap on a source says what it does, and its light shows what it is doing.
+
+| Source | Gives |
+|---|---|
+| Note | How high the key is |
+| Touch | How hard it was hit: on the screen, further down on the key is harder |
+| Volume | The loudness of the note, as ENVELOPE shapes it |
+| Snap | The first moment of a note, then nothing |
+| Wobble | A wave, as fast as SPEED |
+| Tide | A wave so slow that it takes four bars |
+| Stairs | A new height by chance on every step |
+| Random | A new height by chance for every note |
+| Kick | Each hit of a kick drum |
+
+Below are the sound's own knobs, its **Pitch** (up to an octave, and fine for small
+amounts) and its **Level**. Good first tries: Wobble to Cutoff, Random a little to Pitch for
+an old synth that drifts, Kick to Level for a pad that makes room for the drums, Snap to
+Pitch for a drum. Thirteen sounds in the list come with cables, from Tidal Pad to Film
+Computer. Cables are kept with the sound.
 
 #### The ruler
 

@@ -16,7 +16,7 @@ const SOURCES := [
 	{"id": "snap", "name": "Snap", "low": false, "about": "the first moment of a note, gone again at once"},
 	{"id": "wobble", "name": "Wobble", "low": true, "about": "a wave, as fast as the knob Speed"},
 	{"id": "tide", "name": "Tide", "low": true, "about": "a wave so slow that it takes four bars"},
-	{"id": "stairs", "name": "Stairs", "low": true, "about": "a new height by chance on every step, in time"},
+	{"id": "stairs", "name": "Stairs", "low": true, "about": "a new height by chance on every step"},
 	{"id": "random", "name": "Random", "low": true, "about": "a new height by chance for every note"},
 	{"id": "kick", "name": "Kick", "low": false, "about": "every time a kick drum hits"},
 ]

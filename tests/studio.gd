@@ -534,8 +534,19 @@ func _check_plugs() -> void:
 	await App.load_project("test-plugs")
 	expect("and so does a project", App.slot()["cables"] == {"k0": ["tide", -0.25], "level": ["kick", -0.8]})
 	App.delete_project("test-plugs")
+	App.set_mode("synth")
+	App.set_page(App.pages().find("CABLES"))
+	App.library.use_sound("Disco Tom")
+	await frames(2)
+	expect("a sound with fewer pages stays on the page that was open", App.page_name() == "CABLES" and bay.is_visible_in_tree() and App.sel_socket == "pitch")
+	App.library.use_sound("Warm Keys")
+	App.set_page(App.pages().find("MORE"))
+	App.library.use_sound("Disco Tom")
+	await frames(2)
+	expect("or goes to the first if it has none like it", App.page_name() == "SOUND" and not bay.is_visible_in_tree() and main.knobs[0].is_visible_in_tree())
+	App.library.use_sound("Undertow")
 	App.set_engine("glass")
-	expect("another way to make the sound starts without", App.slot()["cables"].is_empty() and bay._sockets().size() == 6)
+	expect("another way to make the sound starts without cables", App.slot()["cables"].is_empty() and bay._sockets().size() == 6)
 
 
 func _check_second_pads() -> void:

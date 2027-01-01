@@ -45,18 +45,18 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 
 | | |
 |---|---|
-| **SYNTH** | 123 sounds, made thirteen ways: from a grand piano, a harp and an accordion to seven saws for trance, an acid box, a choir, a rave hoover and a jar of bees; a wave you draw with a finger, and anything you record, whole or in slices. Two effects and an arpeggiator for each |
+| **SYNTH** | 136 sounds, made thirteen ways: from a grand piano, a harp and an accordion to seven saws for trance, an acid box, a choir, a rave hoover and a jar of bees; a wave you draw with a finger, and anything you record, whole or in slices. Two effects, an arpeggiator and a patch bay for each: run cables from waves, luck, your touch or the kick drum to any knob |
 | **The ruler** | A strip to slide on instead of keys: one tone without gaps, vibrato at the upper edge, and numbers instead of note names |
 | **DRUM** | 14 kits out of 40 kinds of drum, patterns of up to four bars with accents, rolls, chance and swing, and rhythm makers |
 | **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
-| **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in that knows the chord of every moment, the same as sheet music, and CATCH, which writes down what you play |
+| **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in that knows the chord of every moment, the same as sheet music, and CATCH, which writes down what you play and how you turn the knobs |
 | **SONG** | Patterns in a row, with parts that rest, filters that open, fills and builds in between |
-| **TAPE** | Four tracks: record, layer, undo a take, loop a section or run straight on |
+| **TAPE** | Four tracks: record, layer, undo a take, loop a section or run straight on. And the old tricks: backwards, half speed, double speed, fades, copies, four tracks bounced onto one |
 | **FX** | 24 effects to hold while the music plays (stutter, filter, riser, record stop, freeze...) and five finishers. The tape remembers what you did |
 | **MIX** | A fader for every part, panning, width, reverb, and a pump that makes everything breathe with the kick |
 | **Scale lock and chords** | Pick a key and scale; wrong notes become impossible and one key can play a whole chord |
 | **Styles** | 24 finished little pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and one pop tune played by two bees |
-| **Lessons** | Twenty-six interactive lessons, from "what is a note" to a finished, exported song |
+| **Lessons** | Twenty-nine interactive lessons, from "what is a note" to a finished, exported song |
 | **Music theory** | A second course, twenty-seven lessons: reading rhythms and notes, why some notes get along, keys and moods, chords that move, and writing tunes of your own, with a coach who listens. And six kinds of practice rounds for eyes, ears and fingers, with new questions every time |
 | **Talk about sound** | A third one, thirteen short listening lessons: compare two versions, learn the word for the difference |
 | **Know the genres** | A fourth one, fifteen lessons on how songs are put together: maps of whole tracks to play, tap and rebuild, for atmospheric breakcore and six styles around it |

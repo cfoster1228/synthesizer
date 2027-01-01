@@ -45,6 +45,7 @@ What they had and Sprocket lacked, and what became of it:
 | Patterns longer than a bar, chained into songs | One, two or four bars, sixteen patterns, SONG with sections that rest, open and build |
 | A step that plays twice, sometimes, or with its own setting | Repeats, chance, slides, accents and a filter of its own for every step |
 | Playing into the pattern | CATCH |
+| A modulation matrix | Patch cables for every sound: nine sources, up to ten sockets, one page. A table of numbers would do the same, but nobody would play with it |
 | Knob movements that are recorded and edited | CATCH for the hand, MOVES for the line, in every pattern and for every knob of a track |
 | A mixer with sidechain | A fader, pan, width and Space for each part, and the PUMP |
 | Genre staples: supersaw, acid box, hoover, vocal synth, chopped breaks | Six new ways to make a sound: Storm, Acid, Swarm, Choir, Draw, Chopper |
@@ -57,7 +58,7 @@ What they had and Sprocket lacked, and what became of it:
 
 Left out on purpose: compressors and equalizers for every part (the
 styles are balanced already, and beginners would have three more pages of
-knobs), modulation matrices (FAM's cables give a taste), and plug-ins.
+knobs), and plug-ins.
 
 ### What comes from David Amo
 
@@ -250,17 +251,18 @@ Everything here was run with Godot 4.8, automatically.
 | The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
 | The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 13 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
+| Cables, moving knobs, tape tricks | Every source into every socket of every way to make a sound; movements recorded, drawn, saved and played back; each trick compared sample by sample | A cable pulls each note by itself and in time, and a sound without cables is the same as before, bit for bit; movements come back within a hundredth of the way; a bounced tape sounds like the four tracks, undo brings back every bit |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
 | Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
-| Loudness | All 123 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Loudness | All 136 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
 | Sounds named after instruments | 14 of them against [free recordings](https://github.com/sgossner/VCSL) of the real ones (Versilian Community Sample Library) | 6 to 12 decibels apart for eleven of them: saxophone, didgeridoo, vibraphone, harmonica, zither, recorder, harp, strumstick, harpsichord, both pianos. 14 to 16 for the FM piano, the pipe organ and the xylophone |
-| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave and a beat, patching a cable, two faders at once, playing into the pattern |
+| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave, a beat and the movement of a knob, patching a cable, two faders at once, playing into the pattern |
 | No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
-| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 791 steps of the 104 lessons, wrong answers, wrong notes and tunes of its own included |
+| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 820 steps of the 107 lessons, wrong answers, wrong notes and tunes of its own included |
 | What it knows about music | Every key and scale spelled, every chord on every note, lines printed and read back, taps a little early and late, good and bad tunes, 1200 practice questions | All as in the book |
 | Every practice round | The same script, at every level | All 27, and no round asks what the one before asked |
 | The words of the lessons | Every WORD IN CAPITALS is looked for on the screen while its step is shown | All there |
@@ -333,14 +335,11 @@ Roughly in the order they seem most worth doing.
 
 - Listening. The sounds, kits and styles were balanced by numbers; a pair of
   ears will want to change some.
-- Cables for every sound: plug the wobble, the loudness of a note or a random number
-  into any knob, as FAM's cables do for FAM.
-- Tape tricks: half speed, reverse, bouncing tracks together.
-- Moving knobs recorded into a pattern, not only one per step.
 - A visual for songs, to look at while they play.
 
 **Later**
 
+- A rack: a mode with modules to choose, and cables that carry the sound itself.
 - MIDI on Android (Godot has no way to hear it yet; it needs a small add-on).
 - A portrait layout for phones.
 - Sound-engine mods as drop-in files, like screens are now.

@@ -332,8 +332,7 @@ func _solve(lp: Node) -> void:
 			target = maxf(float(w["below"]) - 0.08, 0.0)
 		App.set_knob(i, target)
 	if w.has("any_knob"):
-		var cur := float(App.knob_info()[0]["value"])
-		App.set_knob(0, cur + (0.3 if cur < 0.6 else -0.3))
+		_turn_any()
 	if w.has("note"):
 		await _tap(int(w["note"]))
 	if w.has("seq"):
@@ -672,6 +671,14 @@ func _move_a_knob(key: String) -> void:
 
 
 func _solve_studio(w: Dictionary) -> void:
+	if w.has("plug"):                    # a finger pulls the cable from one to the other
+		var bay: Control = main.bay
+		var from: Vector2 = bay._source_pos(App.Plugs.source_index(String(w["plug"][1])))
+		var to: Vector2 = bay._socket_pos(bay._sockets().find(String(w["plug"][0])))
+		bay._pointer(7, from, 0)
+		bay._pointer(7, to, 1)
+		await _frames(1)
+		bay._pointer(7, to, 2)
 	if w.has("tricks"):
 		App.set_tricks(bool(w["tricks"]))
 	if w.has("trick"):
@@ -756,6 +763,8 @@ func _solve_studio(w: Dictionary) -> void:
 	if w.has("arp_on"):
 		App.set_knob(0, 1.0 / 6.0)
 	if w.has("held"):
+		if w.has("any_knob"):
+			_turn_any()
 		for i in int(w["held"]):
 			App.press("held%d" % i, 60 + 3 * i)
 		await _frames(4)
@@ -763,6 +772,15 @@ func _solve_studio(w: Dictionary) -> void:
 			App.release("held%d" % i)
 	if (w.has("song_at") or w.has("any_song_at")) and not App.engine.playing:
 		App.toggle_play()
+
+
+## The first knob that does something here.
+func _turn_any() -> void:
+	for i in 4:
+		if not App.knob_info()[i].get("off", false):
+			var cur := float(App.knob_info()[i]["value"])
+			App.set_knob(i, cur + (0.3 if cur < 0.6 else -0.3))
+			return
 
 
 ## FAM and the FX pads.

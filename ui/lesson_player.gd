@@ -764,6 +764,14 @@ func _do(action) -> void:
 			App.slot()[String(v)][int(a[2])] = float(a[3])
 			App.apply_patch()
 			App.changed.emit("knobs")
+		"plug":                 # ["plug", "k2", "wobble", 0.4]: a cable of the chosen sound, ["plug"] takes all out
+			if v == null:
+				App.slot()["cables"] = {}
+				App.apply_patch()
+				App.changed.emit("plugs")
+				App.changed.emit("knobs")
+			else:
+				App.set_plug(String(v), String(a[2]) if a.size() > 2 else "", float(a[3]) if a.size() > 3 else 9.0)
 		"mono":                 # ["mono", 1]: 0 many notes, 1 one at a time, 2 one and tied
 			App.slot()["mono"] = clampi(int(v), 0, 2)
 			App.apply_patch()
@@ -1842,6 +1850,9 @@ func _check() -> bool:
 				ok = float(App.song["pump"]["amount"]) >= float(v)
 			"swing_above":
 				ok = float(App.song["swing"]) / 0.66 >= float(v)
+			"plug":                      # ["k2", "wobble"]: this cable of the chosen sound, or just any (true)
+				var plugs: Dictionary = App.slot()["cables"]
+				ok = not plugs.is_empty() if v is bool else plugs.has(String(v[0])) and String(plugs[String(v[0])][0]) == String(v[1])
 			"tricks":
 				ok = App.tricks_open == bool(v)
 			"trick":                     # one of these tricks has been done, as often as "times" says
