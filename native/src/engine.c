@@ -489,7 +489,7 @@ int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int
     static float *made[TRACKS][TAPE_CHUNKS];
     static uint8_t swap[TRACKS][TAPE_CHUNKS];
     tape_t *t = &e->tape;
-    int64_t n = to - from, lo = from, i;
+    int64_t n = to - from, lo = from, len = n, i;
     uint32_t mask = 0;
     float gain[TRACKS] = {0}, *src, *out;
     int k, c, ok = 1;
@@ -533,10 +533,14 @@ int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int
     } else {
         if (from < 0 || n < 2 * BLOCK || to > TAPE_MAX)
             return 0;
-        if (what == TRICK_AGAIN && (lo = to) + n > TAPE_MAX)
-            return 0;
+        if (what == TRICK_AGAIN) {      /* a block more: loops end on whole blocks, and two rounds can be one block longer */
+            lo = to;
+            len = n + BLOCK;
+            if (lo + len > TAPE_MAX)
+                return 0;
+        }
         src = malloc((size_t)n * sizeof(float));
-        out = malloc((size_t)n * sizeof(float));
+        out = malloc((size_t)len * sizeof(float));
         for (k = 0; k < TRACKS && src && out; k++) {
             int any = 0;
             if (what != TRICK_AGAIN && k != track)
@@ -548,9 +552,10 @@ int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int
                 continue;
             mask |= 1u << k;
             trick_on(what, src, out, n, step);
-            for (c = (int)(lo / CHUNK); c <= (int)((lo + n - 1) / CHUNK) && ok; c++) {
+            memcpy(out + n, src, (size_t)(len - n) * sizeof(float));
+            for (c = (int)(lo / CHUNK); c <= (int)((lo + len - 1) / CHUNK) && ok; c++) {
                 int64_t base = (int64_t)c * CHUNK, a = lo > base ? lo : base;
-                int64_t b = lo + n < base + CHUNK ? lo + n : base + CHUNK;
+                int64_t b = lo + len < base + CHUNK ? lo + len : base + CHUNK;
                 float *m = malloc(CHUNK * sizeof(float));
                 if (!m) {
                     ok = 0;

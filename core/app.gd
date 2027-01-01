@@ -993,6 +993,7 @@ func set_mode(m: String) -> void:
 	page = 0
 	sel_step = -1
 	big = false
+	tricks_open = false
 	held_steps.clear()
 	_step_open = false
 	if m == "song":
@@ -3195,6 +3196,7 @@ func map_go(bar: float) -> void:
 
 
 func toggle_record() -> void:
+	_trick_before = {}
 	engine.rec_track = int(song["track"])
 	if not engine.playing:
 		_song_run(mode == "song")
@@ -3236,11 +3238,89 @@ func toggle_mute(t: int) -> void:
 
 func undo_take() -> void:
 	var ok: bool = engine.tape_undo()
-	toast.emit("Last take removed." if ok else "Nothing to undo.")
+	var trick: bool = ok and not _trick_before.is_empty()
+	if trick:                                # the mixer and the loop go back as well
+		for key: String in _trick_before:
+			song[key] = _trick_before[key]
+		apply_mix()
+		_apply_loop()
+		changed.emit("mix")
+		changed.emit("knobs")
+	_trick_before = {}
+	toast.emit("The trick is taken back." if trick else "Last take removed." if ok else "Nothing to undo.")
 	changed.emit("tape")
 
 
+# ---- tricks: what can be done to the tape afterwards
+
+signal trick_done(what: String)
+## Their tiles are there instead of the keys.
+var tricks_open := false
+var _trick_before: Dictionary = {}       # what the last trick changed in the project besides the tape
+
+func set_tricks(on: bool) -> void:
+	tricks_open = on
+	changed.emit("layout")
+
+
+## "back", "half", "double", "earlier", "later", "fade_in", "fade_out": the chosen track
+## in the bars of the loop. "again": a copy of the loop behind it, on all tracks.
+## "bounce": all that is heard onto the chosen track. "undo".
+func tape_trick(what: String) -> void:
+	var t := int(song["track"])
+	if what == "undo":
+		undo_take()
+		trick_done.emit(what)
+		return
+	if engine.recording or engine.count_in_left > 0:
+		toast.emit("Not while the tape is recording.")
+		return
+	var first := int(song["loop_start"]) + 1
+	var bars := int(song["loop_bars"])
+	var where := "bar %d" % first if bars == 1 else "bars %d to %d" % [first, first + bars - 1]
+	# the bars of the loop, whether it is on or not
+	var bar: float = engine.samples_per_step() * Cfg.STEPS
+	var a := floori((first - 1) * bar / Cfg.BLOCK) * Cfg.BLOCK
+	var b := floori((first - 1 + bars) * bar / Cfg.BLOCK) * Cfg.BLOCK
+	var step := roundi(engine.samples_per_step())
+	var ok: bool = engine.tape_trick("turn" if what in ["earlier", "later"] else what, t, a, b, -step if what == "earlier" else step)
+	if not ok:
+		if what == "again" and [0, 1, 2, 3].any(func(k: int) -> bool: return engine.tape_has(k)):
+			toast.emit("There is nothing in %s, or no room behind them." % where)
+		elif what == "bounce" or not engine.tape_has(t):
+			toast.emit("There is nothing on the tape yet. Press REC first." if what == "bounce" or what == "again" else "There is nothing on track %d yet. Tricks are for what has been recorded." % (t + 1))
+		else:
+			toast.emit("Track %d is empty in %s, where the loop is." % [t + 1, where])
+		return
+	_trick_before = {}
+	if what == "again":
+		_trick_before = {"loop_bars": bars}
+		song["loop_bars"] = mini(bars * 2, 64)
+		_apply_loop()
+	elif what == "bounce":
+		for key: String in ["levels", "pans", "mutes"]:
+			_trick_before[key] = (song[key] as Array).duplicate()
+		song["levels"][t] = 0.8
+		song["pans"][t] = 0.0
+		song["mutes"][t] = 0
+		apply_mix()
+		changed.emit("mix")
+	toast.emit({
+		"back": "Track %d now runs backwards in %s." % [t + 1, where],
+		"half": "Half speed: the first half of %s takes as long as all of it did." % where,
+		"double": "Double speed: %s go by twice." % where if bars > 1 else "Double speed: %s goes by twice." % where,
+		"earlier": "Track %d comes one step earlier." % (t + 1), "later": "Track %d comes one step later." % (t + 1),
+		"fade_in": "Track %d fades in during %s." % [t + 1, where], "fade_out": "Track %d fades out during %s." % [t + 1, where],
+		"again": "All tracks: the same once more. The loop now has %d bars." % int(song["loop_bars"]),
+		"bounce": "All of it is on track %d now, and the other tracks are free." % (t + 1),
+	}[what])
+	changed.emit("tape")
+	changed.emit("knobs")
+	trick_done.emit(what)
+
+
 func erase_track(t: int) -> void:
+	_trick_before = {}
 	engine.tape_erase(t)
 	toast.emit("Track %d erased. Undo brings it back." % (t + 1))
 	changed.emit("tape")
@@ -3252,6 +3332,7 @@ func tape_overview(t: int, from: int, to: int, cols: int) -> PackedFloat32Array:
 
 ## Take the recorded FX pads off the tape. Undo brings them back.
 func clear_fx_lane() -> void:
+	_trick_before = {}
 	engine.clear_fx()
 	toast.emit("The pads on the tape are cleared. Undo brings them back.")
 	changed.emit("tape")

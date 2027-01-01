@@ -244,7 +244,7 @@ Each step can have:
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick`, `section` or `choose`. With `choose` it can be a list, one for each button |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `tricks`, `trick_back` (or any other trick), `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -321,6 +321,7 @@ Several can be combined; all must be true.
 | `{"path": 8, "end": "C"}` | Any eight chords, the last one C |
 | `{"pairs": 5}` | Five different distances between two held notes |
 | `{"paper": true}` | SCORE is on in the big grid |
+| `{"tricks": true}`, `{"trick": "back"}` | The tape tricks are open; that one has been done: `back`, `half`, `double`, `earlier`, `later`, `fade_in`, `fade_out`, `again`, `bounce` or `undo`. A list means any of them, `"times": 3` so often |
 | `{"catching": true}`, `{"moves_view": true}` | CATCH is on; MOVES is on in the big grid |
 | `{"moves": "k0", "span": 0.3}` | That knob of the current track moves by itself, over at least so much of its range, and no finger is on it. `""` is any knob. With `"rises": 0.4` the line has to fill the pattern and end that much higher than it began. Names as in [the moves of a style](#4-styles) |
 | `{"moving": 2}`, `{"overruled": true}` | So many knobs of the track move; a finger has turned one against its movement |
@@ -361,7 +362,7 @@ lesson has led to among the projects), and `fresh`: an empty instrument.
 For listening lessons: `names` (what is on each tape track; also empties the tape),
 `tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
 it, the last three optional), `level` (track, 0 to 1; glides), `pan` (track, -1 to 1),
-`mutes` (the muted tracks), `space` (0 to 1), and `["tempo", "clips"]` for the clips' own
+`mutes` (the muted tracks), `space` (0 to 1), `tricks` (true: the tape tricks instead of the keys), and `["tempo", "clips"]` for the clips' own
 tempo.
 
 For songs and maps: `song` (a name from `lessons/songs.json`: puts the whole song on the

@@ -334,6 +334,7 @@ are not re-recorded.
 | MUTE | Silences the selected track |
 | UNDO | Removes the most recent recording (or brings back an erased track) |
 | ERASE | Empties the selected track |
+| TRICKS | Opens the [tape tricks](#tape-tricks) in the place of the keys |
 | COUNT-IN | Four clicks before recording starts from stopped |
 | rewind | Back to the start (of the loop, when LOOP is on) |
 | EXPORT | Makes an audio file |
@@ -354,6 +355,22 @@ loop's Start bar and Length in bars.
 
 A typical sketch: a beat on track 1; bass on track 2; chords on track 3;
 melody on track 4; balance in MIX; perform the FX; export.
+
+#### Tape tricks
+
+What can be done once something is recorded. They work on the selected track, in the
+bars of the loop (the page LOOP moves it, and it counts even while LOOP is off). Your
+patterns and sounds are not touched. UNDO takes back the last one.
+
+| Trick | |
+|---|---|
+| BACKWARDS | The last sound comes first. Again, and it is as before |
+| HALF SPEED | The first half of the loop fills all of it, an octave lower |
+| DOUBLE SPEED | The whole loop twice, an octave higher |
+| EARLIER, LATER | Pushed by one step. What falls out at one end comes in at the other |
+| FADE IN, FADE OUT | Out of nothing, or into it, over the length of the loop |
+| AGAIN | Copies the loop behind itself, on all tracks, with the FX pads that were recorded. The loop is twice as long afterwards |
+| ALL ON ONE | Puts everything you hear from the tape onto the selected track, as loud as it was, and empties the others. Muted tracks stay as they are |
 
 ### FX: play the whole mix
 

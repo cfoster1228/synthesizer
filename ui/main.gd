@@ -24,6 +24,7 @@ const Shapes = preload("res://core/shapes.gd")
 const SongMap = preload("res://ui/song_map.gd")
 const Grid = preload("res://ui/grid.gd")
 const LinesView = preload("res://ui/lines_view.gd")
+const Tricks = preload("res://ui/tricks.gd")
 const Moves = preload("res://core/moves.gd")
 const SongStrip = preload("res://ui/song_strip.gd")
 const Faders = preload("res://ui/faders.gd")
@@ -69,6 +70,7 @@ var choices: Control
 var paper := false
 var lines_on := false
 var lines: LinesView
+var tricks: Tricks                   # what can be done to the tape afterwards
 
 ## True for the phone layout.
 var compact := false
@@ -155,6 +157,7 @@ func _ready() -> void:
 	cables = W.Cables.new()
 	dice = W.DiceBox.new()
 	fxpads = W.FxPads.new()
+	tricks = Tricks.new()
 	lines = LinesView.new()
 	lines.want_knob.connect(func(): panels.open("moves"))
 	grid = Grid.new()
@@ -174,7 +177,7 @@ func _ready() -> void:
 	score.picture_hit.connect(lessons.picture_hit)
 	choices = Control.new()
 	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, grid, lines, song_map, score, choices]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks, grid, lines, song_map, score, choices]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -291,7 +294,7 @@ func arrange(area: Vector2) -> void:
 	# the middle, from the bottom up
 	var x := l + rail + gap + (3.0 if compact else 6.0)
 	var w := r - rail - gap - (3.0 if compact else 6.0) - x
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks]:
 		_put(c, Rect2(x, b - bed, w, bed))
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
 	_put(choices, Rect2(x, b - bed - gap - row, w, row))
@@ -481,6 +484,8 @@ func _build_context() -> void:
 			items.append([_btn("MUTE", "mute", func(): App.toggle_mute(int(App.song["track"]))), 54, "mute"])
 			items.append([_btn("UNDO", "undo", App.undo_take), 54])
 			items.append([_btn("ERASE", "erase", func(): App.erase_track(int(App.song["track"]))), 58])
+			if App.mode == "tape" and App.engine.FULL:
+				items.append([_btn("TRICKS", "tricks", func(): App.set_tricks(not App.tricks_open)), 62, "tricks"])
 			items.append([_btn("COUNT-IN", "count_in", func(): App.set_count_in(not bool(App.song["count_in"]))), 78, "count"])
 			var rew := _btn("", "rewind", func():
 				App.engine.rewind()
@@ -732,13 +737,14 @@ func _show_surface() -> void:
 	pads.visible = m == "drum" and small
 	strip.visible = m == "song"
 	faders.visible = m == "mix"
+	tricks.visible = m == "tape" and App.tricks_open and App.engine.FULL and App.song_map.is_empty()
 	fxpads.visible = m == "fx"
 	lanes.visible = s == "steps"
 	cables.visible = s == "cables"
 	dice.visible = s == "dice"
 	song_map.visible = m == "tape" and not App.song_map.is_empty()
 	context.visible = not song_map.visible and small and not choices.visible
-	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible)
+	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible or tricks.visible)
 	ruler.visible = keys.visible and App.ruler and m != "fam"
 	keys.visible = keys.visible and not ruler.visible
 
@@ -860,6 +866,9 @@ func _refresh_context() -> void:
 			for t in Cfg.TRACKS:
 				(ctx["track%d" % t] as W.Btn).set_lit(t == t_sel)
 			(ctx["mute"] as W.Btn).set_lit(int(App.song["mutes"][t_sel]) != 0)
+			if ctx.has("tricks"):
+				(ctx["tricks"] as W.Btn).set_lit(App.tricks_open)
+				tricks.queue_redraw()                # one tile names the chosen track
 			(ctx["count"] as W.Btn).set_lit(bool(App.song["count_in"]))
 	info.refresh_tools()
 

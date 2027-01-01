@@ -526,6 +526,8 @@ func _points_at(what: String) -> bool:
 		return main.screen.is_visible_in_tree()
 	if what == "moves_add":
 		return main.lines.is_visible_in_tree()
+	if what.begins_with("trick_"):
+		return main.tricks.is_visible_in_tree()
 	if what.begins_with("page_"):
 		return main.tabs.is_visible_in_tree() and main.tabs.names.has(what.substr(5))
 	if what.begins_with("part_") and main.faders.is_visible_in_tree() and App.Chain.PARTS.has(what.substr(5)):

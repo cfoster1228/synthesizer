@@ -45,6 +45,7 @@ func check_studio() -> void:
 	await _check_faders()
 	await _check_catch()
 	await _check_moves()
+	await _check_tricks()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()
@@ -369,6 +370,84 @@ func _check_moves() -> void:
 	# as text, for styles and lessons
 	var back := Moves.to_text(Moves.from_text("0:20 8:90 12- 14:50", 16))
 	expect("written down and read again (%s)" % back, str(Moves.from_text(back, 16)) == str(Moves.from_text("0:20 8:90 12- 14:50", 16)))
+
+
+# ------------------------------------------------------- tricks with the tape
+
+## The middle of a tile, on the window.
+func tile(what: String) -> Vector2:
+	var i: int = main.tricks.TILES.map(func(t: Array) -> String: return t[0]).find(what)
+	return inside(main.tricks, main.tricks._rect(i).get_center())
+
+
+func _check_tricks() -> void:
+	App.new_project()
+	App.set_mode("tape")
+	App.set_tempo(120.0)
+	await frames(3)
+	# a click on every beat, louder each time, on tracks 1 and 2
+	var bar := roundi(App.engine.samples_per_step() * 16.0)
+	var end: int = App.engine.loop_b          # the last whole block of the loop
+	var data := PackedFloat32Array()
+	data.resize(bar * 4)
+	for beat in 16:
+		for i in 400:
+			data[beat * bar / 4 + i] = (beat + 1) / 20.0 * sin(i * 0.3) * (1.0 - i / 400.0)
+	App.engine.set_tape_samples(0, data)
+	App.engine.set_tape_samples(1, data)
+	App.changed.emit("tape")
+	var high := func(t: int, beat: int) -> float:
+		return App.engine.tape_overview(t, beat * bar / 4, beat * bar / 4 + 500, 1)[0]
+	await tap_named("tricks")
+	expect("TRICKS opens the tiles", main.tricks.is_visible_in_tree() and not main.keys.is_visible_in_tree())
+	await tap_named("track2")
+	var before: PackedFloat32Array = App.engine.tape_samples(1)
+	await tap(tile("back"))
+	await frames(2)
+	var after: PackedFloat32Array = App.engine.tape_samples(1)
+	expect("BACKWARDS turns the chosen track round", after != before and after[end - 1 - 200] == before[200] and App.engine.tape_samples(0).slice(0, bar) == data.slice(0, bar))
+	await tap(tile("undo"))
+	await frames(2)
+	expect("UNDO turns it back", App.engine.tape_samples(1) == before)
+	await tap(tile("half"))
+	await frames(2)
+	expect("HALF SPEED: the second beat comes on the third", absf(high.call(1, 2) - 0.1) < 0.02 and high.call(1, 1) < 0.01)
+	await tap(tile("undo"))
+	await tap(tile("later"))
+	await tap(tile("earlier"))
+	await frames(2)
+	expect("LATER and EARLIER cancel each other", App.engine.tape_samples(1) == before)
+	await tap(tile("fade_out"))
+	await frames(2)
+	expect("FADE OUT ends in silence", high.call(1, 15) < 0.05 and high.call(1, 0) > 0.04)
+	await tap(tile("undo"))
+	await tap(tile("again"))
+	await frames(2)
+	expect("AGAIN copies all tracks and makes the loop longer", int(App.song["loop_bars"]) == 8 and [0, 1].all(func(t: int) -> bool: return App.engine.tape_samples(t).slice(end, end * 2) == data.slice(0, end)))
+	await tap(tile("undo"))
+	await frames(2)
+	expect("UNDO takes both back", int(App.song["loop_bars"]) == 4 and high.call(0, 20) == 0.0 and App.engine.loop_b == end)
+	App.song["levels"][0] = 0.5
+	App.song["pans"][1] = -0.4
+	App.apply_mix()
+	await tap_named("track4")
+	await tap(tile("bounce"))
+	await frames(2)
+	expect("ALL ON ONE leaves one track", App.engine.tape_has(3) and not App.engine.tape_has(0) and not App.engine.tape_has(1) and float(App.song["levels"][3]) == 0.8)
+	await tap(tile("undo"))
+	await frames(2)
+	expect("and UNDO all of them", App.engine.tape_has(0) and App.engine.tape_has(1) and not App.engine.tape_has(3) and float(App.song["levels"][0]) == 0.5 and float(App.song["pans"][1]) == -0.4)
+	await tap(tile("back"))
+	expect("an empty track says so", String(main.info._toast).contains("nothing on track 4"))
+	App.engine.count_in_beats = 0
+	App.toggle_record()
+	await wait(0.2)
+	await tap(tile("half"))
+	expect("no tricks while recording", String(main.info._toast).contains("recording"))
+	App.stop()
+	await tap_named("tricks")
+	expect("TRICKS closes them again", not main.tricks.is_visible_in_tree() and main.keys.is_visible_in_tree())
+	App.engine.tape_clear()
 
 
 func _check_second_pads() -> void:

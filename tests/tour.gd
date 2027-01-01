@@ -66,6 +66,8 @@ func _run() -> void:
 		await _sheet_shots()
 	if parts.has("moves"):
 		await _moves_shots()
+	if parts.has("tricks"):
+		await _tricks_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -798,6 +800,35 @@ func _moves_shots() -> void:
 	App.undo_pattern()
 	App.stop()
 	main._set_big(false)
+
+
+## The tape and what can be done to it.
+func _tricks_shots() -> void:
+	App.new_project()
+	App.set_mode("tape")
+	main.lessons._do(["tempo", "clips"])
+	main.lessons._do(["tape", 0, [["drums_main", 0, 4]]])
+	main.lessons._do(["tape", 1, [["tune_bells", 0, 4]]])
+	main.lessons._do(["tape", 2, [["bed_plain", 0, 4]]])
+	App.set_track(1)
+	App.set_tricks(true)
+	main.info._toast_until = 0
+	App.toggle_play()
+	await wait(0.6)
+	await _shot("tricks")
+	App.tape_trick("back")
+	await wait(0.4)
+	await _shot("tricks_back")
+	App.set_track(0)
+	App.tape_trick("half")
+	await wait(0.4)
+	await _shot("tricks_half")
+	App.tape_trick("again")
+	await wait(0.4)
+	await _shot("tricks_again")
+	App.stop()
+	App.engine.tape_clear()
+	App.set_tricks(false)
 
 
 func _studio_shots() -> void:

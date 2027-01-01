@@ -63,6 +63,9 @@ func _ready() -> void:
 			_s["kicked"] = true)
 	App.dice_rolled.connect(func(what: String):
 		_s["roll"] = what)
+	App.trick_done.connect(func(what: String):
+		if _s.has("tricks"):
+			_s["tricks"][what] = int(_s["tricks"].get(what, 0)) + 1)
 	App.changed.connect(func(what: String):
 		if what == "song" and active() and not App.in_lesson_project():
 			stop()                               # another project was opened: hands off it
@@ -337,7 +340,7 @@ func _enter(i: int) -> void:
 	_demo_run += 1
 	_tuned = ""
 	var st := step()
-	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.exports_done, "knob0": {}, "tapped": {}, "leafed": {}}
+	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.exports_done, "knob0": {}, "tapped": {}, "leafed": {}, "tricks": {}}
 	App.song_map.erase("mark")
 	for action in st.get("do", []):
 		_do(action)
@@ -521,6 +524,10 @@ func _do(action) -> void:
 		"tape":                 # ["tape", track, [[clip, bar, bars, from bar], ...]]
 			App.engine.set_tape_samples(int(v), Clips.compose(a[2]))
 			App.changed.emit("tape")
+		"tricks":               # the tiles for tape tricks instead of the keys
+			if bool(v) and App.mode != "tape":
+				App.set_mode("tape")
+			App.set_tricks(bool(v))
 		"names":                # what is on each track; also empties the tape
 			_on_tape = ""
 			if not App.song_map.is_empty():
@@ -1835,6 +1842,15 @@ func _check() -> bool:
 				ok = float(App.song["pump"]["amount"]) >= float(v)
 			"swing_above":
 				ok = float(App.song["swing"]) / 0.66 >= float(v)
+			"tricks":
+				ok = App.tricks_open == bool(v)
+			"trick":                     # one of these tricks has been done, as often as "times" says
+				var often := 0
+				for one in (v if v is Array else [v]):
+					often += int((_s["tricks"] as Dictionary).get(String(one), 0))
+				ok = often >= int(w.get("times", 1))
+			"times":
+				ok = true
 			"catching":
 				ok = App.catching == bool(v)
 			"moves":                     # this knob of the track moves by itself ("" for any), and no finger is on it

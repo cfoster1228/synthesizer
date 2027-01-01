@@ -672,6 +672,12 @@ func _move_a_knob(key: String) -> void:
 
 
 func _solve_studio(w: Dictionary) -> void:
+	if w.has("tricks"):
+		App.set_tricks(bool(w["tricks"]))
+	if w.has("trick"):
+		for i in int(w.get("times", 1)):
+			App.tape_trick(String(w["trick"][0] if w["trick"] is Array else w["trick"]))
+			await _frames(1)
 	if w.has("catching") and App.catching != bool(w["catching"]):
 		App.set_catch(bool(w["catching"]))
 	if w.has("moves_view"):

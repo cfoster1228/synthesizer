@@ -1200,7 +1200,7 @@ static void test_tricks(void)
     e->fx_lane_used = 1;
     want(trick(e, TRICK_AGAIN, 0, FROM, to, 0), "once more works");
     x = track(e, 1, 0);
-    want(apart(x + to, was + FROM, LEN) == 0 && apart(x, was, to) == 0 && x[to + LEN] == was[to + LEN], "once more is the same again");
+    want(apart(x + to, was + FROM, LEN) == 0 && apart(x, was, to) == 0 && x[to + LEN] == was[FROM] && x[to + LEN + BLOCK] == was[to + LEN + BLOCK], "once more is the same again");
     want(apart(track(e, 3, 0) + to, in + FROM, LEN) == 0 && !CMD(OP_TAPE_HAS, 0, 0, 0, 0), "on every track that has something");
     want(!memcmp(e->fx_lane + to / BLOCK, pads, sizeof pads), "and with the pads");
     CMD(OP_UNDO, 0, 0, 0, 0);

@@ -26,7 +26,7 @@ Version 0.4 is for playing around: a strip to slide on, and nearly fifty more so
 
 | Idea | Seen in | How Sprocket uses it |
 |---|---|---|
-| A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble |
+| A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble. What was done with a real tape can be done afterwards: backwards, half and double speed, fading, copying, bouncing |
 | A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
 | Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen at a time, shared by drums, notes and FAM |
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
@@ -150,6 +150,11 @@ already on time and are not shifted.
 lap after it started, wherever in the loop that was, and patterns that went
 onto the tape are muted. Otherwise a pattern left running would be recorded on
 top of itself each lap.
+
+**Tape tricks are made beside the tape.** New pieces are worked out on the main
+thread and then exchanged for the old ones in one go, so the music never waits. The
+old pieces are kept until the next take or trick, and UNDO puts them back as they
+were, bit for bit.
 
 **The tape remembers FX pads as pads**, not as sound. They act on the whole
 mix, so they are stored next to the four tracks (which pads were down, every
