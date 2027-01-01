@@ -62,6 +62,8 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = true
 	if parts.has("list"):
 		await _check_list()
+	if parts.has("sheets"):
+		await _sheet_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -344,6 +346,68 @@ func _mod_tests() -> void:
 	main.panels._reload_mods()
 	main.panels.close()
 	expect("a deleted screen is gone after reloading", not App.mods.screens.has("tour_screen"))
+
+
+## Sheets of music and the pictures that go with them.
+func _sheet_shots() -> void:
+	var lp: Node = main.lessons
+	App.set_mode("synth")
+	App.set_key(0)
+	App.set_scale("major")
+	for it in [
+		["rhythm", {"kind": "rhythm", "text": "x:q x x:e x x:q | x:h r:q x:e. x:s", "count": true}],
+		["rhythm2", {"kind": "rhythm", "text": "x:s x x x x:e x:s x r:e x x:et x x | x:e. x x:e r:q x:q~ x:e x", "count": true}],
+		["read", {"text": "C4:q E4 G4:h | C5:e B4 A4 G4 F4:q. D4:e | C4:w", "names": true, "at": 2, "marks": {0: "good", 1: "bad"}}],
+		["chords", {"text": "C4+E4+G4:h F4+A4+C5 | G4+B4+D5+F5:h. r:q | C4+E4+G4+C5:w", "above": [[0, "C"], [24, "F"], [48, "G7"], [96, "C"]]}],
+		["grand", {"text": "C3+G3+E4+C5:h G2+F4+B4 | C3:q E3 G3 C4 | E4:q G4 C5:h", "clef": "grand"}],
+		["touch", {"text": "", "clef": "treble", "touch": true, "no_meter": true, "ghost": 67, "ghost_mark": "good"}],
+	]:
+		lp._put_score(it[1])
+		await wait(0.1)
+		await _shot("sheet_" + it[0])
+	App.set_key(9)
+	lp._put_score({"text": "A4:q C#5 E5 A5 | G#5:e F#5 E5 D5 C#5 B4 A4 G4 | G#4:w", "names": true})
+	await _shot("sheet_sharps")
+	App.set_key(3)
+	lp._put_score({"text": "Eb4:q G4 Bb4 Eb5 | D5:e C5 Bb4 A4 Ab4 G4 F4 E4 | Eb4:w", "numbers": true})
+	await _shot("sheet_flats")
+	App.set_key(0)
+	for it in [
+		["comb1", {"kind": "comb", "notes": [36], "teeth": 12}], ["comb5", {"kind": "comb", "notes": [60, 67]}], ["comb3", {"kind": "comb", "notes": [60, 64]}],
+		["comb2", {"kind": "comb", "notes": [60, 61]}], ["circle", {"kind": "circle", "key": true, "path": [[11, 0], [0, 1], [1, 2]], "words": ["Twelve fifths", "and you are home again."]}],
+		["fifths", {"kind": "fifths"}], ["family", {"kind": "family"}],
+		["voices", {"kind": "voices", "chords": [[60, 64, 67], [60, 65, 69], [59, 62, 67], [60, 64, 67]]}],
+	]:
+		lp._put_score(it[1])
+		await wait(0.1)
+		await _shot("sheet_" + it[0])
+	App.set_key(9)
+	App.set_scale("dorian")
+	lp._put_score({"kind": "fifths"})
+	await _shot("sheet_fifths_dorian")
+	lp._put_score({"kind": "family"})
+	App.press("x", 60)
+	App.press("y", 64)
+	App.press("z", 67)
+	await _shot("sheet_family_c")
+	App.release_all()
+	for style in ["pocket_pop", "trance", "jungle"]:
+		App.library.apply_style(App.library.find_style(style))
+		App.set_pattern(2)
+		App.set_mode("seq")
+		App.set_note_track(1)
+		lp._put_score({"kind": "tune"})
+		await _shot("sheet_tune_" + style)
+		lp._put_score({"kind": "coach"})
+		await _shot("sheet_coach_" + style)
+		lp._put_score({})
+		main._set_big(true)
+		await wait(0.1)
+		await _shot("sheet_grid_" + style)
+		main.set_paper(true)
+		await wait(0.1)
+		await _shot("sheet_paper_" + style)
+		main._set_big(false)
 
 
 ## The list of sounds: it opens where the sound in use is, and says something about every one.

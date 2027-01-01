@@ -1,0 +1,74 @@
+{
+	"id": "theory_01_long_short",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Long and short",
+	"minutes": 4,
+	"summary": "How long a note lasts, on paper, and tapping what is written.",
+	"steps": [
+		{
+			"say": "Written music answers two questions: when, and how high. We start with when. Every sign is one sound, and its shape says how long it lasts. HEAR IT plays these four.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1]
+			],
+			"score": {"kind": "rhythm", "text": "x:q x x x", "count": true},
+			"demo": "score"
+		},
+		{
+			"say": "A filled head on a stem is a quarter note. It lasts one beat, so four of them fill a bar. Press PLAY and count along with the click: 1, 2, 3, 4.",
+			"wait": {"playing": true},
+			"controls": ["play"]
+		},
+		{
+			"say": "Now tap them: one tap on the glowing pad for every note. The line shows where the music is. Go round as often as you like; one round without a mistake is enough.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x x x", "count": true},
+			"after": "Every note in its place. You are reading music."
+		},
+		{
+			"say": "A hollow head is a half note: two beats. Tap on 1, wait through 2, tap on 3, wait through 4.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:h x", "count": true}
+		},
+		{
+			"say": "A mixture: short, short, long. The waiting belongs to the rhythm just as much as the tapping.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x x:h", "count": true}
+		},
+		{
+			"say": "Hollow and no stem: a whole note, a full bar long. So whole, half, quarter: each lasts half as long as the one before. How many quarters fit into one whole note?",
+			"wait": {"choose": 2},
+			"do": [["stop"], ["loop", true, 0, 3]],
+			"score": {"kind": "rhythm", "text": "x:w | x:h x | x:q x x x"},
+			"choices": ["2", "3", "4", "8"],
+			"wrong": "Count them on the sheet: the last bar is full of quarters.",
+			"after": "Four. That is why it is called a quarter."
+		},
+		{
+			"say": "Two bars now, with a bar line between them. Nothing happens at a bar line: it only helps the eye. PLAY starts by itself. Tap.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 2], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:h x:q x | x:q x x:h", "count": true},
+			"after": "That was a whole line of music."
+		},
+		{
+			"say": "Whole, half, quarter: with these three, people wrote down music for hundreds of years. Next, the beat gets split. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

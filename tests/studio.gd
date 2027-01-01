@@ -60,7 +60,7 @@ func check_studio() -> void:
 func square(row: int, step: int) -> Vector2:
 	var g: Control = main.grid
 	var cw: float = (g.size.x - g._side()) / Cfg.STEPS
-	return inside(g, Vector2(g._side() + (step + 0.5) * cw, (row + 0.5) * g._row_h()))
+	return inside(g, Vector2(g._side() + (step + 0.5) * cw, g._head() + (row + 0.5) * g._row_h()))
 
 
 func _check_grid() -> void:

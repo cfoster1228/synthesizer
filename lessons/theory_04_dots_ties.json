@@ -1,0 +1,82 @@
+{
+	"id": "theory_04_dots_ties",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Dots and ties",
+	"minutes": 5,
+	"summary": "Notes that are longer than they look, and the most travelled rhythm in the world.",
+	"steps": [
+		{
+			"say": "How do you write a note that lasts one and a half beats? With a dot. It makes a note longer by half of itself. HEAR IT: long with a dot, short, then an ordinary half note.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1]
+			],
+			"score": {"kind": "rhythm", "text": "x:q. x:e x:h", "count": true},
+			"demo": "score"
+		},
+		{
+			"say": "Tap it. The short one comes on the \"and\" after 2.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q. x:e x:h", "count": true}
+		},
+		{
+			"say": "A half note lasts two beats. How long is a half note with a dot?",
+			"wait": {"choose": 1},
+			"do": [["stop"]],
+			"score": {"kind": "rhythm", "text": "x:h. r:q"},
+			"choices": ["2 and a half beats", "3 beats", "4 beats"],
+			"wrong": "Half of two is one. Two and one?",
+			"after": "Three beats. Waltzes are full of them."
+		},
+		{
+			"say": "The other way is a tie: a bow between two notes. You strike the first, and it lasts as long as both together. So a note can sing across a beat, or across a bar line.",
+			"wait": {"tap": true},
+			"do": [["tempo", 76], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x:e x~ x x x:q", "count": true},
+			"after": "Nothing on 3, and you felt it all the same."
+		},
+		{
+			"say": "Now the most travelled rhythm in the world: three, three, two. Count sixteenths, or just sing it: DUM da-da DUM da-da DUM da.",
+			"wait": {"tap": true},
+			"do": [["tempo", 76], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:e. x:s~ x:e x x:e. x:s~ x:e x", "count": true},
+			"after": "From West Africa to Cuba, New Orleans, reggaeton and half of today's pop."
+		},
+		{
+			"say": "Write it into the KICK: six steps, as they stand on the paper. Tied notes are struck only once.",
+			"wait": {"drum_steps": {"0": [0, 3, 6, 8, 11, 14]}, "no_drum_steps": {"0": [1, 2, 4, 5, 7, 9, 10, 12, 13, 15]}},
+			"do": [["stop"], ["clear", "drums"], ["select_drum", 0], ["beat", "hat", "x.x.x.x.x.x.x.x."]],
+			"score": {"kind": "rhythm", "text": "x:e. x:s~ x:e x x:e. x:s~ x:e x", "count": true},
+			"after": "In the lesson about kicks it was called the tresillo."
+		},
+		{
+			"say": "Add the claps that answer it, on 2 and 4, and press PLAY.",
+			"wait": {"drum_steps": {"4": [4, 12]}, "playing": true},
+			"do": [
+				["select_drum", 4],
+				["tempo", 98],
+				["metronome", false],
+				["loop", true, 0, 4],
+				["rewind"]
+			],
+			"steps": [4, 12],
+			"controls": ["play"]
+		},
+		{
+			"say": "The claps are square, the kick leans. That tension between two rhythms is what we call a groove. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

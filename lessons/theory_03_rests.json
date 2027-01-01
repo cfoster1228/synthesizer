@@ -1,0 +1,86 @@
+{
+	"id": "theory_03_rests",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Counting nothing",
+	"minutes": 4,
+	"summary": "Rests: silence has signs of its own, and it is played like everything else.",
+	"steps": [
+		{
+			"say": "Silence is written down too. The squiggle in this bar is a quarter rest: one beat of nothing, counted like any other. HEAR IT.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1]
+			],
+			"score": {"kind": "rhythm", "text": "x:q r x x", "count": true},
+			"demo": "score"
+		},
+		{
+			"say": "Tap it. On 2 your finger stays where it is.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q r x x", "count": true},
+			"after": "Holding still at the right moment is half of playing."
+		},
+		{
+			"say": "The eighth rest looks like a 7. Here every beat is silent, and you tap in between. Don't let the click pull you over.",
+			"wait": {"tap": true},
+			"do": [["tempo", 76], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "r:e x r x r x r x", "count": true},
+			"after": "The off-beat. All of house music hangs on it."
+		},
+		{
+			"say": "Two rests look alike. The block that hangs from a line is a whole bar of silence. The one that sits on a line like a hat is half a bar. Which bar is silent from beginning to end?",
+			"wait": {"choose": 1},
+			"do": [["stop"]],
+			"score": {"text": "E4:h r | r:w | r:h E4", "clef": "treble"},
+			"choices": ["the first", "the second", "the third"],
+			"wrong": "There is a note in that one."
+		},
+		{
+			"say": "What does a hole do to a beat? FULL never stops. In HOLE the last beat before the loop starts again is missing.",
+			"wait": {"both": true},
+			"do": [
+				["score"],
+				["mode", "drum"],
+				["loop", true, 0, 1],
+				["tempo", 112],
+				["metronome", false],
+				["beat", "hat", "x.x.x.x.x.x.x.x."],
+				["play"]
+			],
+			"ab": [
+				{"name": "Full", "do": [["beat", "kick", "x...x...x...x..."], ["beat", "clap", "....x.......x..."], ["beat", "hat", "x.x.x.x.x.x.x.x."]]},
+				{"name": "Hole", "do": [["beat", "kick", "x...x...x......."], ["beat", "clap", "....x..........."], ["beat", "hat", "x.x.x.x.x.x....."]]}
+			],
+			"after": "The silence makes the next \"one\" land twice as hard. Every drop is built on that."
+		},
+		{
+			"say": "Two bars with everything so far.",
+			"wait": {"tap": true},
+			"do": [
+				["clear", "drums"],
+				["metronome", true],
+				["tempo", 80],
+				["loop", true, 0, 2],
+				["rewind"],
+				["play"]
+			],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x:e x r:q x:q | r:e x x:q x:h", "count": true}
+		},
+		{
+			"say": "Notes and rests together always fill the bar exactly: four beats, no more and no less. If a bar on paper doesn't add up, somebody has made a mistake. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

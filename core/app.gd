@@ -19,6 +19,7 @@ const Dice = preload("res://core/amo/dice.gd")
 const Makers = preload("res://core/amo/makers.gd")
 const Rack = preload("res://core/rack.gd")
 const Phone = preload("res://core/phone.gd")
+const Notation = preload("res://core/music/notation.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Files = preload("res://core/files.gd")
 const Zip = preload("res://core/zip.gd")
@@ -116,7 +117,7 @@ var _fx_latched := 0
 var settings := {
 	"threaded": true, "buffer": 1280, "latency_trim_ms": 0.0,
 	"theme": "dusk", "visual": "", "lessons_done": {}, "key_labels": true,
-	"keys_wide": 0, "buzz": true, "fast_audio": true, "ruler": false,
+	"keys_wide": 0, "buzz": true, "fast_audio": true, "ruler": false, "practice": {},
 }
 var colors: Dictionary = {}
 ## Set by lessons: {"keys": [midi notes], "controls": [names]} to light up.
@@ -124,6 +125,9 @@ var hint: Dictionary = {}
 ## Set by lessons: the map of a song, shown where the keys are ({} for none).
 ## What is in it: core/songs.gd.
 var song_map: Dictionary = {}
+## Set by lessons: a sheet of music or a picture in place of the screen and the
+## knobs, see ui/score.gd ({} for none).
+var score: Dictionary = {}
 ## Non-empty while a long job (export, save) is running; shown as an overlay.
 var busy := ""
 var progress := 0.0
@@ -480,6 +484,7 @@ func cur_notes(make: bool = false) -> Array:
 
 ## Push the whole project into the audio engine.
 func apply_song() -> void:
+	Theory.use_key(int(song["key"]), String(song["scale"]))
 	engine.song_on = false
 	for i in Cfg.SLOTS:
 		_push_sample(i)
@@ -1423,6 +1428,7 @@ func set_octave(o: int) -> void:
 
 func set_key(k: int) -> void:
 	song["key"] = posmod(k, 12)
+	Theory.use_key(k, String(song["scale"]))
 	release_all()
 	for i in Cfg.PATTERNS:
 		apply_fam(i)
@@ -1433,6 +1439,7 @@ func set_scale(scale_name: String) -> void:
 	if Theory.SCALES.has(scale_name):
 		var before := String(song["scale"])
 		song["scale"] = scale_name
+		Theory.use_key(int(song["key"]), scale_name)
 		release_all()
 		for i in Cfg.PATTERNS:
 			if before != scale_name:
@@ -2570,6 +2577,15 @@ func set_catch(on: bool) -> void:
 	changed.emit("transport")
 
 
+## Where the ear is in the pattern, in ticks (twelve to a beat), or -1.
+func pattern_tick() -> float:
+	if not engine.playing or engine.offline:
+		return -1.0
+	var sps: float = engine.samples_per_step()
+	var began := floorf((engine.pos - 1) / sps) - int(engine.pat_step)
+	return fposmod((engine.pos - int(engine.comp)) / sps - began, Patterns.steps(cur_pattern())) * Notation.STEP
+
+
 ## The step that was sounding when the finger came down, or -1.
 func _step_now() -> int:
 	if not engine.playing or engine.offline:
@@ -2826,6 +2842,27 @@ func stop() -> void:
 func show_map(m: Dictionary) -> void:
 	song_map = m
 	changed.emit("map")
+
+
+## Put a sheet of music up, or away ({}).
+func show_score(s: Dictionary) -> void:
+	score = s
+	changed.emit("score")
+
+
+## Where the ear is on the sheet, in ticks (see core/music/notation.gd); -1 when
+## nothing runs. The sheet goes round with the loop.
+func score_tick(ahead: bool = false) -> float:
+	if not engine.playing or engine.offline:
+		return -1.0
+	var heard: float = (engine.pos - (0 if ahead else int(engine.comp))) / float(engine.samples_per_step())
+	return fposmod(heard * Notation.STEP, maxf(score_length(), 1.0))
+
+
+## Whole bars, in ticks.
+func score_length() -> float:
+	var bar := int(score.get("beats", 4)) * Notation.QUARTER
+	return ceilf(Notation.length(score.get("events", [])) / float(bar)) * bar
 
 
 ## Where the music is on the map, in bars from its start.

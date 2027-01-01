@@ -148,7 +148,7 @@ func _layout() -> void:
 			it[0].size = Vector2(it[1], bh)
 			x -= 5.0
 	_words_end = x - 3.0
-	_next.set_text("NEXT LESSON" if lessons.completed and lessons.next_lesson_id() != "" else ("DONE" if lessons.completed else ("NEXT" if lessons.solved else "SKIP")))
+	_next.set_text("AGAIN" if lessons.completed and lessons.is_practice() else "NEXT LESSON" if lessons.completed and lessons.next_lesson_id() != "" else ("DONE" if lessons.completed else ("NEXT" if lessons.solved else "SKIP")))
 	_next.set_lit(lessons.solved)
 	var tools: bool = not on and App.mode in ["drum", "seq", "fam"]
 	_pattern.visible = tools
@@ -201,19 +201,19 @@ func _words() -> Array:
 	var notes: Array = App.sounding_notes()
 	var key := int(App.song["key"])
 	var scale_name := String(App.song["scale"])
-	var where := "%s %s" % [Theory.pitch_class_name(key), scale_name]
+	var where := "%s %s" % [Theory.key_name(key, scale_name), scale_name]
 	if notes.is_empty():
 		return [where, Theory.scale_note_names(key, scale_name), false]
+	var chord := Theory.detect_chord(notes)
 	var names: PackedStringArray = []
 	for n in notes:
-		names.append(Theory.note_name(int(n)))
+		names.append(Theory.name_in_chord(int(n), chord, true))
 	var line := "  ".join(names)
 	var detail := ""
 	if notes.size() == 1:
 		var deg := Theory.degree_of(int(notes[0]), key, scale_name)
 		detail = ("note %d of %s" % [deg + 1, where]) if deg >= 0 else ("not in %s" % where)
 	else:
-		var chord := Theory.detect_chord(notes)
 		if not chord.is_empty():
 			if String(chord["quality"]) == "interval":
 				detail = "interval: " + String(chord["words"])
@@ -344,10 +344,12 @@ func _draw_lesson() -> void:
 	var fs: int = absi(plan["size"])
 	var above: bool = plan["size"] > 0 or lessons.completed
 	if lessons.completed:
-		Draw.label(self, Vector2(10, 36), "Lesson complete.", 19, ink)
+		Draw.label(self, Vector2(10, 36), "Lesson complete." if not lessons.is_practice() else "A round done.", 19, ink)
 		var nid: String = lessons.next_lesson_id()
 		var tail := String(lessons.current.get("ending", "That was the last one. Go make something.")) if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
-		Draw.label(self, Vector2(10, 56), tail, 13, App.color("label_dim"))
+		if lessons.is_practice():
+			tail = lessons.verdict
+		Draw.fit(self, Vector2(10, 56), tail, 13, App.color("label_dim"), _words_end - 12.0, 0)
 	else:
 		var top := 17.0
 		if not above:

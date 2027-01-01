@@ -1,23 +1,41 @@
 extends "res://ui/widgets.gd".Widget
 ## The big grid: one bar of the pattern, large enough to draw in. In DRUM it
 ## shows all eight drums, in SEQ the notes of one track, one row for each note
-## of the scale, with two rows below for accents and slides.
+## of the scale, with two rows below for accents and slides. Squares whose note
+## belongs to the chord the other tracks play at that moment are a shade greener.
 
 const W = preload("res://ui/widgets.gd")
 const Cfg = preload("res://core/config.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Draw = preload("res://ui/draw.gd")
+const Melody = preload("res://core/music/melody.gd")
 
 const MARKS: PackedStringArray = ["accent", "slide"]
 
 var playhead := -1
 var _held: Dictionary = {}          # finger -> what it is doing
+var _chords: Array = []             # the chord under each half bar
+var _chords_old := true
 
 
 func _init() -> void:
 	super()
 	hint_name = "grid"
+
+
+func _ready() -> void:
+	App.changed.connect(func(what: String):
+		if not what in ["knobs", "page", "transport", "fx", "mix", "score", "choices", "map"]:
+			_chords_old = true)
+
+
+## The chords the other tracks play, for the tune on this one.
+func chords() -> Array:
+	if _chords_old:
+		_chords_old = false
+		_chords = [] if _drums() else Melody.harmony(App.cur_pattern(), int(App.song["lane"]))
+	return _chords
 
 
 func _drums() -> bool:
@@ -33,15 +51,20 @@ func _mark_h() -> float:
 	return 0.0 if _drums() else clampf(size.y * 0.085, 24.0, 36.0)
 
 
+## Room for the names of the chords above the squares, if there are any.
+func _head() -> float:
+	return 19.0 if chords().any(func(c: Dictionary) -> bool: return not c.is_empty()) else 0.0
+
+
 ## How many notes fit, top to bottom.
 func rows() -> int:
 	if _drums():
 		return Cfg.DRUMS
-	return clampi(int((size.y - 2.0 * _mark_h() - 6.0) / 25.0), 8, 16)
+	return clampi(int((size.y - _head() - 2.0 * _mark_h() - 6.0) / 25.0), 8, 16)
 
 
 func _row_h() -> float:
-	return (size.y - (2.0 * _mark_h() + 6.0 if not _drums() else 0.0)) / rows()
+	return (size.y - _head() - (2.0 * _mark_h() + 6.0 if not _drums() else 0.0)) / rows()
 
 
 ## The note of a row, counted from the bottom.
@@ -90,7 +113,7 @@ func _pointer(id: int, pos: Vector2, phase: int) -> void:
 func _press(id: int, pos: Vector2) -> void:
 	if not Rect2(Vector2.ZERO, size).has_point(pos):
 		return
-	var row := int(pos.y / _row_h())
+	var row := int(maxf(pos.y - _head(), 0.0) / _row_h())
 	var side := pos.x < _side()
 	var step := App.bar * Cfg.STEPS + _step_at(pos.x)
 	App.buzz(0.3)
@@ -175,10 +198,13 @@ func _draw() -> void:
 	var drums := _drums()
 	var pat := App.cur_pattern()
 	var first: int = App.bar * Cfg.STEPS
+	var under: Array = [] if drums else chords().slice(App.bar * 2, App.bar * 2 + 2)
+	var known: bool = under.any(func(c: Dictionary) -> bool: return not c.is_empty())
 	Draw.box(self, Rect2(Vector2.ZERO, size), App.color("panel_lo"), 10.0)
 	# the squares
+	var head := _head()
 	for i in n:
-		var y := i * rh
+		var y := head + i * rh
 		var root := not drums and posmod(row_note(n - 1 - i) - int(App.song["key"]), 12) == 0
 		var name_box := Rect2(3.0, y + 1.5, side - 6.0, rh - 3.0)
 		var name: String = App.drum_name(i) if drums else Theory.note_name(row_note(n - 1 - i))
@@ -188,7 +214,12 @@ func _draw() -> void:
 		for s in Cfg.STEPS:
 			@warning_ignore("integer_division")
 			var base := App.color("button") if (s / 4) % 2 == 0 else App.color("button").lightened(0.06)
-			if root:
+			if known:
+				@warning_ignore("integer_division")
+				var c: Dictionary = under[s / 8]
+				if not c.is_empty() and Melody.fits(row_note(n - 1 - i), c):
+					base = base.lerp(App.color("screen_b"), 0.24)
+			elif root:
 				base = base.lerp(App.color("screen_b"), 0.13)
 			if s == playhead:
 				base = base.lightened(0.16)
@@ -196,6 +227,11 @@ func _draw() -> void:
 	if drums:
 		_draw_drums(pat, first, side, cw, rh)
 	else:
+		for h in under.size():
+			if known and not (under[h] as Dictionary).is_empty() and (h == 0 or under[h].get("name") != under[0].get("name")):
+				Draw.label(self, Vector2(side + h * 8 * cw + 5.0, 14.0), String(under[h]["name"]), 13, App.color("screen_b"))
+		if known:
+			Draw.label(self, Vector2(side * 0.5, 14.0), "CHORD", 11, dim, 1)
 		_draw_notes(pat, first, side, cw, rh, n)
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
 	# lessons point at single squares: [row, step], the row of a drum or a note number
@@ -203,7 +239,7 @@ func _draw() -> void:
 		var row := int(c[0]) if drums else n - 1 - _note_row(int(c[0]))
 		var s := int(c[1]) - first
 		if row >= 0 and row < n and s >= 0 and s < Cfg.STEPS:
-			Draw.box(self, Rect2(side + s * cw, row * rh, cw, rh), Color.TRANSPARENT, 5.0, 3.0, Color(App.color("hint"), 0.45 + 0.55 * pulse))
+			Draw.box(self, Rect2(side + s * cw, head + row * rh, cw, rh), Color.TRANSPARENT, 5.0, 3.0, Color(App.color("hint"), 0.45 + 0.55 * pulse))
 	if hinted():
 		draw_hint(Rect2(Vector2.ZERO, size), 10.0)
 	for s in 4:
@@ -259,10 +295,10 @@ func _draw_notes(pat: Dictionary, first: int, side: float, cw: float, rh: float,
 			var row := _note_row(int(note))
 			if row < 0 or row >= n:
 				if here:
-					var ty := 3.0 if row > 0 else top - 9.0
+					var ty := _head() + 3.0 if row > 0 else top - 9.0
 					draw_rect(Rect2(side + from * cw + 3.0, ty, cw - 6.0, 4.0), tint)
 				continue
-			var r := Rect2(side + from * cw + 1.5, (n - 1 - row) * rh + 1.5, (to - from) * cw - 3.0, rh - 3.0)
+			var r := Rect2(side + from * cw + 1.5, _head() + (n - 1 - row) * rh + 1.5, (to - from) * cw - 3.0, rh - 3.0)
 			var c := tint.darkened(0.45 * (1.0 - clampf(float(st["vel"]), 0.0, 1.0)))
 			if int(st.get("accent", 0)):
 				c = c.lightened(0.3)
