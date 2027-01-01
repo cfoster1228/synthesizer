@@ -766,6 +766,10 @@ class Tabs extends Widget:
 	var _moved := false
 	var _id := -1
 
+	func _init() -> void:
+		super()
+		clip_contents = true                 # the last name may stick out
+
 	func set_pages(p_names: PackedStringArray, p_current: int) -> void:
 		var fresh := p_names != names or p_current != current
 		names = p_names
@@ -849,7 +853,6 @@ class Tabs extends Widget:
 			queue_redraw()
 
 	func _draw() -> void:
-		clip_contents = true
 		var ws := _widths()
 		var x := -_scroll
 		var want := _wanted()

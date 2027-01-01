@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Makes ui/notes.font: the clefs, notes, rests and numbers of ui/score.gd.
+"""Makes ui/notes.signs: the clefs, notes, rests and numbers of ui/score.gd.
 
     pip install fonttools
-    python3 tools/notes_font.py leland.otf ui/notes.font
+    python3 tools/notes_font.py leland.otf ui/notes.signs
 
 Leland is the music font of MuseScore, free under the SIL Open Font License
 (ui/notes.license.txt). Only the signs that are used are taken over, and the
 result has a name of its own, as the license asks. The file is an ordinary
-OpenType font; it ends in .font so that Godot doesn't try to import it."""
+OpenType font. Its name ends in .signs because Godot converts everything whose
+name ends like a font (.font is one of those endings), and what the phone app
+then gets is not this file."""
 import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
