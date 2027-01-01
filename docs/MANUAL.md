@@ -138,7 +138,7 @@ depends on where you are; on the ruler the same distance is always the same jump
 - **The upper half**, drawn with waves, adds vibrato. The further up, the more.
 - OCTAVE moves the strip. CATCH writes down what you slide.
 
-The bees (Bumblebee, Honeybee, Hornet, Mosquito) and the Theremin come tied and are
+The four insects (Bumblebee, Honeybee, Hornet, Mosquito) and the Theremin come tied and are
 made for it, but it plays every sound.
 
 ### DRUM: pads and patterns
