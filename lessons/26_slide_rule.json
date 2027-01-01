@@ -1,0 +1,81 @@
+{
+	"id": "26_slide_rule",
+	"unit": "5 · Melody",
+	"title": "One finger, no gaps",
+	"minutes": 4,
+	"summary": "Slide instead of pressing: a tone that never stops, vibrato, and distances you can see.",
+	"steps": [
+		{
+			"say": "Keys are not the only way to play. There is also a strip made for sliding. Tap RULER.",
+			"wait": {"ruler": true},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["slot", 0],
+				["ruler", false],
+				["sound", "Honeybee"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["chord", 0],
+				["lock", true]
+			],
+			"controls": ["ruler"],
+			"after": "A ruler for notes. The numbers are the steps of the scale, and 1 is home."
+		},
+		{
+			"say": "Put a finger on the green 1 and slide slowly to the right, without lifting it.",
+			"wait": {"run": 7},
+			"do": [["ruler", true], ["sound", "Honeybee"]],
+			"controls": ["slide_rule"],
+			"after": "One tone that never stops: only its pitch changes. A voice or a violin can do that. A piano can't."
+		},
+		{
+			"say": "The upper half is drawn with waves. Hold any note and push your finger up into them.",
+			"wait": {"shake": 0.6},
+			"do": [["ruler", true]],
+			"controls": ["slide_rule"],
+			"after": "Vibrato. Singers use it to keep a long note alive. The further up, the more it shakes."
+		},
+		{
+			"say": "A tune needs no note names, only numbers. This one goes 1 3 5 6 5 3 2 1. Follow the glow.",
+			"wait": {"seq": [60, 64, 67, 69, 67, 64, 62, 60]},
+			"do": [["ruler", true], ["lock", true]],
+			"after": "Write numbers like these on a piece of paper, and anyone with a ruler can play your tune."
+		},
+		{
+			"say": "On a ruler, the same distance is always the same jump. From 1 to 5 is a fifth. Now start on 2 and go just as far, to 6.",
+			"wait": {"seq": [62, 69]},
+			"do": [["ruler", true]],
+			"after": "Another fifth. On the keys you have to count. Here you can see it."
+		},
+		{
+			"say": "Switch LOCK off and slide again, across the short marks as well.",
+			"wait": {"lock": false, "run": 12},
+			"do": [["ruler", true], ["lock", true]],
+			"controls": ["lock"],
+			"after": "Those are the half steps: all twelve notes in a row. This is what a bee sounds like when it flies past."
+		},
+		{
+			"say": "What keeps the tone going is a switch: the knob KEYS on the page ARP. Now it says Tied. Turn it all the way down, to Many.",
+			"wait": {"knob": 1, "below": 0.2},
+			"do": [["ruler", true], ["mono", 2], ["page", "ARP"]],
+			"controls": ["knob2"],
+			"after": "From now on every note is struck anew."
+		},
+		{
+			"say": "Some instruments prefer that. Here is the harp. Slide.",
+			"wait": {"run": 8},
+			"do": [["sound", "Concert Harp"], ["lock", true], ["octave", 4], ["ruler", true]],
+			"controls": ["slide_rule"],
+			"after": "Harpists do exactly this. The strip works with every sound, and RULER switches between it and the keys."
+		},
+		{
+			"say": "And here are two bees at work: one plays the bass, the other the tune. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["ruler", false], ["mode", "mix"], ["style", "pocket_pop", 3]],
+			"controls": ["play"],
+			"after": "It is called Pocket pop, and it is in MENU, Styles. Play along on the RULER: 1, 3 and 5 are a good start."
+		}
+	]
+}

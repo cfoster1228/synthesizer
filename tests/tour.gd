@@ -60,6 +60,10 @@ func _run() -> void:
 	if parts.has("speed"):
 		await _speed()
 	RenderingServer.render_loop_enabled = true
+	if parts.has("list"):
+		await _check_list()
+	if parts.has("ruler"):
+		await _ruler_shots()
 	if parts.has("rooms"):
 		await _studio_shots()
 	if parts.has("maps"):
@@ -276,7 +280,7 @@ func _speed() -> void:
 	App.toggle_play()
 	var stops: Array = App.MODES.duplicate()
 	if App.engine.FULL:
-		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "duo", "song storm", "mix storm"])
+		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "duo", "buzz", "song storm", "mix storm"])
 	for m: String in stops:
 		if App.MODES.has(m):
 			App.set_mode(m)
@@ -293,7 +297,7 @@ func _speed() -> void:
 		else:
 			main._set_big(false)
 			App.set_mode("synth")
-			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[m])
+			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead", "buzz": "Honeybee"}[m])
 			for i in 3:
 				App.press("speed%d" % i, 55 + 4 * i)
 		await wait(0.3)
@@ -340,6 +344,46 @@ func _mod_tests() -> void:
 	main.panels._reload_mods()
 	main.panels.close()
 	expect("a deleted screen is gone after reloading", not App.mods.screens.has("tour_screen"))
+
+
+## The list of sounds: it opens where the sound in use is, and says something about every one.
+func _check_list() -> void:
+	App.set_mode("synth")
+	var longest := ""
+	for s in App.library.sounds:
+		if not s.has("row"):
+			continue
+		App.library.use_sound(s["name"])
+		main.panels.open("sound")
+		if main.panels._group != s["group"]:
+			fails += 1
+			print("FAIL the list does not open at ", s["name"])
+		main.panels.close()
+		if String(s["name"]).length() + String(s["about"]).length() > longest.length():
+			longest = "%s: %s" % [s["name"], s["about"]]
+	for group in App.library.groups():
+		var first: Dictionary = App.library.in_group(group)[0]
+		App.library.use_sound(first["name"])
+		main.panels.open("sound")
+		await wait(0.2)
+		main.panels._on_message(longest + ".")
+		await _shot("list_" + group)
+		main.panels._scroll.scroll_vertical = 100000
+		await wait(0.2)
+		await _shot("list_%s_end" % group)
+		main.panels.close()
+		App.library.use_sound(App.library.in_group(group)[-1]["name"])      # the last one: the list goes to it by itself
+		main.panels.open("sound")
+		await wait(0.2)
+		var seen := false
+		for b in main.panels.find_children("", "Button", true, false):
+			if b.text == String(App.slot()["name"]) and main.panels._scroll.get_global_rect().encloses(b.get_global_rect()):
+				seen = true
+		if not seen:
+			fails += 1
+			print("FAIL the list does not go to ", App.slot()["name"])
+		main.panels.close()
+	print("longest line: ", longest)
 
 
 ## Pictures of every screen, page and panel.
@@ -593,6 +637,38 @@ func _road_shots() -> void:
 		lp.stop()
 
 
+## The slide rule: locked to the scale, free, in another key, and with a finger on it.
+func _ruler_shots() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.library.use_sound("Honeybee")
+	App.set_ruler(true, false)
+	App.set_lock(true)
+	main.info._toast_until = 0
+	await wait(0.4)
+	await _shot("ruler_lock")
+	var r: Control = main.ruler
+	await touch(0, at(r, Vector2(0.1, 0.8)), true)
+	for i in 12:
+		await drag(0, at(r, Vector2(0.1 + 0.03 * i, 0.8)), Vector2(r.size.x * 0.03, 0))
+	await wait(0.3)
+	await _shot("ruler_finger")
+	await touch(0, at(r, Vector2(0.43, 0.8)), false)
+	App.set_lock(false)
+	await touch(0, at(r, Vector2(0.7, 0.12)), true)
+	await wait(0.3)
+	await _shot("ruler_shake")
+	await touch(0, at(r, Vector2(0.7, 0.12)), false)
+	App.set_key(7)
+	App.set_scale("minor pentatonic")
+	App.set_lock(true)
+	App.hint = {"keys": [67, 72], "next": 67, "controls": []}
+	await wait(0.3)
+	await _shot("ruler_hint")
+	App.hint = {}
+	App.set_ruler(false, false)
+
+
 ## Pictures of what came with version 0.3: tracks, songs, new sounds, the big
 ## grid, the mixer and the panels that go with them.
 func _studio_shots() -> void:
@@ -644,10 +720,10 @@ func _studio_shots() -> void:
 	await _shot("drum_grid")
 	main._set_big(false)
 	App.stop()
-	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper", "duo"]:
+	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper", "duo", "buzz"]:
 		App.set_mode("synth")
 		App.set_note_track(0)
-		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[id])
+		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead", "buzz": "Honeybee"}[id])
 		if id == "acid":
 			var acid := []
 			for word in ["A2", "", "A2", "C3", "", "E3", "", "A2", "G2", "", "A2", "A3", "", "E3", "D3", ""]:

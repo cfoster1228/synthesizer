@@ -48,6 +48,7 @@ var keys: W.Keys
 var pads: W.Pads
 var lanes: W.Lanes
 var cables: W.Cables
+var ruler: W.Ruler
 var dice: W.DiceBox
 var fxpads: W.FxPads
 var song_map: SongMap
@@ -132,6 +133,7 @@ func _ready() -> void:
 	context.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(context)
 	keys = W.Keys.new()
+	ruler = W.Ruler.new()
 	pads = W.Pads.new()
 	lanes = W.Lanes.new()
 	cables = W.Cables.new()
@@ -149,7 +151,7 @@ func _ready() -> void:
 	song_map.cell_hit.connect(lessons.map_cell)
 	song_map.flip_hit.connect(lessons.map_flip)
 	song_map.copy_hit.connect(lessons.map_copy)
-	for c: Control in [keys, pads, lanes, cables, dice, fxpads, strip, faders, grid, song_map]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, grid, song_map]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -266,7 +268,7 @@ func arrange(area: Vector2) -> void:
 	# the middle, from the bottom up
 	var x := l + rail + gap + (3.0 if compact else 6.0)
 	var w := r - rail - gap - (3.0 if compact else 6.0) - x
-	for c: Control in [keys, pads, lanes, cables, dice, fxpads, strip, faders]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders]:
 		_put(c, Rect2(x, b - bed, w, bed))
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
 	_put(song_map, Rect2(x, b - bed - gap - row, w, bed + gap + row))      # needs all the room it can get
@@ -301,6 +303,7 @@ func _size_keys() -> void:
 		want = maxi(want, lessons.keys_needed())
 	keys.WHITES = clampi(want, 7, 22)
 	keys.refresh()
+	ruler.refresh()
 
 
 func _draw() -> void:
@@ -360,13 +363,14 @@ func _build_context() -> void:
 	match App.mode:
 		"synth":
 			_row([
-				[_sel("SOUND", "sound", func(dir: int): App.set_slot(posmod(int(App.song["slot"]) + dir, Cfg.SLOTS)), func(): panels.open("sound")), 164, "sound"],
-				[_sel("EFFECT", "fx", func(dir: int): App.set_fx(int(App.slot()["fx2" if _second_fx() else "fx"]) + dir, _second_fx()), func(): panels.open("effect")), 112, "fx"],
-				[_sel("OCTAVE", "octave", func(dir: int): App.set_octave(int(App.song["octave"]) + dir)), 84, "octave"],
-				[_btn("LOCK", "lock", func(): App.set_lock(not bool(App.song["lock"]))), 54, "lock"],
-				[_sel("KEY", "key", func(dir: int): App.set_key(int(App.song["key"]) + dir)), 78, "key"],
-				[_sel("SCALE", "scale", App.step_scale), 134, "scale"],
-				[_btn("CHORD", "chord", func(): App.set_chord(int(App.song["chord"]) + 1)), 72, "chord"],
+				[_sel("SOUND", "sound", func(dir: int): App.set_slot(posmod(int(App.song["slot"]) + dir, Cfg.SLOTS)), func(): panels.open("sound")), 150, "sound"],
+				[_sel("EFFECT", "fx", func(dir: int): App.set_fx(int(App.slot()["fx2" if _second_fx() else "fx"]) + dir, _second_fx()), func(): panels.open("effect")), 102, "fx"],
+				[_sel("OCTAVE", "octave", func(dir: int): App.set_octave(int(App.song["octave"]) + dir)), 72, "octave"],
+				[_btn("LOCK", "lock", func(): App.set_lock(not bool(App.song["lock"]))), 48, "lock"],
+				[_sel("KEY", "key", func(dir: int): App.set_key(int(App.song["key"]) + dir)), 72, "key"],
+				[_sel("SCALE", "scale", App.step_scale), 124, "scale"],
+				[_btn("CHORD", "chord", func(): App.set_chord(int(App.song["chord"]) + 1)), 68, "chord"],
+				[_btn("RULER", "ruler", func(): App.set_ruler(not App.ruler)), 52, "ruler"],
 			])
 		"drum", "seq":
 			var steps := W.Steps.new()
@@ -555,9 +559,10 @@ func _on_changed(what: String) -> void:
 				_build_context()               # a button for each bar
 			_refresh_context()
 			grid.queue_redraw()
-		"layout":
+		"layout", "ruler":
 			_show_surface()
 			_refresh_context()
+			ruler.refresh()
 		"fam":
 			if App.mode == "fam" and _ctx_part != App.part:
 				_build_context()               # the kick has other lanes than the voice
@@ -574,6 +579,7 @@ func _on_changed(what: String) -> void:
 				fxpads.queue_redraw()
 			if what == "scale" or what == "slot":
 				keys.refresh()
+				ruler.refresh()
 				lanes.queue_redraw()
 				_refresh_knobs()
 			if what == "tape" or what == "mix" or what == "select":
@@ -606,6 +612,8 @@ func _show_surface() -> void:
 	song_map.visible = m == "tape" and not App.song_map.is_empty()
 	context.visible = not song_map.visible and small
 	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible)
+	ruler.visible = keys.visible and App.ruler and m != "fam"
+	keys.visible = keys.visible and not ruler.visible
 
 
 func _refresh_all() -> void:
@@ -613,6 +621,7 @@ func _refresh_all() -> void:
 		(mode_btns[m] as W.Btn).set_lit(m == App.mode)
 	_show_surface()
 	keys.refresh()
+	ruler.refresh()
 	_refresh_knobs()
 	_refresh_transport()
 	_refresh_context()
@@ -649,6 +658,7 @@ func _refresh_context() -> void:
 			(ctx["sound"] as W.Selector).set_caption("SOUND" if int(App.song["lane"]) == 0 else "SOUND OF TRACK " + Patterns.TRACK_NAMES[int(App.song["lane"])])
 			(ctx["octave"] as W.Selector).set_text(str(int(App.song["octave"])))
 			(ctx["lock"] as W.Btn).set_lit(bool(App.song["lock"]))
+			(ctx["ruler"] as W.Btn).set_lit(App.ruler)
 			(ctx["key"] as W.Selector).set_text(Theory.pitch_class_name(int(App.song["key"])))
 			(ctx["scale"] as W.Selector).set_text(String(App.song["scale"]))
 			var ch := int(App.song["chord"])

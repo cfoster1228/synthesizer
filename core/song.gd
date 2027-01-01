@@ -76,6 +76,11 @@ const ENGINES := [
 		"knobs": ["Pitch 2", "Mix", "Cutoff", "Drive", "Wave 1", "Wave 2", "Reso", "Snap"],
 		"about": "Two waves, the second as high as you like",
 	},
+	{
+		"id": "buzz", "name": "Buzzer",
+		"knobs": ["Width", "Reeds", "Speaker", "Battery", "Octave", "Bright", "Grit", "Tick"],
+		"about": "A thin reed in a tiny loudspeaker",
+	},
 ]
 ## Engines the original sound engine does not have.
 const NEW_ENGINES := 5
@@ -87,6 +92,11 @@ const ARP_KNOBS: PackedStringArray = ["Arp", "Speed", "Octaves", "Length"]
 const ARP_MODES: PackedStringArray = ["Off", "Up", "Down", "Up & down", "Dice", "As played", "Chord"]
 const ARP_RATES: PackedStringArray = ["1/4", "1/8", "1/8 T", "1/16", "1/16 T", "1/32"]
 const DUO_STEPS := 49
+const SPEAKERS: PackedStringArray = ["Hi-fi", "Radio", "Toy", "Tiny"]
+const BATTERIES: PackedStringArray = ["Full", "Used", "Low", "Flat"]
+## May keys sound together?  One: each key cuts off the one before.
+## Tied: the tone goes on and only its pitch changes.
+const KEY_MODES: PackedStringArray = ["Many", "One", "Tied"]
 const SLICES: PackedInt32Array = [4, 8, 16, 32]
 const VOWELS: PackedStringArray = ["aah", "eh", "ee", "oh", "ooh"]
 
@@ -141,6 +151,8 @@ static func default_engine_knobs(id: String) -> Array:
 			return [0.5, 0.5, 1.0, 0.0]
 		"duo":
 			return [19.5 / 49.0, 0.5, 0.7, 0.15, 1.0 / 3.0, 1.0 / 3.0, 0.1, 0.1]
+		"buzz":
+			return [0.4, 0.0, 0.5, 0.0, 0.0, 0.75, 0.1, 0.1]
 		_:
 			return [0.0, 1.0, 0.5, 0.0]
 
@@ -177,8 +189,8 @@ static func repair_sound(slot: Dictionary) -> Dictionary:
 		arp[1] = clampi(int(arp[1]), 0, ARP_RATES.size() - 1)
 		arp[2] = clampi(int(arp[2]), 1, 4)
 		arp[3] = clampf(float(arp[3]), 0.05, 1.0)
-	slot["trim"] = clampf(float(slot["trim"]), 0.05, 4.0)
-	slot["mono"] = clampi(int(slot["mono"]), 0, 1) if typeof(slot["mono"]) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] else 0
+	slot["trim"] = clampf(float(slot["trim"]), 0.05, 8.0)
+	slot["mono"] = clampi(int(slot["mono"]), 0, 2) if typeof(slot["mono"]) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] else 0
 	return slot
 
 
@@ -363,6 +375,16 @@ static func sound_text(engine_id: String, i: int, v: float) -> String:
 				return ("+%d" % st if st > 0 else str(st)) + " st"
 			if i == 4 or i == 5:
 				return shape_text(v)
+		"buzz":
+			match i:
+				0:
+					return "%d%%" % roundi(50.0 * pow(0.06, v))
+				1:
+					return "1" if v < 0.02 else ("2" if v <= 0.5 else "3")
+				2:
+					return SPEAKERS[clampi(int(v * SPEAKERS.size()), 0, SPEAKERS.size() - 1)]
+				3:
+					return BATTERIES[clampi(int(v * BATTERIES.size()), 0, BATTERIES.size() - 1)]
 		"choir":
 			if i == 0:
 				return VOWELS[clampi(int(roundf(v * 4.0)), 0, 4)]
@@ -379,7 +401,7 @@ static func sound_text(engine_id: String, i: int, v: float) -> String:
 
 ## Which knob is the filter's, -1 for a sound without one.
 static func cutoff_knob(engine_id: String) -> int:
-	return {"sawmill": 2, "draw": 1, "storm": 2, "acid": 0, "swarm": 2, "duo": 2}.get(engine_id, -1)
+	return {"sawmill": 2, "draw": 1, "storm": 2, "acid": 0, "swarm": 2, "duo": 2, "buzz": 5}.get(engine_id, -1)
 
 
 ## Knobs that only have a few positions.

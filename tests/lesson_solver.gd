@@ -111,7 +111,7 @@ func _solve(lp: Node) -> void:
 	if not (w is Dictionary):
 		return
 	# settings first, so knobs and steps are reachable
-	for key in ["mode", "part", "lane", "surface", "select_fx", "page", "engine", "slot", "lock", "chord_mode", "key", "scale", "octave", "fx", "loop", "drum_on", "seq_on", "track", "tempo_above", "tempo_below", "visual", "step_selected"]:
+	for key in ["mode", "part", "lane", "surface", "ruler", "select_fx", "page", "engine", "slot", "lock", "chord_mode", "key", "scale", "octave", "fx", "loop", "drum_on", "seq_on", "track", "tempo_above", "tempo_below", "visual", "step_selected"]:
 		if not w.has(key):
 			continue
 		var v = w[key]
@@ -124,6 +124,8 @@ func _solve(lp: Node) -> void:
 				App.set_lane(String(v))
 			"surface":
 				App.set_surface(String(v))
+			"ruler":
+				App.set_ruler(bool(v), false)
 			"select_fx":
 				App.fx_pad("solver", int(v))
 				App.fx_release("solver")
@@ -194,6 +196,23 @@ func _solve(lp: Node) -> void:
 	if w.has("seq"):
 		for n in w["seq"]:
 			await _tap(int(n))
+	if w.has("run"):                     # one finger, without lifting it
+		var n := (int(App.song["octave"]) + 1) * 12 + int(App.song["key"])
+		App.press("solver_slide", n)
+		for i in int(w["run"]):
+			await _frames(1)
+			var was: int = App.snapped_note(n)
+			while App.snapped_note(n) == was:
+				n += 1
+			App.slide_to("solver_slide", n)
+		await _frames(3)
+		App.release("solver_slide")
+	if w.has("shake"):
+		App.press("solver_slide", 60)
+		App.set_shake(float(w["shake"]) + 0.1)
+		await _frames(3)
+		App.release("solver_slide")
+		App.set_shake(0.0)
 	if w.has("chord"):
 		var srcs: Array = []
 		for n in w["chord"]:

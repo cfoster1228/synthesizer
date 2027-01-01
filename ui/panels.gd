@@ -52,6 +52,7 @@ var _laps := 4
 var _picked := ""
 var _course := "play"
 var _group := "Bass"
+var _fresh := true                  # just opened, not rebuilt after a tap
 var _style := ""
 var _whole_song := true
 var _edit_path := ""
@@ -215,6 +216,9 @@ func open(which: String) -> void:
 	var at := _scroll.scroll_vertical
 	if not same and _notice_until == 0:
 		_notice.text = ""
+	_fresh = not same
+	if which == "sound" and _fresh:
+		_group = ""
 	_which = which
 	_editor = null
 	for box: Control in [_body, _side]:
@@ -385,36 +389,40 @@ func _build_sounds() -> void:
 		names.append("%d  %s%s" % [i + 1, String(App.song["slots"][i]["name"]), "   (%s)" % on if on != "" and App.engine.FULL else ""])
 	_body.add_child(_choices(names, 4, int(App.song["slot"]), func(i: int):
 		App.set_slot(i)
+		_group = ""
 		_hear_sound()
 		open("sound")))
 	if App.engine.FULL:
 		_body.add_child(_heading("Put another sound in place %d" % (int(App.song["slot"]) + 1)))
 		var groups := Array(App.library.groups())
-		if not groups.has(_group):
-			_group = groups[0]
+		var now := String(App.slot()["name"])
+		if not groups.has(_group):              # start where the sound in use is
+			_group = App.library.group_of(now)
 		_body.add_child(_choices(groups, groups.size(), groups.find(_group), func(i: int):
 			_group = groups[i]
 			open("sound")))
 		var list: Array = App.library.in_group(_group)
-		var now := String(App.slot()["name"])
 		var labels: Array = []
 		var lit := -1
 		for i in list.size():
 			labels.append(list[i]["name"])
 			if list[i]["name"] == now:
 				lit = i
-		_body.add_child(_choices(labels, 4, lit, func(i: int):
+		var grid := _choices(labels, 4, lit, func(i: int):
 			App.library.use_sound(list[i]["name"])
 			_hear_sound()
-			open("sound")))
-		if lit >= 0 and String(list[lit]["about"]) != "":
-			_body.add_child(_label(String(list[lit]["about"]) + ".", true, 14))
+			open("sound")
+			if String(list[i]["about"]) != "":
+				_on_message("%s: %s." % [list[i]["name"], list[i]["about"]]))
+		_body.add_child(grid)
+		if lit >= 0 and _fresh:
+			_scroll_to(grid.get_child(lit))
 	_body.add_child(_heading("Or build one: how the sound is made"))
 	var engines: Array = []
 	for e in Song.ENGINES:
 		if App.engine.FULL or engines.size() < Song.NEW_ENGINES:
 			engines.append(e["name"])
-	_body.add_child(_choices(engines, 6, Song.engine_index(App.engine_id()), func(i: int):
+	_body.add_child(_choices(engines, 7, Song.engine_index(App.engine_id()), func(i: int):
 		App.set_engine(String(Song.ENGINES[i]["id"]))
 		_hear_sound()
 		open("sound")))
@@ -442,12 +450,21 @@ func _build_sounds() -> void:
 	_body.add_child(row)
 
 
+## Far down in a long list: go there as soon as the list has been laid out.
+func _scroll_to(b: Control) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(b) and b.is_inside_tree():
+		_scroll.ensure_control_visible(b)
+
+
 ## A short taste of the sound just chosen, unless music is playing already.
 func _hear_sound() -> void:
 	if App.engine.playing:
 		return
 	var home := (int(App.song["octave"]) + 1) * 12 + int(App.song["key"])
-	App.ping(home if App.engine_id() != "chopper" else 48, 0.5)
+	var rise := 0.002 * pow(1500.0, float(App.slot()["env"][0]))           # some take a second to arrive
+	App.ping(home if App.engine_id() != "chopper" else 48, 0.5 + minf(rise, 1.5))
 
 
 func _build_effect() -> void:

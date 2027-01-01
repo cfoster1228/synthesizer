@@ -140,7 +140,7 @@ list. Return one of these instead and your script takes over that job:
 
 ```
 "synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"  "synth:draw"
-"synth:storm"  "synth:acid"  "synth:swarm"  "synth:choir"  "synth:chopper"  "synth:duo"
+"synth:storm"  "synth:acid"  "synth:swarm"  "synth:choir"  "synth:chopper"  "synth:duo"  "synth:buzz"
 "drum"  "fam"  "seq"  "song"  "tape"  "fx"  "mix"  "map"
 ```
 
@@ -240,7 +240,7 @@ Each step can have:
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick` or `section` |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -304,6 +304,7 @@ Several can be combined; all must be true.
 | `{"ending": ["Build"]}`, `{"sweep": 1}`, `{"rests": "drums"}`, `{"arranged": true}` | About the chosen section: how it ends, its filter (1 opens, 2 closes), who rests. `arranged`: somewhere in the song a part rests and somewhere there is an ending |
 | `{"song_at": 3}`, `{"any_song_at": true}` | The song is playing and has come to section 3 / to its last one |
 | `{"arp_on": true}`, `{"held": 3}` | The arpeggiator is on; three keys are down at once |
+| `{"ruler": true}`, `{"run": 7}`, `{"shake": 0.6}` | The ruler is there instead of the keys; one finger has passed seven notes without lifting; it is that far up in the waves (0 to 1) |
 | `{"pump_above": 0.5}`, `{"swing_above": 0.2}` | The pump and the swing are at least that strong |
 
 ### `do` instructions
@@ -328,7 +329,7 @@ For tracks, songs and styles: `style` (id, pattern from 1, and the parts to hear
 `note_track` (`"a"`), `notes` (`"a"`, a line in [the words of a style](#4-styles)), `beat`
 (`"kick"`, `"x...x...x...x..."`), `bars`, `sound`, `kit`, `swing`, `arp` (kind, speed,
 octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `"mot"`,
-`"fxp"` or `"fxp2"`, which one, value), `mono` (true: one note at a time), `part_level`, `width` (part, value), `pump` (how
+`"fxp"` or `"fxp2"`, which one, value), `mono` (1: one note at a time, 2: tied, 0: many), `ruler` (true: the strip in place of the keys), `part_level`, `width` (part, value), `pump` (how
 deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
 `section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
 `filter` (section, 0 to 2), `song_loop`, and `fresh`: an empty instrument.
@@ -466,7 +467,7 @@ like everything else:
 `k` are the knobs of SOUND and MORE in order, `env` and `mot` those of ENVELOPE and
 MOTION, all from 0 to 1. `fx` and `fx2` count through the list of effects (0 is off), `fxp`
 and `fxp2` are their knobs. `arp` is kind, speed, octaves, length. `trim` makes the sound
-as loud as its neighbors. `mono` 1 plays one note at a time. A drawn wave is `wave`, 64 numbers from -1 to 1.
+as loud as its neighbors. `mono` 1 plays one note at a time, 2 ties them (the tone goes on and only its pitch changes). A drawn wave is `wave`, 64 numbers from -1 to 1.
 
 A kit is `{"name": "...", "kit": [[kind, tune, decay, tone, level], ...]}` with eight rows.
 The kinds are numbered as in `KINDS` in `core/sounds.gd`.
@@ -481,7 +482,7 @@ places to start reading:
 | File | What you can change there |
 |---|---|
 | `core/song.gd` | The project, and the list of ways to make a sound |
-| `core/sounds.gd` | The 76 sounds, the kinds of drum and the kits |
+| `core/sounds.gd` | The 123 sounds, the kinds of drum and the kits |
 | `core/box.gd` | The words home-made controllers can say |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
 | `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |

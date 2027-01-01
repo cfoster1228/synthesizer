@@ -206,7 +206,8 @@ func set_patch(which: int, p: PackedFloat32Array) -> void:
 		9: k = PackedFloat32Array([0.2, 1.0, 0.4, 0.1, 0.0, 0.0, 0.0, 0.0])
 		10: k = PackedFloat32Array([0.0, 1.0, k[1], 0.0, 0.0, 0.0, 0.0, 0.0])
 		11: k = PackedFloat32Array([k[4], 0.2, k[2], k[6], k[7], 0.0, 0.0, k[3]])
-	e = [0, 1, 2, 3, 4, 0, 0, 0, 0, 3, 4, 0][clampi(e, 0, 11)]
+		12: k = PackedFloat32Array([0.66 + 0.34 * k[0], k[1], k[5], 0.1, 0.0, k[4], 0.0, k[6]])
+	e = [0, 1, 2, 3, 4, 0, 0, 0, 0, 3, 4, 0, 0][clampi(e, 0, 12)]
 	var slot := int(p[1])
 	lock.lock()
 	synth.set_engine(e)

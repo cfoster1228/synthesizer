@@ -16,6 +16,7 @@ const STYLES: PackedStringArray = [
 	"house", "acid_house", "french_house", "garage",
 	"techno", "acid_techno", "dub_techno", "hard_techno", "electro",
 	"big_room", "progressive", "future_bass", "eurodance",
+	"pocket_pop",
 ]
 
 var app
@@ -86,6 +87,12 @@ func groups() -> PackedStringArray:
 
 func in_group(group: String) -> Array:
 	return sounds.filter(func(s): return s["group"] == group)
+
+
+## Where a sound is listed; the first group if it is a sound of one's own making.
+func group_of(name: String) -> String:
+	var found := find_sound(name)
+	return String(found["group"]) if not found.is_empty() else groups()[0]
 
 
 func find_sound(name: String) -> Dictionary:
@@ -231,6 +238,8 @@ static func break_beat(i: int) -> PackedFloat32Array:
 ## Waves drawn beforehand for the Draw engine, by the name of the sound.
 static func drawing(name: String) -> Array:
 	var out: Array = []
+	if Sounds.OVERTONES.has(name):
+		return _from_overtones(Sounds.OVERTONES[name])
 	for i in 64:
 		var x := i / 64.0
 		var y := 0.0
@@ -241,9 +250,30 @@ static func drawing(name: String) -> Array:
 				y = sin(TAU * x) * 0.6 + sin(TAU * 3.0 * x + 0.8) * 0.3 + sin(TAU * 7.0 * x) * 0.18
 			"Fairground":                        # an organ with odd pipes
 				y = sin(TAU * x) * 0.5 + sin(TAU * 2.0 * x) * 0.3 + sin(TAU * 4.0 * x) * 0.25 + sin(TAU * 5.0 * x) * 0.1
+			"Wind", "Surf", "Thunder", "Steam Train", "Helicopter":      # a flat line: nothing but the noise is left
+				y = 0.0
 			"Machine Room":                      # a staircase with a step missing
 				y = floorf(x * 6.0) / 2.5 - 1.0 if i < 40 else 0.4 - floorf((x - 0.62) * 12.0) * 0.35
 			_:                                   # a gentle hill
 				y = sin(PI * x) * 2.0 - 1.0
 		out.append(snappedf(clampf(y, -1.0, 1.0), 0.01))
+	return out
+
+
+## A wave with these overtones, each in decibels below the strongest. Where each
+## one starts makes no difference to the ear; here they are spread out, which
+## keeps the wave from having one tall peak.
+static func _from_overtones(levels: Array) -> Array:
+	var y := PackedFloat64Array()
+	var peak := 0.0001
+	for i in 64:
+		var sum := 0.0
+		for h in range(1, levels.size() + 1):
+			var flat := sin(PI * h / 64.0) / (PI * h / 64.0)      # straight lines between the points swallow a little
+			sum += pow(10.0, float(levels[h - 1]) / 20.0) / (flat * flat) * sin(TAU * h * i / 64.0 + PI * h * h / levels.size())
+		y.append(sum)
+		peak = maxf(peak, absf(sum))
+	var out: Array = []
+	for v in y:
+		out.append(snappedf(v / peak, 0.001))
 	return out

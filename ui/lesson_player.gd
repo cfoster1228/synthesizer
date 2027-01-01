@@ -139,6 +139,7 @@ func start(id: String) -> void:
 	_put_clips_away()
 	current = lessons[i]
 	completed = false
+	App.set_ruler(false, false)                  # lessons talk about the keys, except one
 	_enter(0)
 
 
@@ -205,6 +206,7 @@ func stop() -> void:
 	completed = false
 	solved = false
 	feedback = ""
+	App.set_ruler(bool(App.settings.get("ruler", false)), false)
 	_demo_run += 1
 	App.hint = {}
 	updated.emit()
@@ -245,6 +247,7 @@ func _complete() -> void:
 func _enter(i: int) -> void:
 	index = i
 	solved = false
+	App.forget_runs()
 	feedback = ""
 	_advance_at = 0
 	_demo_run += 1
@@ -509,6 +512,8 @@ func _do(action) -> void:
 			App.set_lane(String(v))
 		"surface":
 			App.set_surface(String(v))
+		"ruler":                # ["ruler", true]: the slide rule in place of the keys
+			App.set_ruler(bool(v), false)
 		"fam_on":
 			App.set_pattern_run("fam_on", bool(v))
 		"kick_on":
@@ -625,8 +630,8 @@ func _do(action) -> void:
 			App.slot()[String(v)][int(a[2])] = float(a[3])
 			App.apply_patch()
 			App.changed.emit("knobs")
-		"mono":                 # ["mono", true]: one note at a time
-			App.slot()["mono"] = int(bool(v))
+		"mono":                 # ["mono", 1]: 0 many notes, 1 one at a time, 2 one and tied
+			App.slot()["mono"] = clampi(int(v), 0, 2)
 			App.apply_patch()
 			App.changed.emit("knobs")
 		"grid":
@@ -1175,6 +1180,12 @@ func _check() -> bool:
 				ok = App.surface == "steps" and App.lane == String(v)
 			"surface":
 				ok = App.surface == String(v)
+			"ruler":
+				ok = App.ruler == bool(v)
+			"run":                       # one finger has passed this many keys without lifting
+				ok = App.longest_run() >= int(v)
+			"shake":                     # the finger is this far up on the slide rule
+				ok = App.shake() >= float(v)
 			"fam_steps":                 # at least this many steps switched on
 				ok = _count_on(App.fam()["v"]["on"], 1) >= int(v)
 			"kick_steps":

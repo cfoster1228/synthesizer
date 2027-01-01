@@ -20,6 +20,7 @@ Version 0.2 added a fifth: bring in the instruments of
 [David Amo](https://github.com/davidamomusic), and make all of it work well
 on an Android phone. Version 0.3 a sixth: look at what larger setups have, and
 fit in what fits, with lessons that lead from jungle to trance, acid and techno.
+Version 0.4 is for playing around: a strip to slide on, and nearly fifty more sounds.
 
 ## Where the ideas come from
 
@@ -29,7 +30,8 @@ fit in what fits, with lessons that lead from jungle to trance, acid and techno.
 | A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
 | Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen at a time, shared by drums, notes and FAM |
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
-| Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of twelve ways to make a sound |
+| Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of thirteen ways to make a sound |
+| Sliding instead of pressing | Pocket organs played with a stylus, ribbon controllers, the theremin | RULER: a strip with the numbers of the scale, equal distances for equal jumps, and vibrato at the upper edge. It looks like a ruler because that is what it teaches |
 | User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, colors, lessons, sounds, kits and whole pieces, with an editor on the device |
 
 ### What larger setups have
@@ -186,10 +188,18 @@ whether a filter opens and how they end. That is less than a timeline can do and
 much quicker with a thumb, and it is how dance music is put together anyway: the
 same eight bars, with things taken away and given back.
 
-**Styles are text.** The 23 pieces behind the fourth course are not projects
+**Styles are text.** The 24 pieces behind the fourth course are not projects
 but short text files in a small notation (`x...x...`, `E2 . E2~ G2`). They are
 easy to read, to change by hand and to check by machine, and any project can be
 written down that way.
+
+**A named instrument owes you something.** A sound called Harpsichord should come close to
+one. So for version 0.4 the sounds named after real instruments were set against free
+recordings of them: a computer turned the knobs until the spectrum, at six moments of a
+note and on several notes, was as close as that engine gets. As a scale: two different
+harpsichords came out about 10 decibels apart, two upright pianos 15 to 18. What an engine couldn't do was
+left out (there is no glockenspiel) or got a name that promises nothing. The recordings were only
+measured. None of them is in Sprocket, which still makes every sound itself.
 
 **Kick first.** The drums of a style sit about where dance records have them, and
 the pump makes room for the kick. All sounds in the list are matched in loudness,
@@ -219,17 +229,18 @@ Everything here was run with Godot 4.8, automatically.
 |---|---|---|
 | The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
-| The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 12 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
+| The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 13 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
 | Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
-| Loudness | All 76 sounds, 14 kits, 23 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Loudness | All 123 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Sounds named after instruments | 14 of them against [free recordings](https://github.com/sgossner/VCSL) of the real ones (Versilian Community Sample Library) | 6 to 12 decibels apart for eleven of them: saxophone, didgeridoo, vibraphone, harmonica, zither, recorder, harp, strumstick, harpsichord, both pianos. 14 to 16 for the FM piano, the pipe organ and the xylophone |
 | Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave and a beat, patching a cable, two faders at once, playing into the pattern |
 | No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
-| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 583 steps of the 76 lessons, wrong answers included |
+| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 592 steps of the 77 lessons, wrong answers included |
 | Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
 | Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
 | On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, everything new in version 0.3, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
@@ -293,6 +304,8 @@ Roughly in the order they seem most worth doing.
 
 - Listening. The sounds, kits and styles were balanced by numbers; a pair of
   ears will want to change some.
+- Cables for every sound: plug the wobble, the loudness of a note or a random number
+  into any knob, as FAM's cables do for FAM.
 - Tape tricks: half speed, reverse, bouncing tracks together.
 - Moving knobs recorded into a pattern, not only one per step.
 - A visual for songs, to look at while they play.

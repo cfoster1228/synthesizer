@@ -500,7 +500,7 @@ func check_pointers() -> void:
 				bad.append("%s: no FX pads to be seen" % where)
 			if not (App.hint.get("pads", []) as Array).is_empty() and not main.pads.is_visible_in_tree():
 				bad.append("%s: no drum pads to be seen" % where)
-			if not (App.hint.get("keys", []) as Array).is_empty() and not main.keys.is_visible_in_tree():
+			if not (App.hint.get("keys", []) as Array).is_empty() and not main.keys.is_visible_in_tree() and not main.ruler.is_visible_in_tree():
 				bad.append("%s: no keys to be seen" % where)
 			var w: Dictionary = lp._wait()               # and on as if it had been done
 			if w.has("surface"):

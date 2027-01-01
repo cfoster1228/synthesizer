@@ -1,6 +1,6 @@
 extends RefCounted
-## The hand-drawn controls of the device: buttons, knobs, piano keys, drum
-## pads, step lanes, patch cables and FX pads. Each one works the same with a
+## The hand-drawn controls of the device: buttons, knobs, piano keys, the
+## slide rule, drum pads, step lanes, patch cables and FX pads. Each one works the same with a
 ## mouse or with several fingers at once.
 
 const Cfg = preload("res://core/config.gd")
@@ -430,17 +430,20 @@ class Keys extends Widget:
 		var note := note_at(pos) if inside else -1
 		if phase == MOVE and not _ptr_note.has(id):
 			return
-		if _ptr_note.get(id, -1) == note:
+		var was := int(_ptr_note.get(id, -1))
+		if was == note:
 			return
-		if _ptr_note.has(id):
-			App.release("touch%d" % id)
+		_ptr_note[id] = note
 		if note >= 0:
 			var black := Theory.is_black(note)
 			var depth := pos.y / (size.y * (0.6 if black else 1.0))
-			_ptr_note[id] = note
-			App.press("touch%d" % id, note, clampf(0.4 + 0.6 * depth, 0.35, 1.0))
-		else:
-			_ptr_note[id] = -1
+			var vel := clampf(0.4 + 0.6 * depth, 0.35, 1.0)
+			if was >= 0:
+				App.slide_to("touch%d" % id, note, vel)
+			else:
+				App.press("touch%d" % id, note, vel)
+		elif was >= 0:
+			App.release("touch%d" % id)
 		queue_redraw()
 
 	func _process(_dt: float) -> void:
@@ -506,6 +509,136 @@ class Keys extends Widget:
 			Draw.label(self, Vector2(cx, bottom - 12.0), Theory.note_name(note), 13, text_col, 1)
 		if _labels.has(note):
 			Draw.label(self, Vector2(cx, bottom - (32.0 if not black else 14.0)), String(_labels[note]), 12, Color(text_col, 0.8), 1)
+
+
+## The slide rule: a strip to run a finger along, in place of the keys. Read it
+## like any ruler: a note begins at its mark, and the same distance is always
+## the same step. In the upper half the tone begins to shake.
+class Ruler extends Widget:
+	const CALM := 0.5
+	var low := 60
+	var count := 20
+	var _fingers: Dictionary = {}          # finger -> [note, where it is]
+
+	func _init() -> void:
+		super()
+		hint_name = "slide_rule"
+
+	func _ready() -> void:
+		App.note_played.connect(func(_n: int, _v: float): queue_redraw())
+		App.note_released.connect(func(_n: int): queue_redraw())
+
+	func refresh() -> void:
+		count = clampi(int(size.x / 35.0), 20, 37)
+		low = mini((int(App.song["octave"]) + 1) * 12 + int(App.song["key"]), 127 - count)
+		queue_redraw()
+
+	func cell() -> float:
+		return size.x / count
+
+	func note_at(pos: Vector2) -> int:
+		return App.snapped_note(low + clampi(int(pos.x / cell()), 0, count - 1))
+
+	## Where the middle of a note's stretch is (for tests and lessons).
+	func place_of(note: int) -> Vector2:
+		var from := note - low
+		var to := from + 1
+		while to < count and App.snapped_note(low + to) == note:
+			to += 1
+		return Vector2((from + to) * 0.5 * cell(), size.y * 0.75)
+
+	func _pointer(id: int, pos: Vector2, phase: int) -> void:
+		var source := "touch%d" % id
+		if phase == UP:
+			if _fingers.has(id):
+				App.release(source)
+				_fingers.erase(id)
+				_feel()
+			queue_redraw()
+			return
+		if phase == MOVE and not _fingers.has(id):
+			return
+		# a finger that leaves the strip keeps its tone: only lifting it ends the note
+		var note := note_at(pos)
+		var was: int = _fingers[id][0] if _fingers.has(id) else -1
+		_fingers[id] = [note, pos.clamp(Vector2.ZERO, size)]
+		_feel()
+		if was < 0:
+			App.press(source, note, 0.85)
+		elif was != note:
+			App.slide_to(source, note, 0.85)
+			App.buzz(0.15)                 # a mark passes under the finger
+		queue_redraw()
+
+	## The finger furthest up decides how much the tone shakes.
+	func _feel() -> void:
+		var most := 0.0
+		for id in _fingers:
+			most = maxf(most, 1.0 - float(_fingers[id][1].y) / (size.y * CALM))
+		App.set_shake(most)
+
+	func _process(dt: float) -> void:
+		super(dt)
+		if not (App.hint.get("keys", []) as Array).is_empty():
+			queue_redraw()
+
+	func _draw() -> void:
+		var key := int(App.song["key"])
+		var scale_name := String(App.song["scale"])
+		var all: bool = App.snapped_note(low + 1) == low + 1 and App.snapped_note(low + 2) == low + 2 and App.snapped_note(low + 3) == low + 3
+		var ink := App.color("key_black")
+		var w := cell()
+		var half := size.y * CALM
+		var hints: Array = App.hint.get("keys", [])
+		var next_hint := int(App.hint.get("next", -1))
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+		var sounding: Array = App.sounding_notes()
+		Draw.box(self, Rect2(Vector2(-4, -6), size + Vector2(8, 10)), App.color("panel_lo"), 10.0)
+		Draw.box(self, Rect2(Vector2.ZERO, size), App.color("key_white"), 8.0)
+		# the stretch that belongs to each note that glows or sounds
+		for i in count:
+			var note: int = App.snapped_note(low + i)
+			var r := Rect2(i * w, 0, w + 0.5, size.y)
+			if sounding.has(note):
+				draw_rect(r, App.color("key_white_down").lerp(App.color("screen_c"), 0.35))
+			if hints.has(note):
+				var h := App.color("hint")
+				h.a = (0.35 + 0.5 * pulse) if note == next_hint or next_hint < 0 else 0.3
+				draw_rect(r, h)
+		# three waves that grow towards the top
+		for line in 3:
+			var pts := PackedVector2Array()
+			var y := half * (0.2 + 0.3 * line)
+			var tall := half * (0.13 - 0.05 * line)
+			for q in int(size.x / 4.0) + 1:
+				pts.append(Vector2(minf(q * 4.0, size.x - 2.0), y + sin(q * 4.0 * TAU / 30.0) * tall))
+			draw_polyline(pts, Color(App.color("key_text"), 0.55 - 0.12 * line), 1.5, true)
+		# the marks: long where a note of the scale begins, short at the half steps between
+		for i in count:
+			var note := low + i
+			var x := i * w
+			if Theory.in_scale(note, key, scale_name):
+				var root := posmod(note - key, 12) == 0
+				if i > 0:
+					draw_line(Vector2(x, half * 0.95), Vector2(x, size.y - 4.0), Color(ink, 0.8), 2.0)
+				if root:
+					Draw.disc(self, Vector2(x + 15.0, half + 16.0), 12.0, App.color("in_scale"))
+				Draw.label(self, Vector2(x + 15.0, half + 22.5), str(Theory.degree_of(note, key, scale_name) + 1), 17, ink, 1)
+				Draw.label(self, Vector2(x + 15.0, size.y - 9.0), Theory.note_name(note, root), 12, Color(ink, 0.65), 1)
+			else:
+				draw_line(Vector2(x, size.y - (30.0 if all else 14.0)), Vector2(x, size.y - 4.0), Color(ink, 0.55 if all else 0.3), 1.5)
+		# the glass with its hairline
+		for id in _fingers:
+			var at: Vector2 = _fingers[id][1]
+			var wide := clampf(w * 1.5, 40.0, 64.0)
+			var glass := Rect2(clampf(at.x - wide * 0.5, -3.0, size.x + 3.0 - wide), -5.0, wide, size.y + 9.0)
+			Draw.box(self, glass, Color(App.color("screen_c"), 0.22), 7.0, 2.0, Color(ink, 0.7))
+			draw_line(Vector2(at.x, glass.position.y + 3.0), Vector2(at.x, glass.end.y - 3.0), App.color("rec"), 1.5)
+			var tag := Rect2(glass.position + Vector2(3, 3), Vector2(wide - 6.0, 21.0))
+			Draw.box(self, tag, ink, 5.0)
+			Draw.label(self, Vector2(tag.get_center().x, tag.end.y - 5.5), Theory.note_name(int(_fingers[id][0])), 14, App.color("key_white"), 1)
+		if hinted():
+			draw_hint(Rect2(Vector2.ZERO, size), 8.0)
 
 
 ## Eight drum pads.

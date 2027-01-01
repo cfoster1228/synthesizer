@@ -53,7 +53,7 @@ jungle to trance. Take one apart.
 
 | Control | What it does |
 |---|---|
-| SOUND | The eight sounds of this project. Tap the name for the list of 72, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
+| SOUND | The eight sounds of this project. Tap the name for the list of 123, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
 | EFFECT | One effect of ten. A second one waits on the page EFFECT 2 |
 | OCTAVE | Slides the keys lower or higher |
 | LOCK | Scale lock: keys outside the scale play the nearest scale note |
@@ -69,9 +69,16 @@ Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide (sliding
 between notes). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
 which come one after the other. **ARP** takes the keys you hold and plays them
 one after the other: up, down, both, by dice, in the order you pressed them,
-or all together as a rhythm. While it is off, **Keys** next to it decides whether
-notes may sound together ("Many") or only one at a time ("One"), as on old synths:
-a new note takes over from the one before.
+or all together as a rhythm. While it is off, **Keys** next to it has three settings:
+
+| Keys | |
+|---|---|
+| Many | Notes sound together |
+| One | One at a time, as on old synths: a new note takes over from the one before |
+| Tied | One at a time, and a new note doesn't start anew: the tone goes on and only its pitch changes. In a pattern this joins notes that touch; a gap or the same note again starts afresh |
+
+**RULER** puts a strip in place of the keys, in every mode but FAM, see
+[The ruler](#the-ruler).
 
 | How the sound is made | Knobs | Good for |
 |---|---|---|
@@ -86,6 +93,7 @@ a new note takes over from the one before.
 | **Swarm** | Buzz, Swoop, Cutoff, Reso; MORE: Swoop time, Low, Crowd, Drive | Rave's hoover, sirens, growls |
 | **Choir** | Vowel, Size, Breath, Crowd | People singing, robots talking |
 | **Chopper** | Slices, Tune, Length, Flip | A drum break or a voice, cut up, one slice on each key |
+| **Buzzer** | Width, Reeds, Speaker, Battery; MORE: Octave, Bright, Grit, Tick | Something small that hums: bees, accordions, toy keyboards, game consoles |
 | **Duo** | Pitch 2, Mix, Cutoff, Drive; MORE: Wave 1, Wave 2, Reso, Snap | Two waves driven together, the second up to three octaves higher: the storm lead, solid basses |
 
 - *Snap* makes the filter open with each note and close again (plucky).
@@ -96,6 +104,9 @@ a new note takes over from the one before.
 - *Ratio* in Glass is how fast the wobbling wave runs compared to the one you
   hear: whole numbers sound sweet, the in-between ones sound like metal.
 - *Twin* adds a second string tuned very slightly sharp.
+- *Speaker* in Buzzer is the size of the loudspeaker, from a big one to the one in
+  a birthday card. *Battery* runs it down: the pitch sags. *Width* makes the buzz
+  hollow or thin, *Reeds* adds more of them, not quite in tune.
 - **MENU, Sampler** records from the microphone or loads a WAV file, for the
   Sampler (middle C plays it as recorded) or the Chopper. *Chop the beat of
   this pattern* turns your own drum pattern into a break to cut up.
@@ -114,6 +125,21 @@ a new note takes over from the one before.
 
 **To keep a sound of your own**, open the list, give it a name under *Keep this
 sound* and save. It turns up in every project, under *Mine*.
+
+#### The ruler
+
+A strip to slide on with one finger. On the keys the distance between two notes
+depends on where you are; on the ruler the same distance is always the same jump.
+
+- **Slide** without lifting. With LOCK on you hear the notes of the scale, with LOCK
+  off all twelve. With *Keys* on "Tied" it is one tone that never stops, with "Many"
+  every note is struck, like a hand running over a harp.
+- **The numbers** are the steps of the scale. 1 is home.
+- **The upper half**, drawn with waves, adds vibrato. The further up, the more.
+- OCTAVE moves the strip. CATCH writes down what you slide.
+
+The bees (Bumblebee, Honeybee, Hornet, Mosquito) and the Theremin come tied and are
+made for it, but it plays every sound.
 
 ### DRUM: pads and patterns
 
@@ -348,7 +374,7 @@ far, how wide and how loud.
 | Page | |
 |---|---|
 | **Lessons** | Four courses: *Play the instrument*; *Talk about sound*, which has a word list of its own; *Know the genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Starting a lesson saves what you were working on and plays in a fresh project |
-| **Styles** | 23 small finished pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass. Your project can be written down as one too |
+| **Styles** | 24 small finished pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and a pop tune for two bees. Your project can be written down as one too |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
 | **Export** | A finished stereo WAV: the song from SONG, the loop (as many rounds as you choose) or, with LOOP off, the whole tape. For other music programs also every part as its own WAV, in one zip, and the notes as a MIDI file. On a phone, **Share** passes it to any other app |
 | **Sampler** | Record from the microphone, load a WAV file, or chop up your own beat. Each of the eight sounds can hold its own recording |

@@ -192,12 +192,11 @@ void synth_set_engine(synth_t *s, int engine)
 
 /* one note at a time: a new note takes over from the old one, and when it is
  * let go the key still held below it comes back */
-void synth_set_mono(synth_t *s, int on)
+void synth_set_mono(synth_t *s, int how)
 {
-    if (!on == !s->mono)
-        return;
-    synth_all_off(s);
-    s->mono = on != 0;
+    if (!how != !s->mono)
+        synth_all_off(s);
+    s->mono = clampi(how, 0, 2);
 }
 
 static void forget(synth_t *s, int note)
@@ -324,14 +323,18 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
 {
     voice_t *v;
     double f = 440.0 * pow(2.0, (note - 69) / 12.0);
+    int tie = (flags & NOTE_LEGATO) == 0;
     if (s->engine == E_ACID && s->v[0].active && s->v[0].gate)
         flags |= NOTE_LEGATO;           /* a key pressed while another is down */
+    if (s->mono == 2 && s->v[0].active && s->v[0].gate && s->v[0].note != note)
+        flags |= NOTE_LEGATO;           /* tied: the tone goes on, only its pitch changes */
     if (s->mono)
         remember(s, note);
     if ((flags & NOTE_LEGATO) && s->engine != E_STRING && s->engine != E_CHOPPER && (v = held_voice(s))) {
         v->note = note;
         v->freq = f;
-        v->slide = s->engine == E_ACID ? 0.02 + 0.25 * s->k[6] : s->glide_on ? s->glide_t : 0.09;
+        v->slide = s->engine == E_ACID ? 0.02 + 0.25 * s->k[6] : s->glide_on ? s->glide_t : tie ? 0.0 : 0.09;
+        v->fcut = s->engine == E_BUZZ ? 1.0f : v->fcut;         /* the contact ticks again */
         v->born = s->clock;
         v->accent = (flags & NOTE_ACCENT) ? 1.0f : 0.0f;
         s->last_freq = f;
@@ -754,6 +757,7 @@ int synth_render(synth_t *s, float *out, int n)
         case E_CHOIR: render_choir(s, v, out, n, f, e0, e1); break;
         case E_CHOPPER: render_chopper(s, v, out, n, e0, e1); break;
         case E_DUO: render_duo(s, v, out, n, f, e0, e1); break;
+        case E_BUZZ: render_buzz(s, v, out, n, f, e0, e1); break;
         default: v->stage = ST_IDLE; break;
         }
         v->env = e1;

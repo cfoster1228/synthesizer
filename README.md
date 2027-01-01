@@ -45,7 +45,8 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 
 | | |
 |---|---|
-| **SYNTH** | 76 sounds, made twelve ways: seven saws for trance, two waves tuned far apart, an acid box, a choir, a rave hoover, bells, strings, organ pipes, a wave you draw with a finger, anything you record, whole or in slices. Two effects and an arpeggiator for each |
+| **SYNTH** | 123 sounds, made thirteen ways: from a grand piano, a harp and an accordion to seven saws for trance, an acid box, a choir, a rave hoover and a jar of bees; a wave you draw with a finger, and anything you record, whole or in slices. Two effects and an arpeggiator for each |
+| **The ruler** | A strip to slide on instead of keys: one tone without gaps, vibrato at the upper edge, and numbers instead of note names |
 | **DRUM** | 14 kits out of 40 kinds of drum, patterns of up to four bars with accents, rolls, chance and swing, and rhythm makers |
 | **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
 | **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in, and CATCH, which writes down what you play |
@@ -54,8 +55,8 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 | **FX** | 24 effects to hold while the music plays (stutter, filter, riser, record stop, freeze...) and five finishers. The tape remembers what you did |
 | **MIX** | A fader for every part, panning, width, reverb, and a pump that makes everything breathe with the kick |
 | **Scale lock and chords** | Pick a key and scale; wrong notes become impossible and one key can play a whole chord |
-| **Styles** | 23 finished little pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass |
-| **Lessons** | Twenty-five interactive lessons, from "what is a note" to a finished, exported song |
+| **Styles** | 24 finished little pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and one pop tune played by two bees |
+| **Lessons** | Twenty-six interactive lessons, from "what is a note" to a finished, exported song |
 | **Talk about sound** | A second course, thirteen short listening lessons: compare two versions, learn the word for the difference |
 | **Know the genres** | A third one, fifteen lessons on how songs are put together: maps of whole tracks to play, tap and rebuild, for atmospheric breakcore and six styles around it |
 | **Jungle to trance** | A fourth one, twenty-three lessons with your hands on the controls: from the chopped break to the storm lead, then through house, acid and techno, and at the end your own track |
@@ -87,7 +88,7 @@ core/            the instrument: song, modes, files
 ui/              the on-screen device and the lesson player
 mods/            the built-in screens and color themes (copy these!)
 lessons/         four courses, one file per lesson; songs.json and audio/ are what the second and third play
-styles/          23 pieces of music as text, for MENU, Styles and the fourth course
+styles/          24 pieces of music as text, for MENU, Styles and the fourth course
 native/          the sound engine in C; native/amo is David Amo's code
 addons/          the same engine, compiled
 android/         icon, signing key, and the virtual-phone test

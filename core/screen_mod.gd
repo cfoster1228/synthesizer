@@ -30,7 +30,7 @@ func title() -> String:
 ## "visual" screens appear in the visuals list. Any other value replaces a
 ## built-in screen: "synth:sawmill", "synth:glass", "synth:string",
 ## "synth:pipes", "synth:sampler", "synth:draw", "synth:storm", "synth:acid",
-## "synth:swarm", "synth:choir", "synth:chopper", "synth:duo", "drum", "fam", "seq", "song",
+## "synth:swarm", "synth:choir", "synth:chopper", "synth:duo", "synth:buzz", "drum", "fam", "seq", "song",
 ## "tape", "fx", "mix", "map".
 func kind() -> String:
 	return "visual"
