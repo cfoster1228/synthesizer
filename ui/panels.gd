@@ -692,19 +692,23 @@ func _build_fam_sounds() -> void:
 
 func _build_learn() -> void:
 	var courses: PackedStringArray = ["play", "theory", "sound", "genres", "road"]
-	_body.add_child(_choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
+	var row := _choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
-		_scroll.set_deferred("scroll_vertical", 0)))
+		_scroll.set_deferred("scroll_vertical", 0))
+	if size.x > 840.0:                           # room for every name: let the long ones have more of it
+		for b: Button in row.get_children():
+			b.clip_text = false
+	_body.add_child(row)
 	match _course:
 		"theory":
 			_body.add_child(_label("How music is written down, why some notes get along, what chords do, and how to write a tune of your own. Everything is played, nothing is learned by heart. The first ten or so lessons of Play are a good start.", true, 14))
 			_body.add_child(_heading("Practice: short rounds with new questions every time"))
 			var names: Array = []
 			for kind: Array in Practice.KINDS:
-				names.append("%s  %d" % [kind[1], lessons.practice_level(kind[0])])
-			_body.add_child(_choices(names, 3, -1, func(i: int):
+				names.append("%s, level %d" % [kind[1], lessons.practice_level(kind[0])])
+			_body.add_child(_choices(names, 3, Practice.index(_practice) if _practice != "" else -1, func(i: int):
 				_practice = String(Practice.KINDS[i][0]) if _practice != String(Practice.KINDS[i][0]) else ""
 				open("learn")))
 			if _practice != "":

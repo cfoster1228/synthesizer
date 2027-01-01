@@ -351,6 +351,18 @@ func _mod_tests() -> void:
 ## Sheets of music and the pictures that go with them.
 func _sheet_shots() -> void:
 	var lp: Node = main.lessons
+	main.panels._course = "theory"
+	main.panels._picked = ""
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("sheet_0_course")
+	main.panels._practice = "rhythm"
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("sheet_0_practice")
+	main.panels._course = "play"
+	main.panels._practice = ""
+	main.panels.close()
 	App.set_mode("synth")
 	App.set_key(0)
 	App.set_scale("major")
