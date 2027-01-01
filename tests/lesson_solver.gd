@@ -646,7 +646,46 @@ func _write_tune(rules: Array, least: int) -> void:
 
 
 ## Styles, tracks and songs.
+## Turn a knob while CATCH is on and the music plays, or draw its line.
+func _move_a_knob(key: String) -> void:
+	var id: int = App.Moves.KEYS.find(key)
+	var track := int(App.song["lane"])
+	if App.catching and App.engine.playing:
+		App.grab_move(track, id)
+		for i in 30:
+			App.set_knob_home(track, id, 0.2 + 0.6 * i / 29.0)
+			await get_tree().create_timer(0.03).timeout
+		App.release_move(track, id)
+		return
+	if not App.add_move(id):
+		push_error("no room for another movement")
+		return
+	main.lines.knob = id
+	await _frames(2)
+	var view: Control = main.lines
+	var side: float = view._side()
+	for i in 33:                             # a finger from the bottom left to the top right
+		var at := Vector2(side + 2.0 + (view.size.x - side - 4.0) * i / 32.0, view.size.y * (0.9 - 0.8 * i / 32.0))
+		view._pointer(7, at, 0 if i == 0 else 1)
+		await _frames(1)
+	view._pointer(7, Vector2(view.size.x - 2.0, view.size.y * 0.1), 2)
+
+
 func _solve_studio(w: Dictionary) -> void:
+	if w.has("catching") and App.catching != bool(w["catching"]):
+		App.set_catch(bool(w["catching"]))
+	if w.has("moves_view"):
+		main._set_big(true)
+		main.set_lines(bool(w["moves_view"]))
+	if w.has("moves"):
+		await _move_a_knob(String(w["moves"]))
+	if w.has("overruled"):
+		App.grab_knob(0)
+		for i in 10:
+			var v := float(App.knob_info()[0]["value"])
+			App.set_knob(0, v + (0.06 if v < 0.5 else -0.06) if i == 0 else v + (0.06 if v < 0.5 else -0.06))
+			await _frames(1)
+		App.release_knob(0)
 	for key in ["hear", "silent"]:
 		if w.has(key):
 			for part in String(w[key]).split(" ", false):

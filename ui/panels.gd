@@ -14,6 +14,7 @@ const Mods = preload("res://core/mods.gd")
 const Fx = preload("res://core/audio/fx.gd")
 const Sounds = preload("res://core/sounds.gd")
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 
 const PAGES := [
@@ -254,6 +255,7 @@ func open(which: String) -> void:
 		"effect": _build_effect()
 		"kit": _build_kit()
 		"pattern": _build_pattern()
+		"moves": _build_moves()
 		"section": _build_section()
 		"styles": _build_styles()
 		"famsound": _build_fam_sounds()
@@ -579,6 +581,26 @@ func _build_pattern() -> void:
 		_fill(_button("One step earlier", _on_track.bind("earlier"))), _fill(_button("One step later", _on_track.bind("later"))),
 		_fill(_button("Empty it", _on_track.bind("clear"))),
 	]))
+
+
+## Which knob of the track should get a line to draw?
+func _build_moves() -> void:
+	var track := int(App.song["lane"])
+	_title.text = "A knob that moves by itself"
+	_body.add_child(_label("Pick one for track %s, then draw its line. A star: it moves already." % Patterns.TRACK_NAMES[track], true, 14))
+	for g: Array in App.movable():
+		var ids: Array = g[1]
+		var names: Array = []
+		for id: int in ids:
+			names.append(App.move_name(track, id) + ("  *" if Moves.has(App.cur_pattern(), track, id) else ""))
+		_body.add_child(_heading(g[0]))
+		_body.add_child(_choices(names, 4, -1, func(i: int):
+			if App.add_move(ids[i]):
+				main.lines.knob = ids[i]
+				close()
+				main.lines.queue_redraw()
+			else:
+				open("moves")))
 
 
 func _on_track(what: String) -> void:

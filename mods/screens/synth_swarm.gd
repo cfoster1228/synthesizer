@@ -31,7 +31,7 @@ func note_on(note: int, _vel: float) -> void:
 
 
 func update(dt: float) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	_dive = maxf(_dive - dt / (0.1 + float(k[4]) * 1.2), 0.0)
 	var center := Vector2(w * 0.5 + sin(time * 0.7) * w * 0.22, h * (0.82 - 0.5 * _where) + float(k[1]) * _dive * h * 0.4)
 	center.y = clampf(center.y, 54.0, h - 30.0)
@@ -46,7 +46,7 @@ func update(dt: float) -> void:
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "SWARM")
 	var bright := float(k[2])
 	var n := 14 + int(float(k[6]) * (MANY - 14))

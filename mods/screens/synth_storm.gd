@@ -28,13 +28,13 @@ func note_on(_note: int, vel: float) -> void:
 
 func update(dt: float) -> void:
 	_flash = maxf(_flash - dt * 4.0, 0.0)
-	var spread := float(app.slot()["k"][0])
+	var spread := float(app.knobs_now()[0])
 	for i in 7:
 		_phase[i] = fposmod(_phase[i] + dt * (0.18 + (i - 3) * 0.10 * spread) * (0.4 + level() * 2.0), 1.0)
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "STORM")
 	var blend := float(k[1])
 	var area := Rect2(12, 36, w - 24, h - 78)

@@ -287,6 +287,7 @@ class Knob extends Widget:
 	## The pattern moves it, and is doing so right now.
 	var moves := false
 	var moving := false
+	var _home := 0.0
 	var _drag_id := -1
 	var _drag_from := Vector2.ZERO
 	var _drag_value := 0.0
@@ -297,7 +298,8 @@ class Knob extends Widget:
 		hint_name = "knob%d" % (p_index + 1)
 
 	func set_info(info: Dictionary, is_selected: bool) -> void:
-		value = float(info.get("value", 0.0))
+		_home = float(info.get("value", 0.0))
+		value = _home
 		title = String(info.get("label", ""))
 		readout = String(info.get("text", ""))
 		steps = int(info.get("steps", 0))
@@ -329,7 +331,11 @@ class Knob extends Widget:
 	## Where the pattern has moved it, or -1 when it stands still.
 	func show_moving(v: float) -> void:
 		if v < 0.0 or _drag_id >= 0:
-			moving = false
+			if moving:
+				moving = false
+				if _drag_id < 0:
+					value = _home
+				queue_redraw()
 			return
 		moving = true
 		if absf(v - value) > 0.002:

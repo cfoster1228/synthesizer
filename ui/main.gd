@@ -542,6 +542,7 @@ func set_lines(on: bool) -> void:
 	lines_on = on
 	if on:
 		paper = false
+		lines.find_bar()
 	_build_context()
 	_show_surface()
 	_refresh_context()
@@ -626,7 +627,11 @@ func _on_lesson() -> void:
 
 
 func _on_changed(what: String) -> void:
+	if lines.visible:
+		lines.queue_redraw()
 	match what:
+		"moves":
+			pass
 		"mode":
 			_build_context()
 			_refresh_all()
@@ -818,6 +823,8 @@ func _refresh_context() -> void:
 						(ctx["lane%d" % i] as W.Btn).set_lit(int(App.song["lane"]) == i)
 				if ctx.has("paper"):
 					(ctx["paper"] as W.Btn).set_lit(paper)
+			if ctx.has("moves"):
+				(ctx["moves"] as W.Btn).set_lit(lines_on)
 			if App.big and paper and App.mode == "seq":
 				_print_pattern()
 		"song":
@@ -881,6 +888,12 @@ func _process(_dt: float) -> void:
 		(ctx["steps"] as W.Steps).set_playhead(at)
 		if App.big:
 			grid.set_playhead(at)
+			lines.set_playhead(at)
+	# knobs that the pattern moves turn on the screen as well
+	var live: bool = not App.moving.is_empty() and knobs[0].visible
+	for i in 4:
+		var id := App.knob_move(i) if live else -1
+		knobs[i].show_moving(App.moving[id] if id >= 0 else -1.0)
 	if ctx.has("play"):
 		(ctx["play"] as W.Btn).set_lit(playing)
 	if lanes.visible:

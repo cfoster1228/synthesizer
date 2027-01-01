@@ -42,6 +42,20 @@ func settle() -> void:
 		knob = all[0] if not all.is_empty() else -1
 
 
+## Go to a bar in which the chosen line has something to show.
+func find_bar() -> void:
+	settle()
+	if knob < 0:
+		return
+	var line := Moves.points(App.cur_pattern(), _track(), knob)
+	var n := Cfg.STEPS * Moves.RES
+	if Moves.is_blank(line.slice(App.bar * n, (App.bar + 1) * n)):
+		for b in Patterns.bars(App.cur_pattern()):
+			if not Moves.is_blank(line.slice(b * n, (b + 1) * n)):
+				App.set_bar(b)
+				return
+
+
 func _side() -> float:
 	return clampf(size.x * 0.145, 92.0, 150.0)
 
@@ -90,6 +104,7 @@ func _pointer(id: int, pos: Vector2, phase: int) -> void:
 		_draw_to(id, pos)
 	elif phase == W.UP:
 		_held.erase(id)
+		queue_redraw()
 
 
 func _draw_to(id: int, pos: Vector2) -> void:
@@ -108,6 +123,11 @@ func _draw_to(id: int, pos: Vector2) -> void:
 	queue_redraw()
 
 
+func _process(_dt: float) -> void:
+	if visible and (hinted() or (App.hint.get("controls", []) as Array).has("moves_add")):
+		queue_redraw()                       # the ring around it breathes
+
+
 func _draw() -> void:
 	settle()
 	var side := _side()
@@ -124,18 +144,28 @@ func _draw() -> void:
 		var plus: bool = i == all.size()
 		var on: bool = not plus and all[i] == knob
 		Draw.box(self, r, tint if on else App.color("button"), 7.0)
-		Draw.fit(self, Vector2(r.get_center().x, r.get_center().y + 4.5), "+ KNOB" if plus else App.move_name(_track(), all[i]).to_upper(), 12, App.color("panel_lo") if on else ink, r.size.x - 8.0)
-	# the squares behind
+		var word: String = "+ KNOB" if plus else App.move_name(_track(), all[i]).to_upper()
+		if on and not _held.is_empty():          # where the finger is, in percent
+			word += "  %d" % roundi(float(_held.values()[-1][1]) * 100.0)
+		Draw.fit(self, Vector2(r.get_center().x, r.get_center().y + 4.5), word, 12, App.color("panel_lo") if on else ink, r.size.x - 8.0)
+		if plus and (App.hint.get("controls", []) as Array).has("moves_add"):
+			draw_hint(r, 7.0)
+	# the squares behind; a track with a length of its own ends earlier
 	var cw := (size.x - side) / Cfg.STEPS
+	var length: int = App.track_steps(_track())
 	for s in Cfg.STEPS:
 		@warning_ignore("integer_division")
 		var base := App.color("button") if (s / 4) % 2 == 0 else App.color("button").lightened(0.06)
-		if App.bar * Cfg.STEPS + s == playhead:
+		if App.bar * Cfg.STEPS + s >= length:
+			base = App.color("panel_lo").lightened(0.03)
+		elif s == playhead:
 			base = base.lightened(0.25)
+		if all.is_empty():
+			base = base.lerp(App.color("panel_lo"), 0.65)
 		draw_rect(Rect2(side + s * cw + 1.0, 4.0, cw - 2.0, size.y - 8.0), base)
 	if all.is_empty():
 		Draw.label(self, Vector2(side + (size.x - side) * 0.5, size.y * 0.5 - 6.0), "Nothing moves by itself yet.", 16, ink, 1)
-		Draw.fit(self, Vector2(side + (size.x - side) * 0.5, size.y * 0.5 + 16.0), "Tap + KNOB and draw. Or press CATCH and PLAY, and turn a knob of the sound.", 13, dim, size.x - side - 30.0)
+		Draw.fit(self, Vector2(side + (size.x - side) * 0.5, size.y * 0.5 + 16.0), "Tap + KNOB and draw. Or press CATCH and PLAY, and turn a knob of the sound.", 13, ink, size.x - side - 30.0)
 		return
 	for id: int in all:
 		if id != knob:
@@ -145,6 +175,8 @@ func _draw() -> void:
 	for s in Cfg.STEPS * 2:
 		draw_line(Vector2(side + s * cw * 0.5 + 2.0, home), Vector2(side + (s + 0.5) * cw * 0.5 + 2.0, home), Color(dim, 0.8), 1.0)
 	_curve(Moves.points(pat, _track(), knob), tint, 3.5, true)
+	if hinted():
+		draw_hint(Rect2(side, 2.0, size.x - side - 2.0, size.y - 4.0), 8.0)
 
 
 ## One bar of a line. Where nothing was drawn the knob stays at home.

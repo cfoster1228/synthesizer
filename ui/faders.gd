@@ -6,12 +6,14 @@ const W = preload("res://ui/widgets.gd")
 const Cfg = preload("res://core/config.gd")
 const Chain = preload("res://core/chain.gd")
 const Song = preload("res://core/song.gd")
+const Moves = preload("res://core/moves.gd")
 const Draw = preload("res://ui/draw.gd")
 
 const NAME_H := 26.0
 
 var _held: Dictionary = {}
 var _meter := PackedFloat32Array()
+var _moved: Array[float] = [-1.0, -1.0, -1.0, -1.0]      # where the pattern has moved the faders of A to D
 
 
 func _init() -> void:
@@ -29,6 +31,8 @@ func _index(i: int) -> int:                     # without the fast engine only t
 
 
 func _level(i: int) -> float:
+	if i >= 1 and i <= 4 and _moved[i - 1] >= 0.0:
+		return _moved[i - 1]
 	return float(App.song["parts"][Chain.PARTS[i]]["level"]) if i < 8 else float(App.song["levels"][i - 8])
 
 
@@ -51,6 +55,8 @@ func _pointer(id: int, pos: Vector2, phase: int) -> void:
 				App.toggle_mute(i - 8)
 			return
 		_held[id] = [i, pos.y, _level(i)]
+		if i >= 1 and i <= 4:                    # CATCH writes down what a fader does, too
+			App.grab_move(i - 1, Moves.PART)
 	elif phase == W.MOVE and _held.has(id):
 		var h: Array = _held[id]
 		var v := clampf(float(h[2]) + (float(h[1]) - pos.y) / (size.y - NAME_H - 10.0), 0.0, 1.0)
@@ -61,8 +67,11 @@ func _pointer(id: int, pos: Vector2, phase: int) -> void:
 			App.apply_mix()
 			App.changed.emit("mix")
 		App.changed.emit("knobs")
-	elif phase == W.UP:
+	elif phase == W.UP and _held.has(id):
+		var i := int(_held[id][0])
 		_held.erase(id)
+		if i >= 1 and i <= 4:
+			App.release_move(i - 1, Moves.PART)
 	queue_redraw()
 
 
@@ -70,6 +79,14 @@ func _process(_dt: float) -> void:
 	if not visible:
 		return
 	var moved := hinted() or not (App.hint.get("controls", []) as Array).is_empty()
+	var alive: bool = App.engine.FULL and App.engine.playing and Moves.any(App.cur_pattern())
+	for t in 4:
+		var v := -1.0
+		if alive and not Moves.lane(App.cur_pattern(), t).is_empty() and not App.hand_on(t, Moves.PART):
+			v = App.engine.moving(t)[Moves.PART]
+		if absf(v - _moved[t]) > 0.002:
+			_moved[t] = v
+			moved = true
 	for i in _meter.size():
 		var now := 0.0
 		if i < 8:

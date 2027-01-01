@@ -64,6 +64,8 @@ func _run() -> void:
 		await _check_list()
 	if parts.has("sheets"):
 		await _sheet_shots()
+	if parts.has("moves"):
+		await _moves_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -747,6 +749,57 @@ func _ruler_shots() -> void:
 
 ## Pictures of what came with version 0.3: tracks, songs, new sounds, the big
 ## grid, the mixer and the panels that go with them.
+## Knobs that move by themselves.
+func _moves_shots() -> void:
+	App.new_project()
+	App.library.apply_style(App.library.find_style("acid"))
+	App.set_mode("synth")
+	App.set_page(0)
+	main.info._toast_until = 0
+	await wait(0.3)
+	await _shot("moves_synth_still")
+	var pat := App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var n: int = App.Patterns.steps(pat)
+	var cut: int = App.Song.cutoff_knob(App.engine_id())
+	App.Moves.lane(pat, lane)[App.Moves.KEYS[cut]] = App.Moves.from_text("0:15 %d:85 %d:20" % [n * 3 / 4, n], n)
+	App.Moves.lane(pat, lane)["k1"] = App.Moves.from_text("0:80 %d:30 %d-" % [n / 2, n / 2], n)
+	App.Moves.lane(pat, lane)["level"] = App.Moves.from_text("0:70 %d:100" % (n - 1), n)
+	App.send_moves(lane)
+	App.changed.emit("knobs")
+	App.toggle_play()
+	await wait(1.2)
+	await _shot("moves_synth")
+	App.set_catch(true)
+	main.info._toast_until = 0
+	await wait(0.2)
+	await _shot("moves_synth_catch")
+	App.set_catch(false)
+	App.set_mode("mix")
+	App.select_part(1 + lane)
+	App.set_page(App.pages().find("PART"))
+	main.info._toast_until = 0
+	await wait(0.4)
+	await _shot("moves_mix")
+	App.set_mode("seq")
+	main._set_big(true)
+	main.set_lines(true)
+	main.lines.knob = cut
+	main.info._toast_until = 0
+	await wait(0.5)
+	await _shot("moves_lines")
+	main.panels.open("moves")
+	await wait(0.2)
+	await _shot("moves_panel")
+	main.panels.close()
+	App.clear_pattern("notes")
+	await wait(0.2)
+	await _shot("moves_empty")
+	App.undo_pattern()
+	App.stop()
+	main._set_big(false)
+
+
 func _studio_shots() -> void:
 	App.new_project()
 	App.dice = App.Dice.new(5)

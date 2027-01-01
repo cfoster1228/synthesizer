@@ -26,7 +26,7 @@ const BUILTIN_LESSONS: PackedStringArray = [
 	"01_hello", "02_high_low", "03_twelve_notes", "04_steps", "05_major_scale",
 	"06_keys_and_lock", "07_beat", "08_first_groove", "09_intervals", "10_chords",
 	"11_progressions", "12_minor", "13_melody", "14_step_melody", "26_slide_rule", "15_tape",
-	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_fam",
+	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "27_moves", "20_fam",
 	"21_kick", "22_never_same", "23_cables", "24_fx", "25_mods",
 ]
 ## The second course: reading, writing and understanding music.

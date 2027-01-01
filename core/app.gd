@@ -2591,6 +2591,7 @@ func clear_note_locks() -> void:
 ## Empty while nothing moves.
 var moving := PackedFloat32Array()
 var _hands: Dictionary = {}          # [track, knob] -> what a finger is doing to it
+var _at_knob: Dictionary = {}        # knob on the screen -> the one of these it took hold of
 
 ## The note track the knobs on the screen belong to, or -1.
 func knob_track() -> int:
@@ -2661,17 +2662,18 @@ func grab_move(track: int, id: int) -> void:
 	if not catch_it and not (there and engine.playing):
 		return
 	var home := knob_home(track, id)
-	var h := {"track": track, "id": id, "catch": catch_it, "pattern": int(song["pattern"]), "home": home, "until": -1, "at": -1.0, "v": home}
-	var seen: PackedFloat32Array = engine.moving(track)
-	if seen[id] >= 0.0:                      # it starts from where it is seen
-		set_knob_home(track, id, seen[id])
-		h["v"] = seen[id]
 	if catch_it:
 		remember_pattern()
 		if Moves.points(pat, track, id, true).is_empty():
 			toast.emit("Eight knobs of a track can move by themselves. This would be the ninth.")
-			set_knob_home(track, id, home)
 			return
+	var h := {"track": track, "id": id, "catch": catch_it, "pattern": int(song["pattern"]), "home": home, "until": -1, "at": -1.0}
+	var seen: PackedFloat32Array = engine.moving(track)
+	if seen[id] >= 0.0:                      # it starts from where it is seen
+		set_knob_home(track, id, seen[id])
+	h["v"] = knob_home(track, id)
+	h["first"] = h["v"]
+	if catch_it:
 		h["at"] = _place_now(track)
 	engine.grab_knob(track, id, true)
 	_hands[[track, id]] = h
@@ -2686,7 +2688,11 @@ func release_move(track: int, id: int) -> void:
 	if h["catch"]:
 		_follow_hand(h)
 	_hands.erase(key)
-	set_knob_home(track, id, h["home"])
+	# caught: the movement is the pattern's, and the sound stays as it was. Only
+	# touched: nothing has happened. Turned: that is where the knob is from now on,
+	# wherever nothing moves it.
+	if h["catch"] or is_equal_approx(knob_home(track, id), h["first"]):
+		set_knob_home(track, id, h["home"])
 	engine.grab_knob(track, id, false)
 	if h["catch"]:
 		engine.set_pattern_moves(int(h["pattern"]), track, Moves.pack(song["patterns"][int(h["pattern"])], track))
@@ -2694,16 +2700,33 @@ func release_move(track: int, id: int) -> void:
 	changed.emit("knobs")
 
 
+## Is a finger on this knob, while the pattern would move it or CATCH is on?
+func hand_on(track: int, id: int) -> bool:
+	return _hands.has([track, id])
+
+
+## A moving knob is being turned the other way by hand (and nothing is caught).
+func overruled() -> bool:
+	for h: Dictionary in _hands.values():
+		if not h["catch"] and absf(knob_home(h["track"], h["id"]) - float(h["first"])) > 0.1:
+			return true
+	return false
+
+
 ## A knob on the screen, by its number.
 func grab_knob(i: int) -> void:
-	if not bool(knob_info()[i].get("off", false)):
-		grab_move(knob_track(), knob_move(i))
+	var key := [knob_track(), knob_move(i)]
+	if key[1] < 0 or bool(knob_info()[i].get("off", false)):
+		return
+	grab_move(key[0], key[1])
+	if _hands.has(key):
+		_at_knob[i] = key
 
 
-func release_knob(_i: int) -> void:
-	for key: Array in _hands.keys():         # the page may have changed since
-		if int(_hands[key]["until"]) < 0:
-			release_move(key[0], key[1])
+func release_knob(i: int) -> void:
+	if _at_knob.has(i):                      # the page may have changed since
+		release_move(_at_knob[i][0], _at_knob[i][1])
+		_at_knob.erase(i)
 
 
 ## A knob is turned without being held: by a wheel, a key, a MIDI or a home-made
@@ -2810,6 +2833,19 @@ func movable() -> Array:
 	return out
 
 
+## The eight knobs of the sound in view as they stand right now: where the
+## pattern moves one, that is what counts. For looking at, not for changing.
+func knobs_now() -> Array:
+	var k: Array = slot()["k"]
+	if moving.is_empty() or mode != "synth":
+		return k
+	k = k.duplicate()
+	for i in mini(8, k.size()):
+		if moving[i] >= 0.0:
+			k[i] = moving[i]
+	return k
+
+
 ## The name of a knob of a track's sound: "Cutoff".
 func move_name(track: int, id: int) -> String:
 	if id >= Moves.PART:
@@ -2838,7 +2874,8 @@ func set_catch(on: bool) -> void:
 	if on:
 		remember_pattern()
 		sel_step = -1
-		toast.emit("Catching: what you play goes into the pattern, and so does every turn of a knob." if engine.playing else "Press PLAY, then play along, or turn a knob: it goes into the pattern.")
+		if not in_lesson_project():
+			toast.emit("Catching: what you play goes into the pattern, and so does every turn of a knob." if engine.playing else "Press PLAY, then play along, or turn a knob: it goes into the pattern.")
 	changed.emit("select")
 	changed.emit("transport")
 

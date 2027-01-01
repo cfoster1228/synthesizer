@@ -1,0 +1,86 @@
+{
+	"id": "27_moves",
+	"unit": "7 · Sound design",
+	"title": "Knobs that remember",
+	"minutes": 6,
+	"summary": "Turn a knob while the music plays, and the pattern does it again for you. Or draw the movement with a finger.",
+	"steps": [
+		{
+			"say": "An acid line. It never changes, and after a minute nobody listens any more. What it needs is a hand on a knob, and the pattern can remember that hand. NEXT.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["mode", "synth"],
+				["tempo", 112],
+				["key", 9],
+				["scale", "minor"],
+				["octave", 2],
+				["kit", "Punch Box"],
+				["sound", "Acid Line"],
+				["bars", 2],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "open", "..x...x...x...x."],
+				["notes", "a", "A2! A2 A3~ A2 . C3 A2 G2~ A2! . A2 E3~ A3 . G2 A2~"],
+				["page", "SOUND"],
+				["turn", 0, 0.3],
+				["turn", 1, 0.7],
+				["play"]
+			]
+		},
+		{
+			"say": "CATCH writes down what you do while the music plays. It has come up next to SKIP. Switch it on: it turns red.",
+			"wait": {"catching": true},
+			"controls": ["catch"]
+		},
+		{
+			"say": "Now put a finger on CUTOFF, the glowing knob, and turn it slowly up, then down again, while the line runs. The pattern is two bars long and keeps going round. Then let go.",
+			"wait": {"moves": "k0", "span": 0.25},
+			"controls": ["knob1", "catch"],
+			"after": "From now on it turns by itself, every time the pattern comes by that place. The little wave beside the knob is the sign for that."
+		},
+		{
+			"say": "Switch CATCH off, or every touch will be written down. Then listen to your own hand for two bars.",
+			"wait": {"catching": false, "bars": 2},
+			"controls": ["catch"]
+		},
+		{
+			"say": "You still have the last word. Turn CUTOFF yourself while it moves: it follows your finger. Let go, and the pattern takes over again.",
+			"wait": {"overruled": true},
+			"controls": ["knob1"],
+			"after": "So you can play with it and lose nothing."
+		},
+		{
+			"say": "Your hand has left a line in the pattern. To see it, open the GRID, then tap MOVES in the row at the top.",
+			"do": [["mode", "seq"]],
+			"wait": {"moves_view": true},
+			"controls": ["grid_open", "moves"]
+		},
+		{
+			"say": "You can draw such lines, too. One bar is enough for this: time goes from left to right, and the dashed line is where the knob stands by itself. Draw a ramp with one finger, from the bottom left to the top right.",
+			"do": [["bars", 1]],
+			"wait": {"moves": "k0", "rises": 0.4},
+			"controls": ["lines"],
+			"wrong": "Start at the bottom left and go all the way to the right in one stroke.",
+			"after": "That is the build-up of a thousand dance records."
+		},
+		{
+			"say": "Eight knobs of a track can move at once. Tap + KNOB, pick Space at the very end of the list, and draw it so that the last notes drift off into the hall.",
+			"wait": {"moves": "space", "span": 0.3},
+			"controls": ["moves_add"]
+		},
+		{
+			"say": "Now four bars with three movements: the filter opens, the resonance bites harder, and at the end the hall swallows it all. Not one note has changed. Tap 2, 3 and 4 to follow the line.",
+			"do": [
+				["bars", 4],
+				["move", "a", "space", "0:10 48:10 63:100"],
+				["move", "a", "k1", "0:50 56:92 63:60"],
+				["move", "a", "k0", "0:14 56:80 63:30"]
+			],
+			"controls": ["bar2", "bar3", "bar4"]
+		},
+		{
+			"say": "ERASE takes the chosen line away, UNDO the last stroke. Movements belong to the pattern, so every pattern can have its own. In MIX, CATCH writes down what you do with the faders of A to D, too.",
+			"controls": ["move_erase", "pat_undo"]
+		}
+	]
+}

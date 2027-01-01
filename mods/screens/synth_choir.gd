@@ -23,7 +23,7 @@ func update(dt: float) -> void:
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "CHOIR")
 	# how wide and how high each vowel opens the mouth: aah eh ee oh ooh
 	const WIDE: PackedFloat32Array = [0.62, 0.72, 0.86, 0.42, 0.26]

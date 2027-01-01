@@ -91,11 +91,6 @@ static func write(line: Array, from: float, to: float, a: float, b: float, lengt
 		line[posmod(i, n)] = clampi(roundi(lerpf(a, b, u) * FULL_SCALE), 0, int(FULL_SCALE))
 
 
-static func wipe(line: Array, from: float, to: float) -> void:
-	for i in range(maxi(ceili(from * RES), 0), mini(floori(to * RES), line.size() - 1) + 1):
-		line[i] = -1
-
-
 static func is_blank(line: Array) -> bool:
 	return not line.any(func(v) -> bool: return int(v) >= 0)
 
@@ -166,9 +161,8 @@ static func from_text(text: String, steps: int) -> Array:
 	var v := 0.0
 	for word in text.split(" ", false):
 		if word.ends_with("-"):
-			var till := word.trim_suffix("-").to_float()
 			if at >= 0.0:
-				write(line, at, till - 1.0 / RES, v, v)
+				_fill(line, at, word.trim_suffix("-").to_float() - 1.0 / RES, v, v)
 			at = -1.0
 			continue
 		var it := word.split(":")
@@ -177,12 +171,19 @@ static func from_text(text: String, steps: int) -> Array:
 		var next := it[0].to_float()
 		var to := it[1].to_float() / 100.0
 		if at >= 0.0:
-			write(line, at, next, v, to)
+			_fill(line, at, next, v, to)
 		at = next
 		v = to
 	if at >= 0.0:                            # the last value stays to the end
-		write(line, at, steps - 1.0 / RES, v, v)
+		_fill(line, at, steps, v, v)
 	return line
+
+
+## Like write(), but what goes over the end is gone.
+static func _fill(line: Array, from: float, to: float, a: float, b: float) -> void:
+	for i in range(maxi(ceili(from * RES - 0.0001), 0), mini(floori(to * RES + 0.0001), line.size() - 1) + 1):
+		var u := 0.0 if to <= from else clampf((i / float(RES) - from) / (to - from), 0.0, 1.0)
+		line[i] = clampi(roundi(lerpf(a, b, u) * FULL_SCALE), 0, int(FULL_SCALE))
 
 
 ## The fewest corners that describe the line to within a percent or so.

@@ -5,6 +5,7 @@ extends "res://tests/hands.gd"
 ## controllers, and whether a project from an older version still opens.
 
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 const Files = preload("res://core/files.gd")
 const NewSong = preload("res://core/song.gd")
@@ -43,6 +44,7 @@ func check_studio() -> void:
 	await _check_song()
 	await _check_faders()
 	await _check_catch()
+	await _check_moves()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()
@@ -242,6 +244,131 @@ func _check_catch() -> void:
 	App.set_catch(false)
 	App.stop()
 	App.undo_pattern()
+
+
+# ------------------------------------------------ knobs that move by themselves
+
+func _check_moves() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_tempo(150.0)
+	App.set_drum_step(0, 0, 1)
+	for s in 8:
+		App.cur_notes(true)[s * 2] = {"n": [45], "len": 2, "vel": 0.8}
+	App.apply_pattern()
+	await frames(3)
+	var cut: int = App.Song.cutoff_knob(App.engine_id())
+	var knob: Control = main.knobs[cut % 4]
+	var home: float = App.slot()["k"][cut]
+	var c := at(knob, Vector2(0.5, 0.45))
+	# with CATCH and PLAY on, a finger on a knob writes its way into the pattern
+	await tap_named("catch")
+	expect("CATCH is there in SYNTH too", App.catching)
+	App.toggle_play()
+	await wait(0.3)
+	await touch(0, c, true)
+	var up := 0.0
+	for i in 24:
+		up += 5.0 if i < 12 else -5.0
+		await drag(0, c - Vector2(0, up), Vector2(0, -5.0 if i < 12 else 5.0))
+		await wait(0.03)
+	await touch(0, c - Vector2(0, up), false)
+	await tap_named("catch")
+	expect("a turn of a knob is in the pattern", Moves.has(App.cur_pattern(), 0, cut))
+	if not Moves.has(App.cur_pattern(), 0, cut):
+		return
+	var line := Moves.points(App.cur_pattern(), 0, cut)
+	var drawn := line.filter(func(v) -> bool: return int(v) >= 0).size()
+	expect("as far as the finger was on it (%d of %d points)" % [drawn, line.size()], drawn >= 12 and drawn < line.size())
+	expect("the sound itself has not changed", is_equal_approx(float(App.slot()["k"][cut]), home))
+	# the engine now does the same again, and the knob on the screen turns with it
+	var far := 0.0
+	var seen := 0
+	var widest := Vector2(2.0, -1.0)
+	for i in 110:
+		await wait(0.02)
+		var v: float = App.engine.moving(0)[cut]
+		var want := Moves.value(line, App._place_now(0))
+		if v >= 0.0 and want >= 0.0 and knob.moving:
+			seen += 1
+			far = maxf(far, absf(v - want))
+			widest = Vector2(minf(widest.x, knob.value), maxf(widest.y, knob.value))
+	expect("the engine moves it the same way (at most %.3f off in %d looks)" % [far, seen], seen > 10 and far < 0.09)
+	expect("and the knob on the screen turns", widest.y - widest.x > 0.1)
+	expect("with a sign that it moves by itself", knob.moves)
+	# a tap changes nothing, a turn without CATCH is an ordinary turn
+	await tap(c)
+	expect("touching it changes nothing", is_equal_approx(float(App.slot()["k"][cut]), home) and str(Moves.points(App.cur_pattern(), 0, cut)) == str(line))
+	App.undo_pattern()
+	expect("UNDO takes the movement back", not Moves.has(App.cur_pattern(), 0, cut))
+	App.redo_pattern()
+	expect("and it can come again", Moves.has(App.cur_pattern(), 0, cut))
+	App.stop()
+	await frames(3)
+	expect("when the music stops the knob is back", not knob.moving and is_equal_approx(knob.value, home))
+	# in MIX: the level of the track
+	App.set_mode("mix")
+	App.select_part(1)
+	App.set_page(App.pages().find("PART"))
+	await frames(3)
+	App.set_catch(true)
+	App.toggle_play()
+	await wait(0.2)
+	var fader: Control = main.knobs[0]
+	await touch(0, at(fader), true)
+	for i in 8:
+		await drag(0, at(fader) + Vector2(0, 6.0 * (i + 1)), Vector2(0, 6.0))
+		await wait(0.03)
+	await touch(0, at(fader) + Vector2(0, 48), false)
+	App.set_catch(false)
+	App.stop()
+	expect("the level of a track can be caught in MIX", Moves.has(App.cur_pattern(), 0, Moves.PART))
+	# drawn by hand
+	App.set_mode("seq")
+	await frames(2)
+	await tap_named("grid_open")
+	await tap_named("moves")
+	var view: Control = main.lines
+	expect("MOVES shows the lines", view.is_visible_in_tree() and view.list() == [cut, Moves.PART])
+	view.knob = cut
+	var w: float = view.size.x - view._side()
+	var spot := func(step: float, v: float) -> Vector2:
+		return inside(view, Vector2(view._side() + step / 16.0 * w, 8.0 + (1.0 - v) * (view.size.y - 16.0)))
+	await touch(0, spot.call(0.1, 0.1), true)
+	for i in 31:
+		await drag(0, spot.call(0.1 + (i + 1) * 0.5, 0.1 + 0.8 * (i + 1) / 31.0), Vector2(w / 32.0, 0))
+	await touch(0, spot.call(15.6, 0.9), false)
+	line = Moves.points(App.cur_pattern(), 0, cut)
+	expect("a finger draws the line (%d, %d, %d)" % [line[1], line[32], line[62]], absf(line[1] - 110) < 30 and absf(line[32] - 505) < 30 and absf(line[62] - 895) < 30)
+	# one more from the list
+	await tap(inside(view, Vector2(20, 2.5 * view._row_h())))
+	expect("+ KNOB opens the list of knobs", main.panels.is_open())
+	await press_button("Attack")
+	expect("a picked knob gets a line of its own", Moves.has(App.cur_pattern(), 0, 8) and view.knob == 8 and not main.panels.is_open())
+	await tap_named("move_erase")
+	expect("ERASE takes it away", not Moves.has(App.cur_pattern(), 0, 8) and Moves.has(App.cur_pattern(), 0, cut))
+	for id in range(8, 14):
+		App.add_move(id)
+	expect("eight of them fit", view.list().size() == 8)
+	expect("and not nine", not App.add_move(14) and view.list().size() == 8)
+	# longer, shorter, copied, saved
+	App.set_pattern_bars(2)
+	line = Moves.points(App.cur_pattern(), 0, cut)
+	expect("two bars repeat it", line.size() == 128 and line[65] == line[1])
+	App.set_pattern_bars(1)
+	App.copy_pattern()
+	App.set_pattern(1)
+	App.paste_pattern()
+	expect("a copy of a pattern moves as well", str(Moves.points(App.song["patterns"][1], 0, cut)) == str(Moves.points(App.song["patterns"][0], 0, cut)))
+	var text := JSON.stringify(App.song)
+	var again: Dictionary = NewSong.repair(JSON.parse_string(text))
+	expect("and it is saved with the project", str(Moves.points(again["patterns"][0], 0, cut)) == str(Moves.points(App.song["patterns"][0], 0, cut)))
+	App.clear_pattern("notes")
+	expect("CLEAR empties the track's movements too", view.list().is_empty())
+	await tap_named("grid_close")
+	# as text, for styles and lessons
+	var back := Moves.to_text(Moves.from_text("0:20 8:90 12- 14:50", 16))
+	expect("written down and read again (%s)" % back, str(Moves.from_text(back, 16)) == str(Moves.from_text("0:20 8:90 12- 14:50", 16)))
 
 
 func _check_second_pads() -> void:

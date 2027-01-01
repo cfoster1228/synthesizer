@@ -13,6 +13,7 @@ const Phone = preload("res://core/phone.gd")
 const Clips = preload("res://core/clips.gd")
 const Songs = preload("res://core/songs.gd")
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 const Styles = preload("res://core/styles.gd")
 const Notation = preload("res://core/music/notation.gd")
@@ -155,6 +156,8 @@ func start(id: String) -> void:
 	if App.big:
 		get_parent()._set_big(false)
 	App.set_ruler(false, false)                  # lessons talk about the keys, except one
+	if App.catching:
+		App.set_catch(false)
 	App.show_score({})
 	_enter(0)
 
@@ -172,6 +175,8 @@ func practice(kind: String) -> void:
 	if App.big:
 		get_parent()._set_big(false)
 	App.set_ruler(false, false)
+	if App.catching:
+		App.set_catch(false)
 	App.show_score({})
 	_enter(0)
 
@@ -272,6 +277,8 @@ func stop() -> void:
 	solved = false
 	feedback = ""
 	App.set_ruler(bool(App.settings.get("ruler", false)), false)
+	if App.catching:
+		App.set_catch(false)
 	_demo_run += 1
 	_judge = null
 	App.hint = {}
@@ -700,6 +707,19 @@ func _do(action) -> void:
 				App.cur_pattern()["more"][lane_i - 1] = []
 			Styles.read_notes(App.cur_pattern(), lane_i, String(a[2]))
 			App._pattern_changed()
+		"move":                 # ["move", "a", "k2", "0:20 32:90"]: this knob moves by itself, without the last one not any more
+			var t := ["a", "b", "c", "d"].find(String(v))
+			Moves.erase(App.cur_pattern(), t, Moves.KEYS.find(String(a[2])))
+			if a.size() > 3:
+				Moves.lane(App.cur_pattern(), t)[String(a[2])] = Moves.from_text(String(a[3]), Patterns.steps(App.cur_pattern()))
+			get_parent().lines.knob = Moves.KEYS.find(String(a[2]))
+			App.send_moves(t)
+			App.changed.emit("knobs")
+		"moves_view":           # the movements in the big grid
+			get_parent().set_lines(bool(v))
+		"catch":
+			if App.catching != bool(v):
+				App.set_catch(bool(v))
 		"beat":                 # ["beat", "kick", "x...x...x...x..."]
 			var d: int = Styles.DRUM_ROWS[String(v)]
 			(App.cur_pattern()["drums"][d] as Array).fill(0)
@@ -1812,6 +1832,19 @@ func _check() -> bool:
 				ok = float(App.song["pump"]["amount"]) >= float(v)
 			"swing_above":
 				ok = float(App.song["swing"]) / 0.66 >= float(v)
+			"catching":
+				ok = App.catching == bool(v)
+			"moves":                     # this knob of the track moves by itself ("" for any), and no finger is on it
+				ok = _check_moves(String(v), w)
+			"span", "rises":
+				ok = true
+			"moving":                    # so many knobs of the track do
+				ok = Moves.lane(App.cur_pattern(), int(App.song["lane"])).values().filter(func(l: Array) -> bool: return not Moves.is_blank(l)).size() >= int(v)
+			"overruled":                 # a finger has turned a moving knob, without CATCH
+				_s["overruled"] = bool(_s.get("overruled", false)) or App.overruled()
+				ok = _s["overruled"]
+			"moves_view":
+				ok = (App.big and get_parent().lines_on) == bool(v)
 			"held":                      # so many keys at once
 				ok = App.sounding_notes().size() >= int(v)
 			_:
@@ -1819,6 +1852,30 @@ func _check() -> bool:
 		if not ok:
 			return false
 	return true
+
+
+## Does this knob move, far enough ("span") and, if that is asked, higher at the
+## end than at the beginning ("rises")?
+func _check_moves(key: String, w: Dictionary) -> bool:
+	var track := int(App.song["lane"])
+	var all := Moves.lane(App.cur_pattern(), track)
+	for name: String in all:
+		if (key != "" and name != key) or App.hand_on(track, Moves.KEYS.find(name)):
+			continue
+		var line: Array = (all[name] as Array).filter(func(v) -> bool: return int(v) >= 0)
+		if line.size() < 4 or (line.max() - line.min()) / Moves.FULL_SCALE < float(w.get("span", 0.0)):
+			continue
+		if w.has("rises"):
+			if line.size() < (all[name] as Array).size() * 0.8:
+				continue
+			@warning_ignore("integer_division")
+			var q := maxi(line.size() / 8, 1)
+			var first: float = line.slice(0, q).reduce(func(x, y): return x + y) / q
+			var last: float = line.slice(-q).reduce(func(x, y): return x + y) / q
+			if (last - first) / Moves.FULL_SCALE < float(w["rises"]):
+				continue
+		return true
+	return false
 
 
 ## Look at the tune and say what is still missing, once for every change.

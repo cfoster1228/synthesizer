@@ -17,7 +17,7 @@ func kind() -> String:
 
 
 func _many() -> int:
-	return SLICES[clampi(int(float(app.slot()["k"][0]) * 4.0), 0, 3)]
+	return SLICES[clampi(int(float(app.knobs_now()[0]) * 4.0), 0, 3)]
 
 
 func note_on(note: int, _vel: float) -> void:
