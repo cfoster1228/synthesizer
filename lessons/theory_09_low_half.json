@@ -27,7 +27,7 @@
 			"demo": "score"
 		},
 		{
-			"say": "Tap F on this staff. Then C, then G, both above and below that F is allowed: I want the C a fourth below it and the G right above.",
+			"say": "Tap F on this staff, between the two dots. Then C, three steps further down. Then G, right above the F.",
 			"wait": {"place": [53, 48, 55]},
 			"score": {"text": "", "clef": "bass", "touch": true, "no_meter": true},
 			"controls": ["score"]

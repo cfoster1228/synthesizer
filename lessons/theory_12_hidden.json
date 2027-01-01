@@ -52,10 +52,10 @@
 			"after": "The major chord. Nobody invented it. It was found, inside every single note."
 		},
 		{
-			"say": "Then why does a recorder sound different from a saxophone when both play the same note? Because some teeth are loud and others hardly there. Same row, other mixture.",
+			"say": "Then why does a recorder sound different from a saxophone when both play the same note? Because some teeth are loud and others hardly there. Same row, other mixture: these are the real ones.",
 			"wait": {"both": true},
 			"do": [["octave", 4]],
-			"score": {"kind": "comb", "notes": [60]},
+			"score": {"kind": "comb", "notes": [60], "mix": true},
 			"ab": [
 				{"name": "Recorder", "do": [["sound", "School Recorder"], ["octave", 4]], "demo": [[60, 1.4]]},
 				{"name": "Saxophone", "do": [["sound", "Tenor Sax"], ["octave", 4]], "demo": [[60, 1.4]]}

@@ -36,6 +36,7 @@ var completed := false
 
 var _s: Dictionary = {}
 var _advance_at := 0
+var _looks := 0                  # how often the step has been looked at since it began
 var _demo_run := 0
 ## Two versions to switch between, for steps that have an "ab": which one is on,
 ## and in which order they sit on the A and B buttons (a question mixes them).
@@ -317,6 +318,7 @@ func _enter(i: int) -> void:
 	App.forget_runs()
 	feedback = ""
 	_advance_at = 0
+	_looks = 0
 	_demo_run += 1
 	_tuned = ""
 	var st := step()
@@ -584,6 +586,8 @@ func _do(action) -> void:
 			App.set_lane(String(v))
 		"surface":
 			App.set_surface(String(v))
+		"keep":                 # ["keep", "my-tune"]: a copy of this work among the projects
+			App.keep_copy(String(v))
 		"score":                # ["score", {...}]: a sheet of music, ["score"] puts it away
 			_put_score(v if v is Dictionary else {})
 		"track_len":            # ["track_len", "a", 12]: this track goes round after 12 steps
@@ -1130,6 +1134,7 @@ func _start_reading() -> void:
 		App.score.clear()
 		return
 	App.score.erase("ghost")
+	App.score.erase("placed")
 	if w.has("read"):
 		_s["read"] = Notation.played(App.score.get("events", []))
 		_s["r"] = 0
@@ -1213,6 +1218,9 @@ func staff_hit(n: int) -> void:
 	if i < want.size() and n == want[i]:
 		_s["p"] = i + 1
 		App.score["ghost_mark"] = "good"
+		var placed: Array = App.score.get("placed", [])
+		placed.append([n, App.score.get("ghost_x", 200.0 + 90.0 * i)])
+		App.score["placed"] = placed
 		if i + 1 < want.size():
 			_say("Yes, %s. Now %s." % [Theory.note_name(n, false), Theory.note_name(want[i + 1], false)], true)
 	elif i < want.size():
@@ -1425,6 +1433,7 @@ func _process(dt: float) -> void:
 			_advance_at = 0
 			next()
 		return
+	_looks += 1
 	if _check():
 		solved = true
 		if int(_s.get("misses", 0)) == 0 and int(_s.get("slipped", 0)) == 0:
@@ -1439,6 +1448,11 @@ func _process(dt: float) -> void:
 			return
 		if is_practice():
 			_advance_at = Time.get_ticks_msec() + 900
+			return
+		if _looks <= 2:
+			# done before it could be read: whoever went ahead decides when to go on
+			if not step().has("after"):
+				_say("You are ahead: this is already done. NEXT when you have read it.", true)
 			return
 		# leave time to read what there is to say; NEXT is there for the impatient
 		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 60, 900, 12000)
@@ -1461,7 +1475,7 @@ func _check() -> bool:
 				ok = int(_s.get("r", 0)) >= (_s.get("read", []) as Array).size()
 			"tap", "perform":            # a round without a mistake
 				ok = bool(_s.get("in_time", false))
-			"loose", "rounds", "travel", "need", "end":
+			"loose", "rounds", "travel", "need", "least", "end":
 				ok = true
 			"path":
 				var way: Array = _s.get("way", [])
@@ -1789,17 +1803,23 @@ func _check_tune(rules) -> bool:
 	var sig := str(Patterns.notes(pat, lane))
 	if sig == _tuned:
 		return bool(_s.get("tune_ok", false))
+	var touched := _tuned != ""                  # no advice before anything has been tried
 	_tuned = sig
 	var said := Melody.review(pat, lane)
 	var ok := true
 	var text := ""
+	var many := Melody.tune(pat, lane).size()
+	var least := int(_wait().get("least", 0))    # so many notes at least
+	if many < least:
+		ok = false
+		text = "%d of %d notes." % [many, least]
 	for rule: String in rules:
 		if not bool(said[rule][0]):
 			ok = false
 			text = String(said[rule][1])
 			break
 	_s["tune_ok"] = ok
-	if not ok and Melody.tune(pat, lane).size() >= int(_wait().get("need", 3)):
+	if not ok and touched and many >= int(_wait().get("need", 3)):
 		_say(text, false)
 	App.changed.emit("score")
 	return ok

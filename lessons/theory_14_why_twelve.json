@@ -57,7 +57,7 @@
 			"score": {"kind": "circle", "key": true, "words": ["1.5 to the 12th = 129.75", "2 to the 7th = 128", "So close!"]}
 		},
 		{
-			"say": "The black keys are five neighbors on the circle as well: F# C# G# D# A#. So they are a pentatonic scale, too. Play only black keys, whatever you like, ten notes.",
+			"say": "The black keys are five neighbors on the circle as well: F# C# G# Eb Bb. So they are a pentatonic scale, too. Play only black keys, whatever you like, ten notes.",
 			"wait": {"notes": 10},
 			"score": {"kind": "circle", "words": ["Black keys only.", "Nothing can go wrong."]},
 			"after": "The easiest trick for anyone who says they can't play the piano."

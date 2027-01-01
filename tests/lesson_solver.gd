@@ -1,25 +1,43 @@
 extends Node
-const Theory = preload("res://core/music/theory.gd")
-const Notation = preload("res://core/music/notation.gd")
-const Melody = preload("res://core/music/melody.gd")
-const Pictures = preload("res://ui/pictures.gd")
-const Styles = preload("res://core/styles.gd")
 ## Plays through every lesson by doing what each step asks, to prove that
 ## every step can actually be completed. Run with:
 ##   godot --headless --path . -- --solve
 ## Prints one line per lesson and "SOLVER OK" or "SOLVER FAILED" at the end.
 ## With --lazy as well it first waits a moment at each step and names the
-## tasks that are done before anyone did anything.
+## tasks that are done before anyone did anything. With --pictures=<folder>
+## (and a screen) every step is photographed as it begins and once it is solved.
+
+const Theory = preload("res://core/music/theory.gd")
+const Notation = preload("res://core/music/notation.gd")
+const Melody = preload("res://core/music/melody.gd")
+const Pictures = preload("res://ui/pictures.gd")
+const Styles = preload("res://core/styles.gd")
 
 const STEP_TIMEOUT := 45.0
 
 var main: Control
 var arg := ""
 var _n := 0
+var _album := ""
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pictures="):
+			_album = a.get_slice("=", 1)
+			DirAccess.make_dir_recursive_absolute(_album)
+			RenderingServer.render_loop_enabled = false      # only the photographs need drawing
 	_run.call_deferred()
+
+
+func _photo(title: String) -> void:
+	if _album == "":
+		return
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_album, title])
+	RenderingServer.render_loop_enabled = false
 
 
 func _frames(count: int = 2) -> void:
@@ -77,6 +95,9 @@ func _run() -> void:
 				await _secs(1.2)
 				if lp.solved and asks is Dictionary:
 					easy.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(asks)])
+			if _album != "":
+				await _secs(0.7)
+				await _photo("%s_%02da" % [l["id"], idx + 1])
 			await _solve(lp)
 			while not lp.solved and waited < STEP_TIMEOUT:
 				await _frames(1)
@@ -86,8 +107,10 @@ func _run() -> void:
 					tried = 0.0
 					await _solve(lp)
 			if not lp.solved:
-				failures.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next"))])
+				failures.append("%s step %d: %s (it says: %s)" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next")), lp.feedback])
 				stuck = true
+			if _album != "" and lp.step().get("wait", "next") is Dictionary:
+				await _photo("%s_%02db" % [l["id"], idx + 1])
 			if lp.active() and lp.index == idx and not lp.completed:
 				lp.next()
 			await _frames(1)
@@ -455,11 +478,12 @@ func _solve_theory(lp: Node, w: Dictionary) -> void:
 			main._set_big(true)
 		main.set_paper(bool(w["paper"]))
 	if w.has("tune") or w.has("ticks"):
-		_write_tune(w.get("tune", ["lands", "steps", "peak", "returns", "breathes", "home"]))
+		_write_tune(w.get("tune", ["lands", "steps", "peak", "returns", "breathes", "home"]), int(w.get("least", 16 if w.has("ticks") else 0)))
 
 
-## A tune that keeps every rule: notes of the chord where it counts, steps in between.
-func _write_tune(rules: Array) -> void:
+## A tune that keeps every rule: notes of the chord where it counts, steps in
+## between. Only as many notes as the step asks for.
+func _write_tune(rules: Array, least: int) -> void:
 	var pat: Dictionary = App.cur_pattern()
 	var lane := int(App.song["lane"])
 	var steps: int = App.Patterns.steps(pat)
@@ -478,13 +502,17 @@ func _write_tune(rules: Array) -> void:
 	for b in bars:
 		var c: Dictionary = under[b * 2]
 		var places: Array = [0, 4, 8, 10] if not bass else [0, 8, 12]
+		if least == 0 and rules.size() == 1 and rules[0] in ["lands", "roots"]:
+			places = [0]
+		elif least == 0 and bass:
+			places = [0, 12]
 		for q in places.size():
 			var step: int = b * 16 + int(places[q])
 			var n := at
 			if bass:
 				var nxt: Dictionary = under[((b + 1) % bars) * 2]
-				n = 36 + int(c["root"]) if q < 2 else 36 + int(nxt["root"]) - 1
-				if q == 2 and not Theory.in_scale(n, key, scale):
+				n = 36 + int(c["root"]) if int(places[q]) < 12 else 36 + int(nxt["root"]) - 1
+				if int(places[q]) == 12 and not Theory.in_scale(n, key, scale):
 					n -= 1
 			elif int(places[q]) % 8 == 0:
 				var best := 99
@@ -493,12 +521,13 @@ func _write_tune(rules: Array) -> void:
 						best = absi(m - at)
 						n = m
 			else:
-				n = at + 1
+				var way := 1 if at < 68 + key else -1    # not too high: there is one summit only
+				n = at + way
 				while not Theory.in_scale(n, key, scale):
-					n += 1
+					n += way
 			if b == 1 and q == 1 and not bass:
 				n = 76 + key
-			if b == bars - 1 and q == places.size() - 1 and not bass:
+			if b == bars - 1 and q == places.size() - 1 and places.size() > 1 and not bass:
 				n = 60 + key if rules.has("home") or not rules.has("open") else 62 + key
 			App.toggle_note(step, n)
 			at = n if not (b == 1 and q == 1) else 67 + key

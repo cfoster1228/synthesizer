@@ -1,0 +1,91 @@
+{
+	"id": "theory_25_question",
+	"course": "theory",
+	"unit": "F · Tunes of your own",
+	"title": "Question and answer",
+	"minutes": 6,
+	"summary": "Two halves that belong together: one stops in the open, the other comes home.",
+	"steps": [
+		{
+			"say": "Beethoven again, two lines that are the same up to their very last notes. HEAR IT. Which of them sounds finished?",
+			"wait": {"choose": 1},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["tempo", 120]
+			],
+			"score": {"text": "E4:q E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:q. D4:e D4:h | E4:q E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4:q. C4:e C4:h", "lines": 2},
+			"demo": "score",
+			"choices": ["the first", "the second"],
+			"wrong": "Hum the last note of each line. Which one can you stay on?",
+			"after": "The first stops on D and asks. The second goes to C and answers."
+		},
+		{
+			"say": "Here is a question, two bars long, and the chords under it stop on V. Write the answer in bars 3 and 4: borrow the rhythm of the question, and come home to C at the very end.",
+			"wait": {"tune": ["asks", "home"], "least": 13, "need": 11},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "seq"],
+				["tempo", 100],
+				["key", 0],
+				["scale", "major"],
+				["lock", true],
+				["chord", 0],
+				["metronome", false],
+				["bars", 4],
+				["loop", true, 0, 4],
+				["note_track", "a"],
+				["sound", "Bass Guitar"],
+				["notes", "a", "C2:6 . C2 C2:8 F1:8 G1:8 C2:6 . C2 C2:8 G1:8 C2:8"],
+				["note_track", "c"],
+				["sound", "Eighties Piano"],
+				["notes", "c", "G3+C4+E4:16 A3+C4+F4:8 G3+B3+D4:8 G3+C4+E4:16 G3+B3+D4:8 G3+C4+E4:8"],
+				["part_level", "c", 0.5],
+				["beat", "kick", "x.......x.x....."],
+				["beat", "snare", "....x.......x..."],
+				["beat", "hat", "x.x.x.x.x.x.x.x."],
+				["note_track", "b"],
+				["sound", "Grand Piano"],
+				["octave", 4],
+				["rewind"],
+				["notes", "b", "E4:2 F4:2 G4:4 C5:4 G4:4 A4:2 G4:2 F4:4 D4:6 .:2 .:16 .:16"],
+				["play"]
+			],
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar3", "bar4"],
+			"after": "Textbooks say antecedent and consequent. Question and answer is just as good."
+		},
+		{
+			"say": "Now change nothing but the last note: anything except C. Then listen to what happens when the loop comes around.",
+			"wait": {"tune": ["asks", "open"]},
+			"do": [["play"]],
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar4"],
+			"after": "It leans over the edge, and the loop catches it. Dance music loves that: it never wants to arrive."
+		},
+		{
+			"say": "Both halves yours. Bars 1 and 2 ask, bars 3 and 4 answer, and the last note is C. Nine notes or more.",
+			"wait": {"tune": ["lands", "asks", "home"], "least": 9, "need": 5},
+			"do": [["grid", false], ["notes", "b", ""], ["play"]],
+			"score": {"kind": "coach", "rules": ["lands", "asks", "home", "returns"]},
+			"controls": ["grid_open"]
+		},
+		{
+			"say": "Listen to songs with this in your ear. Verses ask, choruses answer, and the line that stays in your head is usually the question.",
+			"wait": "next",
+			"do": [["grid", false]],
+			"score": {"kind": "tune"}
+		}
+	]
+}

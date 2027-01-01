@@ -36,14 +36,15 @@
 			"say": "The same four chords with a member of the family, E minor, and with the guest, E7.",
 			"wait": {"both": true},
 			"ab": [
-				{"name": "Family", "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 64, 67], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]},
-				{"name": "Guest", "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 62, 68], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]}
+				{"name": "Family", "do": [["score", {"kind": "voices", "chords": [[60, 64, 67], [59, 64, 67], [60, 64, 69], [60, 65, 69]]}]], "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 64, 67], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]},
+				{"name": "Guest", "do": [["score", {"kind": "voices", "chords": [[60, 64, 67], [59, 62, 64, 68], [60, 64, 69], [60, 65, 69]]}]], "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 62, 68], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]}
 			],
 			"after": "One black key, and the whole line leans forward."
 		},
 		{
 			"say": "Every chord of the family can have a V7 of its own, built a fifth above it. Which one leads to D minor?",
 			"wait": {"choose": 0},
+			"score": {"kind": "voices", "chords": [[64, 68, 71, 74], [64, 69, 72]], "columns": 2},
 			"choices": ["A7", "G7", "C7"],
 			"wrong": "Count up from D: D, E, F, G, A.",
 			"after": "A7: A C# E G. Musicians call it a secondary dominant and say \"five of two\"."

@@ -42,6 +42,7 @@ static var signs: FontFile
 var _sp := 8.0                  # the distance between two lines
 var _systems: Array = []        # [{rect, from, to, x0, x1, staves: {clef: y of the top line}}]
 var _heads: Dictionary = {}     # event -> where its head is
+var _room: Array = []            # for each bar: [[tick inside it, share of its width], ...]
 var _cursor: Cursor
 var _touch_step := -1000
 
@@ -128,20 +129,18 @@ func _draw_sheet(s: Dictionary) -> void:
 		need += 8.0
 	_sp = clampf((high - over - under - 10.0) / need, 4.6, 12.0 if not rhythm else 13.0)
 	# notes that come quickly after each other need smaller heads
-	var tight := 999
-	for i in range(1, events.size()):
-		if not bool(events[i]["rest"]):
-			tight = mini(tight, int(events[i]["at"]) - int(events[i - 1]["at"]))
-	_sp = clampf((size.x - 110.0) / (per_line * bar) * tight / 1.75, 4.6, _sp)
+	_sp = clampf((size.x - 110.0) / per_line * _spread(events, bar, bars, rhythm) / 1.75, 4.6, _sp)
 	for i in lines:
 		var from := i * per_line
 		if from >= bars:
 			break
 		var r := Rect2(0, i * high, size.x, high)
 		_draw_system(s, events, r, from * bar, mini(from + per_line, bars) * bar, per_line, reach, over, under, i == 0)
-	var tap := int(s.get("ghost", -1))
-	if tap >= 0 and not _systems.is_empty():
-		_draw_ghost(s, tap)
+	if not _systems.is_empty():
+		for it: Array in s.get("placed", []):
+			_draw_ghost(s, int(it[0]), float(it[1]), "good")
+		if int(s.get("ghost", -1)) >= 0 and String(s.get("ghost_mark", "")) != "good":
+			_draw_ghost(s, int(s["ghost"]), float(s.get("ghost_x", size.x * 0.5)), String(s.get("ghost_mark", "")))
 
 
 func _clefs(s: Dictionary, events: Array) -> Array:
@@ -213,6 +212,38 @@ func _signature(s: Dictionary) -> int:
 	return int(s["signature"]) if s.has("signature") else Theory.signature(int(App.song["key"]), String(App.song["scale"]))
 
 
+## Shares out the width of every bar: a longer note gets more of it, but a half
+## note not twice as much as a quarter. Only a rhythm to tap along with keeps
+## its true proportions. Returns the smallest share anyone gets.
+func _spread(events: Array, bar: int, bars: int, even: bool) -> float:
+	_room.clear()
+	var starts: Array = []
+	for b in bars:
+		starts.append({0: true})
+	for ev: Dictionary in events:
+		@warning_ignore("integer_division")
+		var b := int(ev["at"]) / bar
+		if b < bars:
+			starts[b][int(ev["at"]) % bar] = true
+	var least := 1.0
+	for b in bars:
+		var at: Array = (starts[b] as Dictionary).keys()
+		at.sort()
+		at.append(bar)
+		var sum := 0.0
+		var row: Array = [[0.0, 0.0]]
+		for i in range(1, at.size()):
+			var long := float(int(at[i]) - int(at[i - 1]))
+			sum += long if even else pow(long, 0.62)
+			row.append([float(at[i]), sum])
+		for i in range(1, row.size()):
+			row[i][1] = float(row[i][1]) / sum
+			if i < row.size() - 1:               # after the last one comes the bar line, which is thin
+				least = minf(least, float(row[i][1]) - float(row[i - 1][1]))
+		_room.append(row)
+	return least
+
+
 ## Where a moment is, left to right.
 func x_of(tick: float, system: Dictionary) -> float:
 	var bar := float(bar_ticks(sheet()))
@@ -220,7 +251,15 @@ func x_of(tick: float, system: Dictionary) -> float:
 	var b := floorf((tick - float(system["from"])) / bar)
 	var inside := tick - float(system["from"]) - b * bar
 	var lead: float = system["lead"]
-	return float(system["x0"]) + b * per + lead + inside / bar * (per - lead - _sp * 0.5)
+	var share := inside / bar
+	var n := roundi(float(system["from"]) / bar + b)
+	if n >= 0 and n < _room.size():
+		var row: Array = _room[n]
+		for i in range(1, row.size()):
+			if inside <= float(row[i][0]):
+				share = lerpf(row[i - 1][1], row[i][1], (inside - float(row[i - 1][0])) / (float(row[i][0]) - float(row[i - 1][0])))
+				break
+	return float(system["x0"]) + b * per + lead + share * (per - lead - _sp * 0.5)
 
 
 func system_at(tick: float) -> Dictionary:
@@ -390,7 +429,9 @@ func _draw_events(s: Dictionary, events: Array, system: Dictionary, clefs: Array
 				var clef := _clef_of(int(n), clefs)
 				var w := spelled(ev, int(n))
 				var st := int(w["octave"]) * 7 + int(w["letter"])
-				steps.append([_y(st, clef, system), st, clef, int(n), w])
+				steps.append([_y(st, clef, system), st, clef, int(n), w, 0.0])
+			if steps.size() > 1:
+				_part_neighbors(steps, system, int(ev["base"]) >= 48)
 		if i == next_at:
 			var glow := App.color("hint")
 			for q: Array in steps:
@@ -400,18 +441,18 @@ func _draw_events(s: Dictionary, events: Array, system: Dictionary, clefs: Array
 		for q: Array in steps:
 			if q[2] == "":
 				continue
-			_ledgers(x, q, system)
+			_ledgers(x + float(q[5]), q, system)
 			var w: Dictionary = q[4]
 			var usual := _signature_says(int(w["letter"]), sig)
 			var said: int = altered.get(q[1], usual)
 			if int(w["acc"]) != said and not bool(ev["held"]):
-				_sign(ACCIDENTALS[clampi(int(w["acc"]), -1, 1)], Vector2(x - 1.25 * _sp, q[0]), color)
+				_sign(ACCIDENTALS[clampi(int(w["acc"]), -1, 1)], Vector2(x - 1.25 * _sp + minf(q[5], 0.0), q[0]), color)
 				altered[q[1]] = int(w["acc"])
 		for q: Array in steps:
 			var head: int = HEADS.get(maxi(int(ev["base"]), 12), 0xE0A4)
 			if not bool(ev["pitched"]) and int(ev["base"]) <= 12 and bool(s.get("crosses", false)):
 				head = CROSS
-			_sign(head, Vector2(x, q[0]), color)
+			_sign(head, Vector2(x + (float(q[5]) if q.size() > 5 else 0.0), q[0]), color)
 			if bool(ev["dot"]):
 				var lift := 0.5 * _sp if rhythm or posmod(int(q[1]) - (int(BOTTOM[q[2]]) if q[2] != "" else 0), 2) == 0 else 0.0
 				Draw.disc(self, Vector2(x + (2.0 if int(ev["base"]) >= 48 else 1.85) * _sp, q[0] - lift), maxf(_sp * 0.2, 1.6), color)
@@ -435,6 +476,21 @@ func _draw_events(s: Dictionary, events: Array, system: Dictionary, clefs: Array
 		else:
 			_draw_stem(ev, stem, rhythm)
 	_draw_threes(events, system)
+
+
+## Two notes of a chord that are right next to each other don't fit on the same
+## side of a stem: one of them moves over.
+func _part_neighbors(steps: Array, system: Dictionary, whole: bool) -> void:
+	steps.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	var wide := (1.72 if whole else 1.18) * _sp
+	if whole or (float(steps[0][0]) + float(steps[-1][0])) * 0.5 > _middle(steps, system) + 0.1:
+		for i in range(1, steps.size()):
+			if int(steps[i][1]) - int(steps[i - 1][1]) == 1 and steps[i - 1][5] == 0.0 and steps[i][2] == steps[i - 1][2]:
+				steps[i][5] = wide
+	else:
+		for i in range(steps.size() - 2, -1, -1):
+			if int(steps[i + 1][1]) - int(steps[i][1]) == 1 and steps[i + 1][5] == 0.0 and steps[i][2] == steps[i + 1][2]:
+				steps[i][5] = -wide
 
 
 ## The height of the middle line of the staff a note is on.
@@ -606,19 +662,20 @@ func _pointer(_id: int, pos: Vector2, phase: int) -> void:
 	var n := note_of_step(step)
 	s["ghost"] = n
 	s["ghost_x"] = pos.x
+	s["ghost_mark"] = ""
 	staff_hit.emit(n)
 	refresh()
 
 
-## The note just put on the staff with a finger.
-func _draw_ghost(s: Dictionary, note: int) -> void:
+## A note put on the staff with a finger.
+func _draw_ghost(s: Dictionary, note: int, where: float, mark: String) -> void:
 	var q: Dictionary = _systems[0]
 	var clef := _clef_of(note, _clefs(s, s.get("events", [])))
-	var x := clampf(float(s.get("ghost_x", size.x * 0.5)) - 0.65 * _sp, float(q["x0"]) + _sp, size.x - 4.0 * _sp)
+	var x := clampf(where - 0.65 * _sp, float(q["x0"]) + _sp, size.x - 4.0 * _sp)
 	var st := staff_step(note)
 	var it := [_y(st, clef, q), st, clef, note]
 	_ledgers(x, it, q)
-	var color: Color = {"good": App.color("play").darkened(0.3), "bad": App.color("rec")}.get(String(s.get("ghost_mark", "")), App.color("screen_d").darkened(0.35))
+	var color: Color = {"good": App.color("play").darkened(0.3), "bad": App.color("rec")}.get(mark, App.color("screen_d").darkened(0.35))
 	_sign(0xE0A4, Vector2(x, it[0]), color)
 	var up: bool = it[0] > float(q["staves"][clef]) + 2.0 * _sp + 0.1
 	var sx := x + (1.24 * _sp if up else 0.06 * _sp)
@@ -628,17 +685,26 @@ func _draw_ghost(s: Dictionary, note: int) -> void:
 
 
 ## The line that moves with the music. It has a layer of its own, so the sheet
-## isn't drawn anew for every picture.
+## isn't drawn anew for every picture. It also watches the keys for the
+## pictures, which show what is being held.
 class Cursor extends Control:
 	var sheet
 	var _shown := -1.0
+	var _held: Array = []
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(_dt: float) -> void:
+		if not sheet.is_visible_in_tree():
+			return
+		if not String(sheet.sheet().get("kind", "notes")) in ["notes", "rhythm"]:
+			var now: Array = App.sounding_notes()
+			if now != _held:
+				_held = now
+				sheet.queue_redraw()
 		var t := -1.0
-		if sheet.is_visible_in_tree() and bool(sheet.sheet().get("line", false)):
+		if bool(sheet.sheet().get("line", false)):
 			t = App.pattern_tick() if sheet.sheet().has("pattern") else App.score_tick()
 		if t != _shown:
 			_shown = t

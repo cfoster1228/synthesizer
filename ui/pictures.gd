@@ -13,6 +13,7 @@ extends RefCounted
 const Draw = preload("res://ui/draw.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Melody = preload("res://core/music/melody.gd")
+const Sounds = preload("res://core/sounds.gd")
 const Patterns = preload("res://core/patterns.gd")
 
 const PULLS: PackedStringArray = ["AT HOME", "ON THE WAY", "PULLS BACK HOME"]
@@ -40,10 +41,17 @@ static func draw(c: Control, s: Dictionary) -> void:
 static func hit(c: Control, s: Dictionary, pos: Vector2, phase: int) -> int:
 	if phase != 0:
 		return -1
+	var best := -1
+	var near := 24.0                             # a little beside it is fine
 	for spot: Array in s.get("spots", []):
-		if (spot[0] as Rect2).has_point(pos):
+		var r: Rect2 = spot[0]
+		if r.has_point(pos) and r.size.x > 40.0:
 			return int(spot[1])
-	return -1
+		var d := pos.distance_to(r.get_center())
+		if r.size.x <= 40.0 and d < near:
+			near = d
+			best = int(spot[1])
+	return best
 
 
 static func _ink() -> Color:
@@ -105,6 +113,8 @@ static func _comb(c: Control, s: Dictionary) -> void:
 	var top: float = float(f[0]) * (teeth + 0.6)
 	var mid := h * 0.5 + 2.0
 	var x_of := func(hz: float) -> float: return left + hz / top * (right - left)
+	# with "mix" the teeth are as tall as this sound's overtones are loud
+	var loud: Array = Sounds.OVERTONES.get(String(App.slot()["name"]), []) if bool(s.get("mix", false)) else []
 	c.draw_line(Vector2(left, mid), Vector2(right, mid), _pale(), 1.2)
 	# how each pair of neighbors gets on
 	var sum := 0.0
@@ -118,10 +128,10 @@ static func _comb(c: Control, s: Dictionary) -> void:
 				if fb > top or absf(fa - fb) > fa * 0.2:
 					continue
 				var meets := absf(fa - fb) < fa * 0.012
-				var loud := 1.0 / (a * b)
+				var weight := 1.0 / (a * b)
 				var r := 0.0 if meets else rough(fa, fb)
-				sum += r * loud
-				r = clampf(r * pow(loud, 0.35) * 1.5, 0.0, 1.0)          # what is loud shows more
+				sum += r * weight
+				r = clampf(r * pow(weight, 0.35) * 1.5, 0.0, 1.0)        # what is loud shows more
 				for it: Array in [[0, a], [1, b]]:
 					var old: Array = state[it[0]].get(it[1], [0.0, false])
 					state[it[0]][it[1]] = [maxf(old[0], r), old[1] or meets]
@@ -132,6 +142,8 @@ static func _comb(c: Control, s: Dictionary) -> void:
 		for i in range(1, n + 1):
 			var x: float = x_of.call(float(f[k]) * i)
 			var tall := (h * 0.5 - 30.0) * (0.45 + 0.55 / sqrt(i))
+			if not loud.is_empty():
+				tall = (h * 0.5 - 24.0) * clampf(1.0 + (float(loud[i - 1]) if i <= loud.size() else -60.0) / 46.0, 0.03, 1.0)
 			var st: Array = state[k].get(i, [0.0, false])
 			var col := _ink() if f.size() == 1 else (_good() if st[1] else _pale().lerp(_bad(), float(st[0])))
 			var y := mid - tall if up else mid + tall
@@ -380,24 +392,49 @@ static func _tune(c: Control, s: Dictionary) -> void:
 		before = Vector2(x + int(q["len"]) * w, y)
 
 
+const ADVICE := {
+	"lands": ["It lands", "Notes of the chord on beats 1 and 3."],
+	"steps": ["It walks", "More steps than leaps."],
+	"peak": ["One summit", "A highest note that comes only once."],
+	"returns": ["It returns", "The rhythm of a bar comes back in another."],
+	"breathes": ["It breathes", "A gap somewhere, best after a line."],
+	"home": ["It comes home", "The last note is home."],
+	"open": ["It stays open", "The last note is not home."],
+	"asks": ["It asks", "Halfway it stops, but not at home."],
+	"range": ["It can be sung", "Neither too flat nor too wide."],
+	"roots": ["On the roots", "Every bar starts on the root of its chord."],
+	"walks": ["It leads on", "The last note of a bar is next to the next root."],
+}
+
+
 static func _coach(c: Control, s: Dictionary) -> void:
 	var said := Melody.review(App.cur_pattern(), int(App.song["lane"]))
+	var blank := Melody.tune(App.cur_pattern(), int(App.song["lane"])).is_empty()
 	var rules: Array = s.get("rules", ["lands", "steps", "peak", "returns", "breathes", "home"])
 	var rows := ceili(rules.size() / 2.0)
-	var high := (c.size.y - 14.0) / rows
+	var high := (c.size.y - 12.0) / rows
 	var w := c.size.x * 0.5 - 12.0
+	var font := ThemeDB.fallback_font
 	for i in rules.size():
 		var it: Array = said.get(rules[i], [false, "?"])
 		@warning_ignore("integer_division")
-		var p := Vector2(12.0 + (i / rows) * (w + 8.0), 7.0 + (i % rows) * high)
+		var p := Vector2(12.0 + (i / rows) * (w + 8.0), 6.0 + (i % rows) * high)
 		var mid := p + Vector2(14, high * 0.5)
 		Draw.disc(c, mid, 11.0, _good() if it[0] else App.color("key_white").darkened(0.15))
 		if it[0]:
 			c.draw_polyline(PackedVector2Array([mid + Vector2(-5, 0), mid + Vector2(-1.5, 4.5), mid + Vector2(5.5, -4.5)]), App.color("key_white"), 2.6, true)
-		var font := ThemeDB.fallback_font
+		var words: Array = ADVICE.get(rules[i], [String(rules[i]), ""])
+		var text := String(words[1]) if blank else String(it[1])
 		var room := w - 36.0
-		var fs := 14
-		while fs > 11 and font.get_multiline_string_size(String(it[1]), HORIZONTAL_ALIGNMENT_LEFT, room, fs).y > high - 3.0:
+		var fs := 13
+		while fs > 11 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
 			fs -= 1
-		var tall := font.get_multiline_string_size(String(it[1]), HORIZONTAL_ALIGNMENT_LEFT, room, fs).y
-		c.draw_multiline_string(font, Vector2(p.x + 32.0, mid.y - tall * 0.5 + font.get_ascent(fs)), String(it[1]), HORIZONTAL_ALIGNMENT_LEFT, room, fs, 3, _ink() if it[0] else _pale().lerp(_ink(), 0.4))
+		var two: bool = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room and high > 46.0
+		var tall := 32.0 if not two else 46.0
+		var x := p.x + 32.0
+		var y := mid.y - tall * 0.5
+		Draw.label(c, Vector2(x, y + 13.0), String(words[0]), 15, _ink())
+		if two:
+			c.draw_multiline_string(font, Vector2(x, y + 28.0), text, HORIZONTAL_ALIGNMENT_LEFT, room, fs, 2, _pale().lerp(_ink(), 0.4))
+		else:
+			Draw.fit(c, Vector2(x, y + 28.0), text, fs, _pale().lerp(_ink(), 0.4), room, 0)

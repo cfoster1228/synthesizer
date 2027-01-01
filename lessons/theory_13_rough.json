@@ -63,9 +63,11 @@
 			"after": "Mud. That is why a bass plays one note at a time and leaves the thirds to higher hands."
 		},
 		{
-			"say": "Rough isn't wrong. Smooth stands still, rough wants to go somewhere. Music needs both, and the next lessons are about how one turns into the other.",
+			"say": "Rough isn't wrong. Smooth stands still, rough wants to go somewhere. HEAR IT: first the one, then the other. Music needs both, and the coming lessons are about how one turns into the other.",
 			"wait": "next",
-			"do": [["octave", 4]]
+			"do": [["octave", 4]],
+			"score": {"kind": "comb", "notes": [59, 65]},
+			"demo": [[[43, 59, 62, 65], 1.5], [[48, 60, 64, 67], 1.9]]
 		}
 	]
 }

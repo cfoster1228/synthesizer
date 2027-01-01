@@ -1,0 +1,56 @@
+{
+	"id": "theory_26_your_tune",
+	"course": "theory",
+	"unit": "F · Tunes of your own",
+	"title": "Your tune, our beat",
+	"minutes": 8,
+	"summary": "Choose a style from the library. Its tune has been taken out, and yours goes in.",
+	"steps": [
+		{
+			"say": "Four styles from the library, with their beats and chords, but somebody has taken out the tune. Which one do you want to write for?",
+			"wait": {"choose": true},
+			"do": [["stop"], ["fresh"], ["score"]],
+			"choices": ["Trance", "Uplifting trance", "Pocket pop", "Progressive house"],
+			"picks": [[["stop"], ["mode", "seq"], ["style", "trance", 1], ["lock", true], ["note_track", "b"], ["octave", 4], ["notes", "b", ""], ["rewind"], ["play"]], [["stop"], ["mode", "seq"], ["style", "uplifting", 1], ["lock", true], ["note_track", "b"], ["octave", 4], ["notes", "b", ""], ["rewind"], ["play"]], [["stop"], ["mode", "seq"], ["style", "pocket_pop", 3], ["lock", true], ["note_track", "b"], ["octave", 4], ["notes", "b", ""], ["rewind"], ["play"]], [["stop"], ["mode", "seq"], ["style", "progressive", 1], ["lock", true], ["note_track", "b"], ["octave", 4], ["notes", "b", ""], ["rewind"], ["play"]]]
+		},
+		{
+			"say": "Listen first. The names are the chords. Is there a note that keeps coming to your mind? That is where you begin.",
+			"wait": {"bars": 4},
+			"do": [["play"]],
+			"score": {"kind": "tune"}
+		},
+		{
+			"say": "GRID. First the landing places: one note of the chord at the start of every bar.",
+			"wait": {"tune": ["lands"], "need": 4},
+			"do": [["play"]],
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"]
+		},
+		{
+			"say": "Now walk from one to the next. And somewhere, once, a summit. Ten notes or more.",
+			"wait": {"tune": ["lands", "steps", "peak"], "least": 10, "need": 6},
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"]
+		},
+		{
+			"say": "Six things make a tune easy to like. Five are plenty. Every good tune breaks one of the rules, and knows why.",
+			"wait": {"ticks": 5},
+			"do": [["grid", false], ["play"]],
+			"score": {"kind": "coach"},
+			"controls": ["grid_open"]
+		},
+		{
+			"say": "PLAY it once more and listen from the other side of the room. Do you want to keep it? Then it waits among your projects, with the whole song around it.",
+			"wait": {"choose": true},
+			"do": [["grid", false]],
+			"score": {"kind": "tune"},
+			"choices": ["Keep it", "Let it go"],
+			"picks": [[["keep", "my-tune"]], []]
+		},
+		{
+			"say": "You have written a tune, and you know why it works. Everything from here on is taste.",
+			"wait": "next",
+			"score": {"kind": "tune"}
+		}
+	]
+}

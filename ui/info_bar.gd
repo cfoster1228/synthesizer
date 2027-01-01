@@ -330,6 +330,15 @@ func lesson_plan() -> Dictionary:
 		plan["note_color"] = App.color("hint")
 		plan["remark"] = false
 		plan["size"] = lesson_font_size(_toast, plan["room"])
+	elif plan["remark"] and plan["size"] < 0 and not lessons.solved and Time.get_ticks_msec() - lessons.said_at < 7000:
+		# a long hint beside a long text gets the room for itself, for a while
+		if ThemeDB.fallback_font.get_string_size(lessons.feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > size.x - 8.0 - _words_end:
+			plan["words"] = lessons.feedback
+			plan["color"] = plan["note_color"]
+			plan["note"] = ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper()
+			plan["note_color"] = App.color("hint")
+			plan["remark"] = false
+			plan["size"] = lesson_font_size(lessons.feedback, plan["room"])
 	if plan["remark"]:
 		plan["note_size"] = 13
 	plan["dot"] = minf(11.0, 150.0 / maxi(lessons.step_count(), 1))

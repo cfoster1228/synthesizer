@@ -360,7 +360,7 @@ func _sheet_shots() -> void:
 		["read", {"text": "C4:q E4 G4:h | C5:e B4 A4 G4 F4:q. D4:e | C4:w", "names": true, "at": 2, "marks": {0: "good", 1: "bad"}}],
 		["chords", {"text": "C4+E4+G4:h F4+A4+C5 | G4+B4+D5+F5:h. r:q | C4+E4+G4+C5:w", "above": [[0, "C"], [24, "F"], [48, "G7"], [96, "C"]]}],
 		["grand", {"text": "C3+G3+E4+C5:h G2+F4+B4 | C3:q E3 G3 C4 | E4:q G4 C5:h", "clef": "grand"}],
-		["touch", {"text": "", "clef": "treble", "touch": true, "no_meter": true, "ghost": 67, "ghost_mark": "good"}],
+		["touch", {"text": "", "clef": "treble", "touch": true, "no_meter": true, "placed": [[67, 300.0], [60, 400.0]], "ghost": 74, "ghost_x": 500.0, "ghost_mark": "bad"}],
 	]:
 		lp._put_score(it[1])
 		await wait(0.1)

@@ -36,7 +36,8 @@ const THEORY_LESSONS: PackedStringArray = [
 	"theory_09_low_half", "theory_10_signatures", "theory_11_tune", "theory_12_hidden",
 	"theory_13_rough", "theory_14_why_twelve", "theory_15_window", "theory_16_modes",
 	"theory_17_family", "theory_18_endings", "theory_19_inversions", "theory_20_sevenths",
-	"theory_21_borrowed",
+	"theory_21_borrowed", "theory_22_landing", "theory_23_shape", "theory_24_motif",
+	"theory_25_question", "theory_26_your_tune", "theory_27_bass",
 ]
 ## The third course: words for what you hear.
 const SOUND_LESSONS: PackedStringArray = [

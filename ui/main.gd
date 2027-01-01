@@ -635,6 +635,8 @@ func _on_changed(what: String) -> void:
 				_build_context()               # a button for each bar
 			_refresh_context()
 			grid.queue_redraw()
+			if score.visible:
+				score.refresh()                # a tune is looked at while it is written
 		"layout", "ruler":
 			_show_surface()
 			_refresh_context()
@@ -658,6 +660,8 @@ func _on_changed(what: String) -> void:
 				ruler.refresh()
 				lanes.queue_redraw()
 				_refresh_knobs()
+				if score.visible:
+					score.refresh()
 			if what == "tape" or what == "mix" or what == "select":
 				_refresh_knobs()
 

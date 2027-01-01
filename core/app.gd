@@ -3273,6 +3273,29 @@ func save_project(project: String) -> bool:
 	return ok
 
 
+## A copy of what a lesson has led to, as a project to go on with later. The
+## lesson itself carries on as if nothing had happened.
+func keep_copy(wanted: String) -> void:
+	var title := Files.safe_name(wanted)
+	var n := 2
+	while DirAccess.dir_exists_absolute(project_dir(title)):
+		title = "%s-%d" % [Files.safe_name(wanted), n]
+		n += 1
+	var dir := project_dir(title)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var copy: Dictionary = song.duplicate(true)
+	copy.erase("lesson")
+	copy["name"] = title
+	copy["fx_lane"] = Array(engine.fx_lane())
+	var ok := Files.write_json(dir + "/song.json", copy) == OK
+	_write_samples(dir + "/")
+	for t in Cfg.TRACKS:
+		var data: PackedFloat32Array = engine.tape_samples(t)
+		if not data.is_empty():
+			ok = Files.write_float_mono("%s/track%d.wav" % [dir, t + 1], data) == OK and ok
+	toast.emit("Saved as \"%s\". It waits under MENU, Project." % title if ok else "Saving failed.")
+
+
 func load_project(project: String) -> bool:
 	var dir := project_dir(project)
 	var data = Files.read_json(dir + "/song.json")

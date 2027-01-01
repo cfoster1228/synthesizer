@@ -184,7 +184,7 @@ static func review(pat: Dictionary, lane: int) -> Dictionary:
 			if int(q["at"]) - last_top > 4:
 				tops += 1
 			last_top = int(q["at"]) + int(q["len"])
-	out["peak"] = [tops == 1 and high - low >= 3, "One summit: %s." % Theory.note_name(high, false) if tops == 1 else "%s, the highest note, comes up %d times. Once is stronger." % [Theory.note_name(high, false), tops]]
+	out["peak"] = [tops == 1 and high - low >= 3, "It is %s, and it comes only once." % Theory.note_name(high, false) if tops == 1 else "%s, the highest note, comes up %d times. Once is stronger." % [Theory.note_name(high, false), tops]]
 	out["range"] = [high - low >= 5 and high - low <= 16, "It spans %d half steps." % (high - low) if high - low >= 5 and high - low <= 16 else
 		("Everything lies within %d half steps. Go further up once." % (high - low) if high - low < 5 else "%d half steps from bottom to top: nobody can hum that." % (high - low))]
 	# ---- something comes back
@@ -206,19 +206,19 @@ static func review(pat: Dictionary, lane: int) -> Dictionary:
 			for k in rows[a]:
 				same += 1 if (rows[b] as Dictionary).has(k) else 0
 			best = maxf(best, 2.0 * same / ((rows[a] as Dictionary).size() + (rows[b] as Dictionary).size()))
-	out["returns"] = [best >= 0.75, "A rhythm comes back." if best >= 0.75 else "Nothing comes back yet. Give another bar the rhythm of bar 1."]
+	out["returns"] = [best >= 0.75, "The rhythm of one bar comes back in another." if best >= 0.75 else "Nothing comes back yet. Give another bar the rhythm of bar 1."]
 	# ---- air
 	var gap := 0
 	for i in notes.size():
 		var end := int(notes[i]["at"]) + int(notes[i]["len"])
 		var nxt := int(notes[i + 1]["at"]) if i + 1 < notes.size() else Patterns.steps(pat)
 		gap = maxi(gap, nxt - end)
-	out["breathes"] = [gap >= 3, "It has room to breathe." if gap >= 3 else "No place to take a breath. Leave a gap, best at the end of a line."]
+	out["breathes"] = [gap >= 3, "There is a gap to take a breath." if gap >= 3 else "No place to take a breath. Leave a gap, best at the end of a line."]
 	# ---- the last note
 	var last := int(notes[-1]["n"])
 	var is_home := posmod(last - Theory.key_now, 12) == 0
 	var home_name := Theory.key_name(Theory.key_now, Theory.scale_now)
-	out["home"] = [is_home, "It comes home to %s." % home_name if is_home else "It ends on %s. Home is %s." % [Theory.note_name(last, false), home_name]]
+	out["home"] = [is_home, "It ends on %s." % home_name if is_home else "It ends on %s. Home is %s." % [Theory.note_name(last, false), home_name]]
 	@warning_ignore("integer_division")
 	var early := notes.filter(func(q: Dictionary) -> bool: return int(q["at"]) < Patterns.steps(pat) / 2)
 	var asks: bool = not early.is_empty() and posmod(int(early[-1]["n"]) - Theory.key_now, 12) != 0
