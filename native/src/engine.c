@@ -1436,7 +1436,7 @@ static void pulls(engine_t *e, double music, int n)
     float slow = 1.0f - expf(-(float)n / (0.002f * SRATE)), tide = (float)sin(TAU * music / 64.0);
     uint32_t step = (uint32_t)(int64_t)floor(music);
     int i;
-    e->thump_now += (e->thump - e->thump_now) * slow;
+    e->thump_now += (e->thump - e->thump_now) * (1.0f - expf(-(float)n / (0.006f * SRATE)));     /* (any faster, and it clicks) */
     e->thump *= expf(-(float)n / (0.13f * SRATE));
     for (i = 0; i <= LANES; i++) {
         synth_t *s = lane_of(e, i)->synth;
