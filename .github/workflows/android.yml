@@ -4,7 +4,7 @@ name: Android app
 
 on:
   push:
-    branches: [fam-and-android, big-setup, slide-rule]
+    branches: [fam-and-android, big-setup, slide-rule, theory]
   workflow_dispatch:
 
 permissions:

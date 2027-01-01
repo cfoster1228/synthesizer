@@ -739,6 +739,8 @@ func _do(action) -> void:
 			App.apply_patch()
 			App.changed.emit("knobs")
 		"grid":
+			if bool(v) and not App.mode in ["drum", "seq"]:
+				App.set_mode("seq")
 			get_parent()._set_big(bool(v))
 		"bank":
 			App.set_fx_bank(int(v) - 1)

@@ -10,6 +10,7 @@ const Files = preload("res://core/files.gd")
 const NewSong = preload("res://core/song.gd")
 const Cfg = preload("res://core/config.gd")
 const Zip = preload("res://core/zip.gd")
+const Practice = preload("res://core/music/practice.gd")
 
 
 ## The visible control a lesson would call `name`.
@@ -765,7 +766,8 @@ func check_monkey(seconds: float = 60.0) -> void:
 	App.new_project()
 	App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	var done := {"taps": 0, "drags": 0, "keys": 0, "panels": 0, "styles": 0}
+	var done := {"taps": 0, "drags": 0, "keys": 0, "panels": 0, "styles": 0, "lessons": 0}
+	var lp: Node = main.lessons
 	var keys: Array = [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_W, KEY_E, KEY_T, KEY_Y, KEY_SPACE, KEY_Z, KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_DELETE, KEY_BACKSPACE, KEY_ESCAPE, KEY_ENTER]
 	var area := get_viewport().get_visible_rect().size
 	var fit := get_viewport().get_final_transform()
@@ -794,9 +796,20 @@ func check_monkey(seconds: float = 60.0) -> void:
 				App.set_mode(App.MODES[dice.randi() % App.MODES.size()])
 				App.set_page(dice.randi() % maxi(App.pages().size(), 1))
 			11:
-				if dice.randf() < 0.1:
+				var what := dice.randf()
+				if what < 0.1:
 					App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 					done["styles"] += 1
+				elif what < 0.3:                             # any lesson, in the middle of anything
+					await lp.start(String(lp.lessons[dice.randi() % lp.lessons.size()]["id"]))
+					done["lessons"] += 1
+				elif what < 0.4:
+					await lp.practice(String(Practice.KINDS[dice.randi() % Practice.KINDS.size()][0]))
+					done["lessons"] += 1
+				elif what < 0.8 and lp.active() and not lp.completed:
+					lp._enter(dice.randi() % lp.step_count())
+				elif lp.active():
+					lp.next()
 		if main.panels._file_dialog != null and main.panels._file_dialog.visible:
 			main.panels._file_dialog.hide()                  # nobody lets a child loose in there
 		if main.panels.is_open():
@@ -810,6 +823,7 @@ func check_monkey(seconds: float = 60.0) -> void:
 	for f in 3:
 		await touch(f, Vector2.ZERO, false)
 	main.panels.close()
+	lp.stop()
 	App.release_all()
 	App.stop()
 	await wait(0.3)

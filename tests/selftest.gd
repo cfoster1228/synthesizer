@@ -28,6 +28,7 @@ func _check() -> void:
 	await check_monkey(20.0)
 	await _file_tests()
 	await _mod_tests()
+	_theory()
 	await _speed()
 	RenderingServer.render_loop_enabled = true
 	await _pictures()
@@ -78,6 +79,19 @@ func _sound() -> void:
 	App.stop()
 
 
+## Things that could get lost on the way into the app.
+func _theory() -> void:
+	expect("the signs of the sheet music are in the app", main.score.signs != null and main.score.signs.has_char(0xE050) and main.score.signs.has_char(0xE0A4))
+	expect("and their license", FileAccess.get_file_as_string("res://ui/notes.license.txt").contains("SIL OPEN FONT LICENSE"))
+	expect("all lessons are in the app (%d)" % main.lessons.lessons.size(), main.lessons.lessons.size() >= 104)
+	var words := 0
+	for file in ["words", "words_theory"]:
+		for group: Dictionary in Files.read_json("res://lessons/%s.json" % file)["groups"]:
+			for w: Dictionary in group["words"]:
+				words += 1 if main.lessons.lesson_index(String(w.get("lesson", "01_hello"))) >= 0 else 0
+	expect("both word lists, and every word has its lesson (%d)" % words, words >= 80)
+
+
 func _pictures() -> void:
 	App.new_project()
 	App.dice = App.Dice.new(5)
@@ -113,10 +127,18 @@ func _pictures() -> void:
 		await wait(1.0)
 		await _shot_live("storm_" + m)
 		App.stop()
-	await main.lessons.start("road_12_acid")
-	main.lessons._enter(1)
-	await _shot_live("lesson_acid")
+	for it in [["road_12_acid", 1, "acid"], ["theory_07_five_lines", 0, "staff"], ["theory_11_tune", 5, "paper"], ["theory_13_rough", 1, "comb"], ["theory_17_family", 0, "family"]]:
+		await main.lessons.start(it[0])
+		main.lessons._enter(it[1])
+		await _shot_live("lesson_" + it[2])
 	main.lessons.stop()
+	main.panels._course = "theory"
+	main.panels.open("learn")
+	await _shot_live("panel_theory")
+	main.panels.open("words")
+	await _shot_live("panel_words")
+	main.panels._course = "play"
+	main.panels.close()
 
 
 ## Windows that belong to the phone. The script outside watches for the words

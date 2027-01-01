@@ -255,6 +255,7 @@ Everything here was run with Godot 4.8, automatically.
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
 | Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 791 steps of the 104 lessons, wrong answers, wrong notes and tunes of its own included |
+| What it knows about music | Every key and scale spelled, every chord on every note, lines printed and read back, taps a little early and late, good and bad tunes, 1200 practice questions | All as in the book |
 | Every practice round | The same script, at every level | All 27, and no round asks what the one before asked |
 | The words of the lessons | Every WORD IN CAPITALS is looked for on the screen while its step is shown | All there |
 | Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
@@ -308,6 +309,9 @@ python3 tools/against_a_clip.py /tmp/clip.wav /tmp/ours.wav 136
 
 # four seconds of live sound
 godot --headless --path . --script res://tests/live_test.gd
+
+# names of notes and chords, sheet music, the rhythm judge, the tune coach
+godot --headless --path . --script res://tests/theory_test.gd
 
 # the original engine
 godot --headless --path . --script res://tests/audio_test.gd -- /tmp/sprocket_test
