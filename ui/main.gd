@@ -23,6 +23,8 @@ const Phone = preload("res://core/phone.gd")
 const Shapes = preload("res://core/shapes.gd")
 const SongMap = preload("res://ui/song_map.gd")
 const Grid = preload("res://ui/grid.gd")
+const LinesView = preload("res://ui/lines_view.gd")
+const Moves = preload("res://core/moves.gd")
 const SongStrip = preload("res://ui/song_strip.gd")
 const Faders = preload("res://ui/faders.gd")
 const Score = preload("res://ui/score.gd")
@@ -62,8 +64,11 @@ var faders: Faders
 ## A sheet of music in place of the screen and the knobs, and the buttons for an answer.
 var score: Score
 var choices: Control
-## The big grid shows the track as sheet music instead of squares.
+## The big grid shows the track as sheet music instead of squares, or the
+## movements of its knobs.
 var paper := false
+var lines_on := false
+var lines: LinesView
 
 ## True for the phone layout.
 var compact := false
@@ -107,6 +112,8 @@ func _ready() -> void:
 	for i in 4:
 		var k := W.Knob.new(i)
 		k.turned.connect(func(v: float): App.set_knob(i, v))
+		k.taken.connect(App.grab_knob.bind(i))
+		k.let_go.connect(App.release_knob.bind(i))
 		add_child(k)
 		knobs.append(k)
 	tabs = W.Tabs.new()
@@ -148,6 +155,8 @@ func _ready() -> void:
 	cables = W.Cables.new()
 	dice = W.DiceBox.new()
 	fxpads = W.FxPads.new()
+	lines = LinesView.new()
+	lines.want_knob.connect(func(): panels.open("moves"))
 	grid = Grid.new()
 	grid_bar = Control.new()
 	grid_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,7 +174,7 @@ func _ready() -> void:
 	score.picture_hit.connect(lessons.picture_hit)
 	choices = Control.new()
 	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, grid, song_map, score, choices]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, grid, lines, song_map, score, choices]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -304,6 +313,7 @@ func arrange(area: Vector2) -> void:
 	# the big grid takes the place of everything in the middle
 	_put(grid_bar, Rect2(x, top, w, row))
 	_put(grid, Rect2(x, top + row + gap, w, b - top - row - gap))
+	_put(lines, grid.get_rect())
 	_size_keys()
 	_build_context()
 	panels.place(Rect2(l, t, r - l, b - t), compact)
@@ -501,21 +511,38 @@ func _build_grid_bar() -> void:
 		for i in Patterns.bars(App.cur_pattern()):
 			items.append([_btn(str(i + 1), "bar%d" % (i + 1), func(): App.set_bar(i)), 34, "bar%d" % i])
 	if App.mode == "seq":
-		var lower := _btn("LOWER", "lower", func(): App.set_octave(int(App.song["octave"]) - 1))
-		var higher := _btn("HIGHER", "higher", func(): App.set_octave(int(App.song["octave"]) + 1))
-		items.append([lower, 58])
-		items.append([higher, 58])
+		if lines_on:
+			items.append([_btn("ERASE", "move_erase", func():
+				if lines.knob >= 0:
+					App.erase_move(lines.knob)), 54])
+		else:
+			items.append([_btn("LOWER", "lower", func(): App.set_octave(int(App.song["octave"]) - 1)), 56])
+			items.append([_btn("HIGHER", "higher", func(): App.set_octave(int(App.song["octave"]) + 1)), 58])
+			items.append([_btn("SCORE", "paper", func(): set_paper(not paper)), 54, "paper"])
+		if App.engine.FULL:
+			items.append([_btn("MOVES", "moves", func(): set_lines(not lines_on)), 56, "moves"])
 	else:
 		items.append([_btn("VARY", "vary", App.vary_pattern), 50])
-	if App.mode == "seq":
-		items.append([_btn("SCORE", "paper", func(): set_paper(not paper)), 54, "paper"])
 	items.append([_btn("UNDO", "pat_undo", App.undo_pattern), 50])
-	items.append([_btn("PLAY", "play", App.toggle_play), 50, "play"])
+	if not compact or App.mode != "seq":             # on a phone the one at the edge has to do
+		items.append([_btn("PLAY", "play", App.toggle_play), 50, "play"])
 	_row(items, grid_bar)
 
 
 func set_paper(on: bool) -> void:
+	if on and lines_on:
+		set_lines(false)
 	paper = on
+	_show_surface()
+	_refresh_context()
+
+
+## The movements of the track's knobs in place of its notes.
+func set_lines(on: bool) -> void:
+	lines_on = on
+	if on:
+		paper = false
+	_build_context()
 	_show_surface()
 	_refresh_context()
 
@@ -545,6 +572,7 @@ func _set_big(on: bool) -> void:
 	App.big = on
 	if not on:
 		paper = false
+		lines_on = false
 	if on and App.mode == "seq":
 		_find_octave()
 	_build_context()
@@ -687,7 +715,8 @@ func _show_surface() -> void:
 	for c: Control in [tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
 		c.visible = small and not whole
 	choices.visible = small and lessons.active() and not lessons.choices().is_empty()
-	grid.visible = App.big and not printed
+	lines.visible = App.big and lines_on and m == "seq"
+	grid.visible = App.big and not printed and not lines.visible
 	if printed:
 		_print_pattern()
 	elif not score.own.is_empty():
@@ -727,6 +756,7 @@ func _refresh_all() -> void:
 func _refresh_knobs() -> void:
 	var infos: Array = App.knob_info()
 	for i in 4:
+		infos[i]["moves"] = Moves.has(App.cur_pattern(), maxi(App.knob_track(), 0), App.knob_move(i))
 		knobs[i].set_info(infos[i], i == App.sel_knob)
 	tabs.set_pages(App.pages(), App.page)
 
