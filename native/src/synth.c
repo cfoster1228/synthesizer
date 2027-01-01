@@ -171,6 +171,7 @@ void synth_init(synth_t *s)
     s->mot[0] = 0.5f;
     s->vol = 1.0f;
     s->nrng = 0x2545F491u;
+    s->bend = 1.0;
     pcg_seed(&s->rng, 12345);
     table_additive(s->pipes[0], pipes, 7);
     memcpy(s->pipes[1], s->pipes[0], sizeof(table_t));
@@ -235,6 +236,68 @@ void synth_derive(synth_t *s)
     }
 }
 
+/* ------------------------------------------------------------------ cables */
+
+/* (the starting point is one where neighbors differ clearly from the first number on) */
+float chance_of(uint32_t n)
+{
+    n = (n + 0x69C18566u) * 0x85EBCA6Bu;
+    n ^= n >> 15;
+    n *= 0xC2B2AE35u;
+    n ^= n >> 13;
+    return (float)(int32_t)(n * 0x27D4EB2Fu) * (1.0f / 2147483648.0f);
+}
+
+void synth_set_cables(synth_t *s, const float *pairs)
+{
+    int j;
+    s->ncables = 0;
+    for (j = 0; j < SOCKETS; j++) {
+        s->src[j] = clampi((int)pairs[2 * j], 0, SRC_COUNT - 1);
+        s->amt[j] = clampf(pairs[2 * j + 1], -1.0f, 1.0f);
+        s->ncables += s->src[j] != SRC_NONE && s->amt[j] != 0.0f;
+    }
+}
+
+/* what a source gives a note at this moment: 0 to 1, or -1 to 1 */
+float synth_source(const synth_t *s, const voice_t *v, int which)
+{
+    switch (which) {
+    case SRC_NOTE: return clampf((float)(v->note - 60) / 24.0f, -1.0f, 1.0f);
+    case SRC_TOUCH: return v->vel;
+    case SRC_VOLUME: return (float)v->env;
+    case SRC_SNAP: return v->snap;
+    case SRC_WOBBLE: return (float)s->lfo;
+    case SRC_TIDE: return s->tide;
+    case SRC_STAIRS: return s->stairs;
+    case SRC_RANDOM: return v->luck;
+    case SRC_KICK: return s->kick;
+    default: return 0.0f;
+    }
+}
+
+/* Turn the knobs to where the cables pull them for this one note. Returns how loud
+ * that makes it; the caller puts the knobs back when the note is done. */
+static float plug_in(synth_t *s, const voice_t *v)
+{
+    float level = 1.0f;
+    int j;
+    s->bend = 1.0;
+    for (j = 0; j < SOCKETS; j++) {
+        float x;
+        if (s->src[j] == SRC_NONE || s->amt[j] == 0.0f)
+            continue;
+        x = synth_source(s, v, s->src[j]) * s->amt[j];
+        if (j < 8)
+            s->k[j] = clampf(s->k[j] + x, 0.0f, 1.0f);
+        else if (j == SOCK_PITCH)       /* fine at first, an octave at the end */
+            s->bend = pow(2.0, x * fabsf(s->amt[j]));
+        else
+            level = clampf(1.0f + x, 0.0f, 2.0f);
+    }
+    return level;
+}
+
 /* ------------------------------------------------------------------- notes */
 
 static double string_damping(const synth_t *s)
@@ -257,7 +320,8 @@ static int string_tuning(double f, double b, double *c)
 static void pluck(synth_t *s, voice_t *v)
 {
     double c, hard = 0.06 + 0.94 * s->k[2] * s->k[2], lp = 0.0, mean = 0.0, peak = 0.0001, g;
-    int length = string_tuning(v->freq, string_damping(s), &c), i;
+    int length = string_tuning(v->freq * s->bend, string_damping(s), &c), i;
+    v->from = v->to = length;
     for (i = 0; i < length; i++) {
         lp += hard * ((pcg_randf(&s->rng) * 2.0 - 1.0) - lp);
         v->dl[i] = (float)lp;
@@ -273,7 +337,8 @@ static void pluck(synth_t *s, voice_t *v)
     for (i = 0; i < length; i++)
         v->dl[i] = (float)(v->dl[i] * g);
     if (s->k[3] > 0.01f) {
-        int length2 = string_tuning(v->freq * 1.004, string_damping(s), &c);
+        int length2 = string_tuning(v->freq * s->bend * 1.004, string_damping(s), &c);
+        v->to = length2;
         for (i = 0; i < length2; i++)
             v->dl2[i] = v->dl[i % length];
     }
@@ -324,6 +389,7 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
     voice_t *v;
     double f = 440.0 * pow(2.0, (note - 69) / 12.0);
     int tie = (flags & NOTE_LEGATO) == 0;
+    float keep[8];
     if (s->engine == E_ACID && s->v[0].active && s->v[0].gate)
         flags |= NOTE_LEGATO;           /* a key pressed while another is down */
     if (s->mono == 2 && s->v[0].active && s->v[0].gate && s->v[0].note != note)
@@ -337,6 +403,7 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
         v->fcut = s->engine == E_BUZZ ? 1.0f : v->fcut;         /* the contact ticks again */
         v->born = s->clock;
         v->accent = (flags & NOTE_ACCENT) ? 1.0f : 0.0f;
+        v->luck = chance_of(s->notes++);
         s->last_freq = f;
         return;
     }
@@ -372,7 +439,13 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
         v->ph2 = pcg_randf(&s->rng) * TSIZE;
         v->ph3 = 0.0;
         v->ic1 = v->ic2 = 0.0f;
+        v->level = -1.0f;
     }
+    v->luck = chance_of(s->notes++);
+    v->snap = 1.0f;
+    memcpy(keep, s->k, sizeof keep);
+    if (s->ncables)                     /* some knobs only count at the start of a note */
+        plug_in(s, v);
     if (s->engine > E_DRAW)
         voice_start(s, v, flags);
     v->active = 1;
@@ -390,6 +463,8 @@ void synth_note_on(synth_t *s, int note, float vel, int flags)
     default:
         break;
     }
+    memcpy(s->k, keep, sizeof keep);
+    s->bend = 1.0;
 }
 
 void synth_note_off(synth_t *s, int note)
@@ -647,16 +722,29 @@ static void string_loop(float *dl, int length, float b, float c, float fb, int *
     *papy = flush(apy);
 }
 
+/* A cable makes the string longer while it rings: what comes next is what came one round before. */
+static void longer(float *dl, int *was, int length)
+{
+    int i;
+    for (i = *was > 0 ? *was : length; i < length; i++)
+        dl[i] = dl[i - *was];
+    *was = length;
+}
+
 static void render_string(synth_t *s, voice_t *v, float *out, int n, double e0, double e1)
 {
     /* knobs: 0 Bright  1 Sustain  2 Pick  3 Twin */
     double b = string_damping(s), c, t60 = knob_time(s->k[1], 0.25, 10.0), fb = exp(-6.9 / (v->freq * t60));
-    double gain = VOICE_GAIN * 0.9, twin = s->k[3];
-    int length = string_tuning(v->freq, b, &c);
+    double gain = VOICE_GAIN * 0.9, twin = s->k[3], f = v->freq * s->bend;
+    int length = string_tuning(f, b, &c);
+    if (s->ncables)
+        longer(v->dl, &v->from, length);
     string_loop(v->dl, length, (float)b, (float)c, (float)fb, &v->r, &v->s_prev, &v->s_apx, &v->s_apy, out, n,
                 (float)(e0 * gain), (float)((e1 - e0) * gain / n));
     if (twin > 0.01) {
-        length = string_tuning(v->freq * 1.004, b, &c);
+        length = string_tuning(f * 1.004, b, &c);
+        if (s->ncables)
+            longer(v->dl2, &v->to, length);
         gain *= twin;
         string_loop(v->dl2, length, (float)b, (float)c, (float)fb, &v->r2, &v->t_prev, &v->t_apx, &v->t_apy, out, n,
                     (float)(e0 * gain), (float)((e1 - e0) * gain / n));
@@ -674,6 +762,31 @@ static void render_table(synth_t *s, voice_t *v, float *out, int n, double f, do
             ph -= TSIZE;
         e += de;
         out[i] += tread(table, ph) * e;
+    }
+    v->ph = ph;
+}
+
+/* the same pipes when cables pull at them: every note has a mixture of its own */
+static void render_pipes(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+{
+    const float *k = s->k;
+    double inc = f * TSIZE / SRATE, ph = v->ph, gain = VOICE_GAIN * v->vel * (1.0 + s->lfo * s->mot[2] * 0.5);
+    double total = 0.0001 + k[0] + k[1] + k[2] + k[3];
+    float e, de;
+    int i;
+    gain /= total > 1.0 ? total : 1.0;
+    e = (float)(e0 * gain);
+    de = (float)((e1 * gain - e0 * gain) / n);
+    for (i = 0; i < n; i++) {
+        double p2, p4, p6;
+        ph += inc;
+        if (ph >= TSIZE)
+            ph -= TSIZE;
+        p2 = ph * 2.0 < TSIZE ? ph * 2.0 : ph * 2.0 - TSIZE;
+        p4 = p2 * 2.0 < TSIZE ? p2 * 2.0 : p2 * 2.0 - TSIZE;
+        p6 = p2 + p4 < TSIZE ? p2 + p4 : p2 + p4 - TSIZE;
+        e += de;
+        out[i] += (tread(tab_sine, ph) * k[0] + tread(tab_sine, p2) * k[1] + tread(tab_sine, p4) * k[2] + tread(tab_sine, p6) * k[3]) * e;
     }
     v->ph = ph;
 }
@@ -697,7 +810,7 @@ static void render_sampler(synth_t *s, voice_t *v, float *out, int n, double e0,
         end = start + 32.0;
     tune = round((k[2] - 0.5) * 24.0);
     rate = pow(2.0, (v->note - 60 + tune) / 12.0) * (v->freq_cur / v->freq);
-    rate *= 1.0 + s->lfo * s->mot[1] * s->mot[1] * 0.06;
+    rate *= (1.0 + s->lfo * s->mot[1] * s->mot[1] * 0.06) * s->bend;
     gain = VOICE_GAIN * v->vel * 1.3;
     e = (float)(e0 * gain);
     de = (float)((e1 * gain - e0 * gain) / n);
@@ -721,9 +834,11 @@ static void render_sampler(synth_t *s, voice_t *v, float *out, int n, double e0,
     v->spos = pos;
 }
 
-int synth_render(synth_t *s, float *out, int n)
+int synth_render(synth_t *s, float *into, int n)
 {
-    int act = 0, i;
+    int act = 0, i, j, pipes_live = s->ncables && (s->src[0] || s->src[1] || s->src[2] || s->src[3]);
+    float keep[8], apart[BLOCK], fading = 0.0f;
+    memcpy(keep, s->k, sizeof keep);
     s->clock++;
     s->lfo_ph += TAU * s->lfo_rate * n / SRATE;
     if (s->lfo_ph > TAU)
@@ -732,9 +847,17 @@ int synth_render(synth_t *s, float *out, int n)
     for (i = 0; i < s->nvoices; i++) {
         voice_t *v = &s->v[i];
         double f, e0, e1;
+        float *out = into, level = 1.0f;
         if (!v->active)
             continue;
         act = 1;
+        if (s->ncables) {
+            level = plug_in(s, v);
+            if (s->src[SOCK_LEVEL]) {   /* (beside the others, so that it can be made louder or quieter) */
+                out = apart;
+                memset(apart, 0, (size_t)n * sizeof(float));
+            }
+        }
         if (v->slide > 0.0)
             v->freq_cur = v->freq * pow(v->freq_cur / v->freq, exp(-n / (v->slide * SRATE * 0.25)));
         else if (s->glide_on)
@@ -742,13 +865,20 @@ int synth_render(synth_t *s, float *out, int n)
         else
             v->freq_cur = v->freq;
         f = v->freq_cur * (1.0 + s->lfo * s->mot[1] * s->mot[1] * 0.06);
+        if (s->ncables)
+            f *= s->bend;
         e0 = v->env;
         e1 = advance_env(s, v, n);
         switch (s->engine) {
         case E_SAWMILL: render_sawmill(s, v, out, n, f, e0, e1); break;
         case E_GLASS: render_glass(s, v, out, n, f, e0, e1); break;
         case E_STRING: render_string(s, v, out, n, e0, e1); break;
-        case E_PIPES: render_table(s, v, out, n, f * 0.5, e0, e1, s->pipes[s->pipes_cur]); break;
+        case E_PIPES:
+            if (pipes_live)
+                render_pipes(s, v, out, n, f * 0.5, e0, e1);
+            else
+                render_table(s, v, out, n, f * 0.5, e0, e1, s->pipes[s->pipes_cur]);
+            break;
         case E_SAMPLER: render_sampler(s, v, out, n, e0, e1); break;
         case E_DRAW: render_draw(s, v, out, n, f, e0, e1); break;
         case E_STORM: render_storm(s, v, out, n, f, e0, e1); break;
@@ -763,6 +893,21 @@ int synth_render(synth_t *s, float *out, int n)
         v->env = e1;
         if (v->stage == ST_IDLE)
             v->active = 0;
+        if (s->ncables) {
+            memcpy(s->k, keep, sizeof keep);
+            s->bend = 1.0;
+            if (fading == 0.0f)
+                fading = expf(-(float)n / (0.11f * SRATE));
+            v->snap *= fading;
+            if (out == apart) {
+                float now = v->level < 0.0f ? level : v->level, step = (level - now) / (float)n;
+                for (j = 0; j < n; j++) {
+                    now += step;
+                    into[j] += apart[j] * now;
+                }
+                v->level = level;
+            }
+        }
     }
     return act;
 }

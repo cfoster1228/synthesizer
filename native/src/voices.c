@@ -315,7 +315,7 @@ void render_chopper(synth_t *s, voice_t *v, float *out, int n, double e0, double
 {
     /* knobs: 0 Slices  1 Tune  2 Length  3 Flip (how often a slice runs backwards) */
     const float *smp = s->sample;
-    double rate = pow(2.0, round((s->k[1] - 0.5) * 24.0) / 12.0) * (1.0 + s->lfo * s->mot[1] * s->mot[1] * 0.06), pos = v->spos;
+    double rate = pow(2.0, round((s->k[1] - 0.5) * 24.0) / 12.0) * (1.0 + s->lfo * s->mot[1] * s->mot[1] * 0.06) * s->bend, pos = v->spos;
     int len = v->to - v->from, i;
     float gain = (float)(VOICE_GAIN * v->vel * 1.45) * (1.0f + 0.25f * v->accent), e = (float)(e0 * gain), de = (float)((e1 - e0) * gain / n);
     if (!smp || s->sample_len < 256 || len < 64 || v->to >= s->sample_len) {

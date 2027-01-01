@@ -1313,6 +1313,8 @@ void (*engine_spy)(int kind, int what, uint64_t when, float vel);     /* for the
 
 static void pump_hit(engine_t *e, int *hits, int *n, int off, int from_kick)
 {
+    if (from_kick)
+        e->thump = 1.0f;
     if (e->pump_src == (from_kick ? 0 : 1) && *n < 16)
         hits[(*n)++] = off;
 }
@@ -1427,6 +1429,23 @@ static float part_gain(const engine_t *e, int p)
     return t->mute || (e->solo && !((e->solo >> p) & 1u)) ? 0.0f : level * level * 1.5625f;
 }
 
+/* the sources of the patch cables that come from outside a note: the kick, a slow
+ * tide of four bars, and stairs, for which every sixteenth has a height of its own */
+static void pulls(engine_t *e, double music, int n)
+{
+    float slow = 1.0f - expf(-(float)n / (0.002f * SRATE)), tide = (float)sin(TAU * music / 64.0);
+    uint32_t step = (uint32_t)(int64_t)floor(music);
+    int i;
+    e->thump_now += (e->thump - e->thump_now) * slow;
+    e->thump *= expf(-(float)n / (0.13f * SRATE));
+    for (i = 0; i <= LANES; i++) {
+        synth_t *s = lane_of(e, i)->synth;
+        s->kick = e->thump_now;
+        s->tide = tide;
+        s->stairs += (chance_of(step * 5u + (uint32_t)i) - s->stairs) * slow;
+    }
+}
+
 void engine_render_block(engine_t *e)
 {
     enum { N = BLOCK };
@@ -1466,6 +1485,7 @@ void engine_render_block(engine_t *e)
     arp_ticks(e, &q, N, rolling);
     for (j = 0; j < LANES; j++)
         lane_moves(e, j, rolling);
+    music = e->playing ? (double)e->pos / step_len(e) : (double)e->clock / step_len(e);
 
     while (at < N) {
         int to = at + SEG;
@@ -1477,6 +1497,7 @@ void engine_render_block(engine_t *e)
             to = N;
         if (i < q.n && q.e[i].off < to)
             to = q.e[i].off;
+        pulls(e, music, to - at);
         act[PT_KEYS] |= synth_render(e->live.synth, played[PT_KEYS] + at, to - at);
         for (j = 0; j < LANES; j++)
             acts[PT_A + j] |= synth_render(e->lane[j].synth, seq[PT_A + j] + at, to - at);
@@ -1486,7 +1507,6 @@ void engine_render_block(engine_t *e)
     }
 
     /* every sound's own effects */
-    music = e->playing ? (double)e->pos / step_len(e) : (double)e->clock / step_len(e);
     for (j = 0; j <= LANES; j++) {
         lane_t *n = lane_of(e, j);
         float *buf = j == LANES ? played[PT_KEYS] : seq[PT_A + j];
@@ -1822,6 +1842,8 @@ static void same_start(engine_t *e)
         pcg_seed(&s->rng, 12345u + (uint64_t)i);
         s->nrng = 0x2545F491u;
         s->lfo_ph = s->lfo = s->last_freq = 0.0;
+        s->stairs = 0.0f;
+        s->notes = 0;
         memset(s->v, 0, sizeof s->v);
         s->nheld = 0;
         n->moving = n->grabbed = 0;
@@ -1830,6 +1852,7 @@ static void same_start(engine_t *e)
         n->arp.count = 0;
     }
     e->dice = 0x9E3779B9u;
+    e->thump = e->thump_now = 0.0f;
     e->rise_rng = 0x7F4A7C15u;
     fam_fresh(e->fam);
     rack_hush(e->rack);
@@ -2067,8 +2090,11 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
     case OP_DRUM_HIT:
         i = clampi((int)a, 0, DRUMS - 1);
         drums_trigger(&e->drums, i, (float)b, 0);
-        if (e->pump_src == 0 && drum_is_kick(e->drums.kind[i]))
-            e->pump_pos = 0.0;
+        if (drum_is_kick(e->drums.kind[i])) {
+            e->thump = 1.0f;
+            if (e->pump_src == 0)
+                e->pump_pos = 0.0;
+        }
         break;
     case OP_PANIC:
         hush(e);
@@ -2236,6 +2262,7 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
     case OP_FAM_OFF: fam_voice_off(e->fam, 0, (float)a); break;
     case OP_FAM_KICK:
         fam_kick_on(e->fam, 0, &e->fpat[e->pattern], (float)b, 1.0f, (float)a, c != 0.0, 0, NULL);
+        e->thump = 1.0f;
         if (e->pump_src == 0)
             e->pump_pos = 0.0;
         break;
@@ -2326,6 +2353,7 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
         }
     }
     synth_set_mono(s, (int)(f[0] + 0.5f));
+    synth_set_cables(s, f + 1);
 }
 
 /* the steps of one note track that have notes, each: step, how many, loudness, length, 1 slide + 2 accent,
@@ -2761,6 +2789,17 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
             for (i = 0; i < MV_COUNT; i++)
                 out[i] = (t->moving >> i) & 1u ? t->now[i] : -1.0f;
         return MV_COUNT;
+    }
+    case GET_SOURCES: {                 /* 0 the keys, 1-4 the tracks: what the cables' sources give the newest note */
+        const synth_t *s = (a <= 0 ? &e->live : &e->lane[clampi(a, 1, LANES) - 1])->synth;
+        const voice_t *v = NULL;
+        for (i = 0; i < s->nvoices; i++)
+            if (s->v[i].active && (!v || s->v[i].born > v->born))
+                v = &s->v[i];
+        if (out)
+            for (i = 0; i < SRC_COUNT; i++)
+                out[i] = v || i == SRC_WOBBLE || i == SRC_TIDE || i == SRC_STAIRS || i == SRC_KICK ? synth_source(s, v, i) : 0.0f;
+        return SRC_COUNT;
     }
     case GET_PART_PEAKS:                /* the loudest in each part since last asked */
         if (out)
