@@ -12,8 +12,10 @@ enum {
 	OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
 	OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
 	OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
-	OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB,
+	OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
 }
+## What can be done to a stretch of tape afterwards, in the engine's order.
+const TRICKS: PackedStringArray = ["back", "half", "double", "turn", "fade_in", "fade_out", "again", "bounce"]
 enum {
 	F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
 	F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
@@ -401,6 +403,12 @@ func tape_overview(t: int, from: int, to: int, cols: int) -> PackedFloat32Array:
 
 func tape_undo() -> bool:
 	return core.cmd(OP_UNDO, 0, 0, 0, 0) != 0.0
+
+
+## Do one of TRICKS to the samples `from` to `to` of a track; `step` is for "turn".
+## False if there is nothing there or no room.
+func tape_trick(what: String, t: int, from: int, to: int, step: int = 0) -> bool:
+	return core.cmd(OP_TRICK, TRICKS.find(what) + 16 * t, from, to, step) != 0.0
 
 
 func tape_erase(t: int) -> void:

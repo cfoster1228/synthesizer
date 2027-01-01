@@ -18,7 +18,7 @@ static float *tape_piece(tape_t *t)
 }
 
 /* pieces nobody needs any more; freed by the main thread */
-static float *trash[TAPE_CHUNKS * 8];
+static float *trash[TAPE_CHUNKS * 16];
 static int ntrash;
 static void tape_drop(float *p)
 {
@@ -28,19 +28,27 @@ static void tape_drop(float *p)
 
 static void tape_forget_undo(tape_t *t)
 {
-    int i;
+    int i, k;
     for (i = 0; i < TAPE_CHUNKS; i++) {
         tape_drop(t->undo[i]);
         t->undo[i] = NULL;
         t->undo_has[i] = 0;
+        for (k = 0; k < TRACKS; k++) {
+            tape_drop(t->trick[k][i]);
+            t->trick[k][i] = NULL;
+            t->trick_has[k][i] = 0;
+        }
     }
     t->undo_track = -1;
     t->undo_all = 0;
+    t->trick_mask = 0;
 }
 
 static int tape_can_undo(const tape_t *t)
 {
     int i;
+    if (t->trick_mask)
+        return 1;
     if (t->undo_track < 0)
         return 0;
     if (t->undo_all)
@@ -53,9 +61,24 @@ static int tape_can_undo(const tape_t *t)
 
 static int tape_undo(tape_t *t)
 {
-    int i, track = t->undo_track;
+    int i, k, track = t->undo_track;
     if (!tape_can_undo(t))
         return 0;
+    if (t->trick_mask) {
+        for (k = 0; k < TRACKS; k++) {
+            for (i = 0; i < TAPE_CHUNKS; i++)
+                if (t->trick_has[k][i]) {
+                    tape_drop(t->chunk[k][i]);
+                    t->chunk[k][i] = t->trick[k][i];
+                    t->trick[k][i] = NULL;
+                    t->trick_has[k][i] = 0;
+                }
+            if (t->trick_mask >> k & 1u)
+                t->version[k]++;
+        }
+        t->trick_mask = 0;
+        return 1;
+    }
     for (i = 0; i < TAPE_CHUNKS; i++)
         if (t->undo_all || t->undo_has[i]) {
             tape_drop(t->chunk[track][i]);
@@ -358,6 +381,226 @@ void engine_house(engine_t *e)
         engine_unlock(e);
         free(p);
     }
+}
+
+/* ============================================================== tape tricks
+ *
+ * What can be done to a stretch of tape once something is on it. The work is done
+ * beside the tape, by the main thread: new pieces are made and then exchanged for the
+ * old ones in one go, so playback never waits. Only a take writes to the tape in the
+ * meantime, and while one runs there are no tricks. */
+
+#define HB 12
+/* How much the samples to the left and right count for the place halfway between two. */
+static const float *half_way(void)
+{
+    static float h[HB];
+    int k;
+    if (h[0] == 0.0f) {
+        double sum = 0.0, v[HB];
+        for (k = 0; k < HB; k++) {
+            double x = k + 0.5;
+            v[k] = sin((TAU * 0.5) * x) / ((TAU * 0.5) * x) * (0.42 + 0.5 * cos((TAU * 0.5) * x / HB) + 0.08 * cos(2.0 * (TAU * 0.5) * x / HB));
+            sum += v[k];
+        }
+        for (k = 0; k < HB; k++)
+            h[k] = (float)(v[k] * 0.5 / sum);
+    }
+    return h;
+}
+
+/* src has n samples, at least 256 */
+static void trick_on(int what, const float *src, float *out, int64_t n, int64_t step)
+{
+    const float *h = half_way();
+    int64_t i;
+    int k;
+#define AROUND(p) src[(p) < 0 ? (p) + n : (p) >= n ? (p) - n : (p)]
+    switch (what) {
+    case TRICK_BACK:
+        for (i = 0; i < n; i++)
+            out[i] = src[n - 1 - i];
+        break;
+    case TRICK_HALF:                    /* the first half takes twice as long, an octave lower */
+        for (i = 0; i < n; i++) {
+            int64_t p = i / 2;
+            float s = 0.0f;
+            if (i & 1)
+                for (k = 0; k < HB; k++)
+                    s += h[k] * (src[p < k ? 0 : p - k] + src[p + 1 + k]);
+            else
+                s = src[p];
+            out[i] = s;
+        }
+        {                               /* its end was the middle: lead it gently to the beginning */
+            int m = n < 256 ? (int)n / 2 : 128;
+            float gap = out[0] - out[n - 1];
+            for (k = 0; k < m; k++)
+                out[n - m + k] += gap * 0.5f * (1.0f - (float)cos((TAU * 0.5) * (k + 1) / m));
+        }
+        break;
+    case TRICK_DOUBLE:                  /* all of it twice, an octave higher; it goes round as in a loop */
+        for (i = 0; i < n; i++) {
+            int64_t p = 2 * i % n;
+            float s = 0.5f * src[p];
+            for (k = 0; k < HB; k++)
+                s += 0.5f * h[k] * (AROUND(p - 2 * k - 1) + AROUND(p + 2 * k + 1));
+            out[i] = s;
+        }
+        break;
+    case TRICK_TURN:                    /* later by so many samples, or earlier; what falls off comes in again */
+        step = (step % n + n) % n;
+        for (i = 0; i < n; i++)
+            out[i] = src[i < step ? i - step + n : i - step];
+        break;
+    case TRICK_FADE_IN:
+    case TRICK_FADE_OUT:
+        for (i = 0; i < n; i++) {
+            double u = (double)(what == TRICK_FADE_IN ? i : n - 1 - i) / (double)(n - 1);
+            out[i] = src[i] * (float)(u * u * (3.0 - 2.0 * u));
+        }
+        break;
+    default:
+        memcpy(out, src, (size_t)n * sizeof(float));
+    }
+#undef AROUND
+}
+
+static void tape_copy(const tape_t *t, int track, int64_t from, int64_t n, float *out)
+{
+    while (n > 0) {
+        int off = (int)(from % CHUNK), len = CHUNK - off < n ? CHUNK - off : (int)n;
+        const float *ch = from / CHUNK < TAPE_CHUNKS ? t->chunk[track][from / CHUNK] : NULL;
+        if (ch)
+            memcpy(out, ch + off, (size_t)len * sizeof(float));
+        else
+            memset(out, 0, (size_t)len * sizeof(float));
+        out += len;
+        from += len;
+        n -= len;
+    }
+}
+
+/* Do something to the samples from..to of a track, or with all tracks (TRICK_AGAIN puts the
+ * stretch once more behind itself, TRICK_BOUNCE puts everything that is heard onto this
+ * track). 0 if there is nothing there, no room, or a take is running. UNDO takes it back. */
+int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int64_t step)
+{
+    static float *made[TRACKS][TAPE_CHUNKS];
+    static uint8_t swap[TRACKS][TAPE_CHUNKS];
+    tape_t *t = &e->tape;
+    int64_t n = to - from, lo = from, i;
+    uint32_t mask = 0;
+    float gain[TRACKS] = {0}, *src, *out;
+    int k, c, ok = 1;
+    if (e->recording || e->count_in_left > 0 || track < 0 || track >= TRACKS || what < 0 || what >= TRICKS)
+        return 0;
+    memset(made, 0, sizeof made);
+    memset(swap, 0, sizeof swap);
+    if (what == TRICK_BOUNCE) {
+        int any = 0;
+        for (k = 0; k < TRACKS; k++)
+            if (!t->mute[k] && t->level[k] > 0.0f && tape_has(t, k)) {
+                gain[k] = t->level[k] * t->level[k] * 1.5625f * (1.0f - 0.5f * fabsf(t->pan[k]));
+                mask |= 1u << k;
+                any = 1;
+            }
+        if (!any)
+            return 0;
+        mask |= 1u << track;
+        for (c = 0; c < TAPE_CHUNKS && ok; c++) {
+            float *m = NULL;
+            int j;
+            for (k = 0; k < TRACKS; k++) {
+                const float *ch = t->chunk[k][c];
+                if (!(mask >> k & 1u) || !ch)
+                    continue;
+                swap[k][c] = 1;
+                if (gain[k] <= 0.0f)
+                    continue;
+                if (!m && !(m = calloc(CHUNK, sizeof(float)))) {
+                    ok = 0;
+                    break;
+                }
+                for (j = 0; j < CHUNK; j++)
+                    m[j] += ch[j] * gain[k];
+            }
+            if (m) {
+                made[track][c] = m;
+                swap[track][c] = 1;
+            }
+        }
+    } else {
+        if (from < 0 || n < 2 * BLOCK || to > TAPE_MAX)
+            return 0;
+        if (what == TRICK_AGAIN && (lo = to) + n > TAPE_MAX)
+            return 0;
+        src = malloc((size_t)n * sizeof(float));
+        out = malloc((size_t)n * sizeof(float));
+        for (k = 0; k < TRACKS && src && out; k++) {
+            int any = 0;
+            if (what != TRICK_AGAIN && k != track)
+                continue;
+            tape_copy(t, k, from, n, src);
+            for (i = 0; i < n && !any; i++)
+                any = src[i] != 0.0f;
+            if (!any)
+                continue;
+            mask |= 1u << k;
+            trick_on(what, src, out, n, step);
+            for (c = (int)(lo / CHUNK); c <= (int)((lo + n - 1) / CHUNK) && ok; c++) {
+                int64_t base = (int64_t)c * CHUNK, a = lo > base ? lo : base;
+                int64_t b = lo + n < base + CHUNK ? lo + n : base + CHUNK;
+                float *m = malloc(CHUNK * sizeof(float));
+                if (!m) {
+                    ok = 0;
+                    break;
+                }
+                tape_copy(t, k, base, CHUNK, m);
+                memcpy(m + (a - base), out + (a - lo), (size_t)(b - a) * sizeof(float));
+                made[k][c] = m;
+                swap[k][c] = 1;
+            }
+        }
+        ok = ok && src && out;
+        free(src);
+        free(out);
+    }
+    for (k = 0; k < TRACKS; k++)        /* out of memory: as if nothing had happened */
+        for (c = 0; c < TAPE_CHUNKS && !ok; c++)
+            free(made[k][c]);
+    if (!ok || !mask)
+        return 0;
+    engine_lock(e);
+    tape_forget_undo(t);
+    for (k = 0; k < TRACKS; k++) {
+        for (c = 0; c < TAPE_CHUNKS; c++)
+            if (swap[k][c]) {
+                t->trick[k][c] = t->chunk[k][c];
+                t->trick_has[k][c] = 1;
+                t->chunk[k][c] = made[k][c];
+            }
+        if (mask >> k & 1u)
+            t->version[k]++;
+    }
+    t->trick_mask = mask;
+    e->fx_undo_ok = 0;
+    if (what == TRICK_BOUNCE) {         /* as loud as before, in the middle */
+        t->level[track] = 0.8f;
+        t->pan[track] = 0.0f;
+        t->mute[track] = 0;
+    }
+    if (what == TRICK_AGAIN && e->fx_lane_used) {       /* the pads that were recorded, too */
+        memcpy(e->fx_undo, e->fx_lane, TAPE_BLOCKS * sizeof *e->fx_lane);
+        for (i = 0; i < n / BLOCK && (to + i * BLOCK) / BLOCK < TAPE_BLOCKS; i++)
+            e->fx_lane[to / BLOCK + i] = e->fx_lane[from / BLOCK + i];
+        e->fx_undo_ok = 1;
+        e->fx_version++;
+    }
+    engine_unlock(e);
+    while (ntrash > 0)
+        engine_house(e);
+    return 1;
 }
 
 /* ================================================================ transport */
@@ -1783,6 +2026,8 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         android_audio_poll(e);
         return 0.0;
     }
+    if (op == OP_TRICK)                 /* which one + 16 * track, from, to, by how much */
+        return engine_trick(e, (int)a % 16, (int)a / 16, (int64_t)b, (int64_t)c, (int64_t)d);
     if (op == OP_AUDIO_OPEN)
         return android_audio_open(e);
     if (op == OP_AUDIO_CLOSE) {

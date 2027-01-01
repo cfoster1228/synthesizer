@@ -231,6 +231,10 @@ typedef struct {
     int undo_track, undo_all, take_open;
     uint8_t undo_has[TAPE_CHUNKS];
     float *undo[TAPE_CHUNKS];
+    /* ... or what was there before a trick, which can be about all tracks at once */
+    uint32_t trick_mask;
+    uint8_t trick_has[TRACKS][TAPE_CHUNKS];
+    float *trick[TRACKS][TAPE_CHUNKS];
     /* silent pieces kept ready, so recording never waits for memory */
     float *pool[POOL];
     int npool;
@@ -504,6 +508,7 @@ void engine_pull(engine_t *e, float *stereo, int frames);    /* for the sound ca
 void engine_house(engine_t *e);                              /* now and then from the main thread */
 
 double engine_cmd(engine_t *e, int op, double a, double b, double c, double d);
+int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int64_t step);
 int engine_put(engine_t *e, int op, int index, const float *data, int n);
 /* asks how many floats a fetch will give (out = NULL), then gives them */
 int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out);
@@ -526,8 +531,10 @@ enum {
     OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
     OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
     OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
-    OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB,
+    OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
 };
+/* what can be done to a stretch of tape afterwards, see engine_trick() */
+enum { TRICK_BACK, TRICK_HALF, TRICK_DOUBLE, TRICK_TURN, TRICK_FADE_IN, TRICK_FADE_OUT, TRICK_AGAIN, TRICK_BOUNCE, TRICKS };
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE };
 enum {
     F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,

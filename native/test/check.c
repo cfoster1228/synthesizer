@@ -1116,6 +1116,131 @@ static void test_same(void)
     engine_free(e);
 }
 
+/* what can be done to the tape afterwards */
+static float *track(engine_t *e, int k, int n)
+{
+    static float all[TRACKS][CHUNK * 8];
+    memset(all[k], 0, sizeof all[k]);
+    engine_fetch(e, GET_TRACK, k, 8, 0, 0, all[k]);
+    return all[k] + (n & 0);
+}
+static double pitch_in(const float *x, int n, double hz)     /* how much of this pitch is in there */
+{
+    double a = 0, b = 0, w = TAU * hz / SRATE; int i;
+    for (i = 0; i < n; i++) { double h = 0.5 - 0.5 * cos(TAU * i / n); a += h * x[i] * cos(w * i); b += h * x[i] * sin(w * i); }
+    return 4.0 * sqrt(a * a + b * b) / n;
+}
+static double apart(const float *x, const float *y, int n) { double d = 0; int i; for (i = 0; i < n; i++) d = fmax(d, fabs(x[i] - y[i])); return d; }
+static int trick(engine_t *e, int what, int k, int a, int b, int s) { return (int)CMD(OP_TRICK, what + 16 * k, a, b, s); }
+
+static void test_tricks(void)
+{
+    enum { LEN = BLOCK * 1500, FROM = BLOCK * 400, ALL = CHUNK * 8 };
+    static float in[ALL], was[ALL], noise[ALL], mix[SRATE * 8], *x;
+    static uint32_t pads[1000];
+    engine_t *e = engine_new();
+    int i, k, n, to = FROM + LEN, undone = 1;
+    double down, up, worst = 0;
+    for (i = FROM; i < to; i++) in[i] = 0.5f * (float)sin(TAU * 1000.0 * i / SRATE);
+    srand(3);
+    for (i = 0; i < FROM + 2 * LEN + 999; i++) noise[i] = (rand() % 2001 - 1000) / 2000.0f;
+    engine_put(e, PUT_TRACK, 1, in, ALL);
+    want(!trick(e, TRICK_BACK, 0, FROM, to, 0), "an empty track has no tricks");
+    /* half speed: an octave lower and as loud; double speed: an octave higher */
+    want(trick(e, TRICK_HALF, 1, FROM, to, 0), "half speed works");
+    x = track(e, 1, 0);
+    down = pitch_in(x + FROM, LEN, 500.0);
+    worst = fmax(pitch_in(x + FROM, LEN, 1000.0), pitch_in(x + FROM, LEN, 21550.0));
+    for (i = 1, n = 0; i < LEN; i++) n += fabsf(x[FROM + i] - x[FROM + i - 1]) > 0.06f;
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), in, ALL) == 0;
+    want(trick(e, TRICK_DOUBLE, 1, FROM, to, 0), "double speed works");
+    x = track(e, 1, 0);
+    up = pitch_in(x + FROM, LEN / 2, 2000.0);
+    want(apart(x + FROM, x + FROM + LEN / 2, LEN / 2) == 0, "double speed plays it twice");
+    worst = fmax(worst, pitch_in(x + FROM, LEN / 2, 1000.0));
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), in, ALL) == 0;
+    want(fabs(down - 0.5) < 0.01 && fabs(up - 0.5) < 0.01 && worst < 0.001 && n == 0, "half and double speed change the octave and nothing else");
+    /* what is too high for double speed goes, and doesn't come back as something else */
+    for (i = FROM; i < to; i++) in[i] = 0.5f * (float)sin(TAU * 15000.0 * i / SRATE);
+    engine_put(e, PUT_TRACK, 1, in, ALL);
+    trick(e, TRICK_DOUBLE, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    printf("Tape tricks: half speed %.3f, double speed %.3f of 0.5, leftovers %.5f, 15 kHz at double speed %.4f\n", down, up, worst, rms(x + FROM, LEN));
+    want(rms(x + FROM, LEN) < 0.02, "no false tones at double speed");
+    /* backwards, turned, faded, copied: sample by sample, and nothing outside is touched */
+    engine_put(e, PUT_TRACK, 1, noise, ALL);
+    memcpy(was, track(e, 1, 0), sizeof was);
+    trick(e, TRICK_BACK, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    for (i = 0, worst = 0; i < ALL; i++) worst = fmax(worst, fabs(x[i] - (i >= FROM && i < to ? was[FROM + to - 1 - i] : was[i])));
+    want(worst == 0, "backwards is backwards");
+    trick(e, TRICK_BACK, 1, FROM, to, 0);
+    want(apart(track(e, 1, 0), was, ALL) == 0, "twice backwards is forwards");
+    trick(e, TRICK_TURN, 1, FROM, to, 5512);
+    x = track(e, 1, 0);
+    want(x[FROM + 5512] == was[FROM] && x[FROM] == was[to - 5512] && x[to] == was[to], "later by a sixteenth");
+    trick(e, TRICK_TURN, 1, FROM, to, -5512);
+    want(apart(track(e, 1, 0), was, ALL) == 0, "and earlier again");
+    trick(e, TRICK_FADE_OUT, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    want(x[FROM] == was[FROM] && x[to - 1] == 0 && fabs(x[FROM + LEN / 2] - 0.5 * was[FROM + LEN / 2]) < 0.001 && x[to] == was[to], "fade out");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    trick(e, TRICK_FADE_IN, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    want(x[FROM] == 0 && x[to - 1] == was[to - 1] && x[FROM - 1] == was[FROM - 1], "fade in");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && !trick(e, TRICK_AGAIN, 1, FROM, TAPE_MAX - 5, 0);
+    /* the whole loop once more, all tracks and the pads that were recorded */
+    for (i = 0; i < 1000; i++) pads[i] = (uint32_t)(i % 7 == 0);
+    for (i = FROM; i < to; i++) in[i] = was[i] * 0.3f;
+    engine_put(e, PUT_TRACK, 3, in, ALL);
+    memcpy(e->fx_lane + FROM / BLOCK, pads, sizeof pads);
+    e->fx_lane_used = 1;
+    want(trick(e, TRICK_AGAIN, 0, FROM, to, 0), "once more works");
+    x = track(e, 1, 0);
+    want(apart(x + to, was + FROM, LEN) == 0 && apart(x, was, to) == 0 && x[to + LEN] == was[to + LEN], "once more is the same again");
+    want(apart(track(e, 3, 0) + to, in + FROM, LEN) == 0 && !CMD(OP_TAPE_HAS, 0, 0, 0, 0), "on every track that has something");
+    want(!memcmp(e->fx_lane + to / BLOCK, pads, sizeof pads), "and with the pads");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && apart(track(e, 3, 0), in, ALL) == 0 && e->fx_lane[to / BLOCK] == 0;
+    memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof *e->fx_lane);
+    /* everything onto track 1: it has to sound the same */
+    for (i = 0; i < ALL; i++) in[i] = i < 3 * SRATE ? 0.3f * (float)sin(i * 0.05) : 0.0f;
+    engine_put(e, PUT_TRACK, 0, in, ALL);
+    engine_put(e, PUT_TRACK, 2, in, ALL);
+    CMD(OP_MIX, 0, 0.5, 0, 0);
+    CMD(OP_MIX, 1, 0.3, 0, 0);
+    CMD(OP_MIX, 2, 0.9, 0, 1);              /* muted: it stays where it is */
+    CMD(OP_MIX, 3, 0.7, 0, 0);
+    CMD(OP_LOOP, 0, 0, 1, 0);
+    CMD(OP_SET, F_SPACE, 0, 0, 0);
+    CMD(OP_SET, F_METRONOME, 0, 0, 0);
+    for (k = 0; k < 2; k++) {
+        CMD(OP_STOP, 0, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0);
+        CMD(OP_PANIC, 0, 0, 0, 0);
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0;
+        run(e, 2000);
+        if (!k) {
+            memcpy(mix, left, sizeof mix);
+            CMD(OP_STOP, 0, 0, 0, 0);
+            want(trick(e, TRICK_BOUNCE, 0, 0, 0, 0), "bouncing works");
+        }
+    }
+    worst = apart(mix, left, 2000 * BLOCK);
+    printf("  everything onto one track: %.6f off the mix it was made from\n", worst);
+    want(worst < 0.0002 && CMD(OP_TAPE_HAS, 2, 0, 0, 0) && !CMD(OP_TAPE_HAS, 1, 0, 0, 0) && !CMD(OP_TAPE_HAS, 3, 0, 0, 0), "one track sounds like all of them, the muted one stays");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && apart(track(e, 0, 0), in, ALL) == 0;
+    want(undone && !CMD(OP_UNDO, 0, 0, 0, 0), "undo brings everything back, once");
+    CMD(OP_RECORD, 0, 0, 0, 0);
+    want(!trick(e, TRICK_BACK, 1, FROM, to, 0), "no tricks while the tape records");
+    engine_free(e);
+}
+
 /* anything at all, thrown at the engine: it must never crash or shout */
 static void test_storm(void)
 {
@@ -1125,7 +1250,7 @@ static void test_storm(void)
     srand(5);
     quiet(e, 130);
     for (q = 0; q < 6000; q++) {
-        int what = rand() % 25;
+        int what = rand() % 26;
         nw = 0;
         switch (what) {
         case 0: CMD(OP_NOTE_ON, rand() % 128, (rand() % 100) / 100.0, 0, 0); break;
@@ -1166,6 +1291,11 @@ static void test_storm(void)
             put(e, PUT_MOVES, rand() % 66);
             break;
         case 23: CMD(OP_PUMP, (rand() % 100) / 100.0, (rand() % 100) / 50.0, rand() & 1, 0); break;
+        case 25:
+            if (rand() % 3) { int at = BLOCK * (rand() % 3000); trick(e, rand() % TRICKS, rand() % 4, at, at + BLOCK * (rand() % 2000), rand() % 20000 - 9999); }
+            else if (rand() & 1) CMD(OP_UNDO, 0, 0, 0, 0);
+            else CMD(OP_RECORD, 0, 0, 0, 0);
+            break;
         }
         if (e->offline) CMD(OP_EXPORT_END, 0, 0, 0, 0);
         got = 0;
@@ -1182,6 +1312,7 @@ static void test_storm(void)
 int main(void)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
+    test_tricks();
     test_fam();
     test_loudness();
     test_timing();
