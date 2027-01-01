@@ -45,6 +45,7 @@ What they had and Sprocket lacked, and what became of it:
 | Patterns longer than a bar, chained into songs | One, two or four bars, sixteen patterns, SONG with sections that rest, open and build |
 | A step that plays twice, sometimes, or with its own setting | Repeats, chance, slides, accents and a filter of its own for every step |
 | Playing into the pattern | CATCH |
+| Knob movements that are recorded and edited | CATCH for the hand, MOVES for the line, in every pattern and for every knob of a track |
 | A mixer with sidechain | A fader, pan, width and Space for each part, and the PUMP |
 | Genre staples: supersaw, acid box, hoover, vocal synth, chopped breaks | Six new ways to make a sound: Storm, Acid, Swarm, Choir, Draw, Chopper |
 | An arpeggiator, a second effect | Both, for every sound |

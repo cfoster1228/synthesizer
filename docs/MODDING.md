@@ -112,7 +112,7 @@ Things you can read:
 | `notes()` | MIDI numbers of the notes sounding now |
 | `bpm()`, `is_playing()` | Tempo and whether the transport is running |
 | `pads_held()` | The FX pads sounding now, as a list of numbers: 0 to 11, and 12 to 23 for the second dozen |
-| `app` | The whole instrument: `app.song` is the project, `app.engine` the audio engine |
+| `app` | The whole instrument: `app.song` is the project, `app.engine` the audio engine, `app.knobs_now()` the eight knobs of the sound as they stand this moment, also while the pattern turns them |
 
 Drawing helpers:
 
@@ -244,7 +244,7 @@ Each step can have:
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick`, `section` or `choose`. With `choose` it can be a list, one for each button |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -321,6 +321,9 @@ Several can be combined; all must be true.
 | `{"path": 8, "end": "C"}` | Any eight chords, the last one C |
 | `{"pairs": 5}` | Five different distances between two held notes |
 | `{"paper": true}` | SCORE is on in the big grid |
+| `{"catching": true}`, `{"moves_view": true}` | CATCH is on; MOVES is on in the big grid |
+| `{"moves": "k0", "span": 0.3}` | That knob of the current track moves by itself, over at least so much of its range, and no finger is on it. `""` is any knob. With `"rises": 0.4` the line has to fill the pattern and end that much higher than it began. Names as in [the moves of a style](#4-styles) |
+| `{"moving": 2}`, `{"overruled": true}` | So many knobs of the track move; a finger has turned one against its movement |
 | `{"melody": ["lands", "steps"]}` | The current track is a tune with these qualities: `lands`, `steps`, `peak`, `returns`, `breathes`, `home`, `open`, `asks`, `range`, and for a bass `roots` and `walks`. `"least": 10` also wants ten notes, `"need": 5` keeps the hints back until there are five |
 | `{"ticks": 5}` | Any five of the first six of them |
 
@@ -350,7 +353,9 @@ octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `
 deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
 `section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
 `filter` (section, 0 to 2), `song_loop`, `track_len` (`"a"`, steps: this track starts over after
-so many), `paper` (true: the big grid as sheet music), `keep` (a name: saves a copy of what the
+so many), `move` (`"a"`, `"k0"`, `"0:20 32:90"`: this knob moves by itself, in the words of
+[a style](#4-styles); without the last one it stops), `moves_view` (true: the big grid shows
+the movements), `catch`, `paper` (true: the big grid as sheet music), `keep` (a name: saves a copy of what the
 lesson has led to among the projects), and `fresh`: an empty instrument.
 
 For listening lessons: `names` (what is on each tape track; also empties the tape),
@@ -495,13 +500,25 @@ hear the difference. A small one:
 A line that is shorter than its pattern repeats, and a list of lines is read one after
 the other, so you can write a line for each bar.
 
+**Knobs that move by themselves** are lines from corner to corner, in `moves`:
+
+```
+"moves": {"A": {"k2": "0:20 48:90 60-", "pan": "0:0 63:100"}}
+```
+
+`0:20` is 20 percent at step 0, and from there it goes in a straight line to 90 at step
+48. The last value stays to the end, unless `60-` lets go of the knob at step 60. The
+names: `k0` to `k7` the knobs of SOUND and MORE, `env0` to `env3`, `mot0` to `mot3`, `fx0`
+to `fx3` the effect, `fxb0` to `fxb3` the second one, and `level`, `pan` (50 is the
+middle), `width`, `space`. Eight for each track at most.
+
 | Field | Meaning |
 |---|---|
 | `kit`, `drums` | A kit from the list, and changes to single drums: `kind`, `tune`, `decay`, `tone`, `level` |
 | `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp`, `mono` as in a sound file |
 | `drums_part`, `keys_part` | The same faders for the drums and your own hands |
 | `pump` | How deep, how long in beats, set off by the `"kick"` or every `"beat"` |
-| `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `fine` holds what the signs can't say; `fam` is FAM's part |
+| `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `moves` turns knobs, see above; `fine` holds what the signs can't say; `fam` is FAM's part |
 | `chain` | The song: name, pattern (1 is the first), bars, and if you like `off` (who rests: `"drums a"`), `filter` (`"opens"`, `"closes"`), `end` (`"Fill"`, `"Crash"`, `"Fill, crash"`, `"Cut"`, `"Roll"`, `"Rise"`, `"Build"`) |
 
 Mistakes don't stop a style from opening; MENU, Mods says what it didn't understand.

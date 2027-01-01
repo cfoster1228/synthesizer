@@ -242,7 +242,9 @@ next one.
   step and the selection moves on. Tap the selected step again to deselect.
 - **ERASE STEP** clears the selected step. With nothing selected the button
   reads **CLEAR** and empties the track.
-- **GRID**, **CATCH**, **PATTERN** and **BAR** work as in DRUM.
+- **GRID**, **CATCH**, **PATTERN** and **BAR** work as in DRUM. CATCH is in SYNTH
+  and MIX as well, and it writes down more than notes, see
+  [Knobs that remember](#knobs-that-remember).
 
 | Page | For the selected step |
 |---|---|
@@ -275,6 +277,25 @@ is a note of the scale; the home note has a green row.
 - **SCORE** prints the track as sheet music, with the same chords above it. Tap
   it again to go back to the squares. How to read it: MENU, Lessons, *Music
   theory*.
+- **MOVES** shows how the knobs of the track move, see below.
+
+#### Knobs that remember
+
+A pattern can turn knobs by itself, the way a hand would: up to eight for each of
+the tracks A to D. There are two ways to teach it.
+
+- **With a hand.** Press CATCH and PLAY, and turn a knob in SYNTH, or a fader or a
+  knob of the PART page in MIX. From then on the pattern does the same again every time
+  it comes by. Only the stretch during which your finger was on the knob is written down.
+- **With a line.** In the big grid of SEQ, tap **MOVES**. On the left are the knobs that
+  move, and **+ KNOB** for another one. Draw in the field: left to right is time, up is
+  further round. The dashed line is where the knob stands by itself, and that is what
+  counts wherever nothing is drawn. ERASE takes the chosen line away.
+
+A knob with a movement has a small wave beside it and turns on the screen while music
+plays. Turn it yourself and it follows your finger; let go, and the pattern takes over
+again. Movements belong to the pattern, so the same track can do something else in
+another one. They are in the exports and in projects saved as a style.
 
 ### SONG: patterns in a row
 

@@ -509,6 +509,8 @@ func check_pointers() -> void:
 				App.set_surface(String(w["surface"]))
 			if w.has("grid"):
 				main._set_big(bool(w["grid"]))
+			if w.has("moves_view"):
+				lp._do(["moves_view", w["moves_view"]])
 			if w.has("bank"):
 				App.set_fx_bank(int(w["bank"]) - 1)
 	lp.stop()
@@ -522,6 +524,8 @@ func check_pointers() -> void:
 func _points_at(what: String) -> bool:
 	if what == "screen":
 		return main.screen.is_visible_in_tree()
+	if what == "moves_add":
+		return main.lines.is_visible_in_tree()
 	if what.begins_with("page_"):
 		return main.tabs.is_visible_in_tree() and main.tabs.names.has(what.substr(5))
 	if what.begins_with("part_") and main.faders.is_visible_in_tree() and App.Chain.PARTS.has(what.substr(5)):

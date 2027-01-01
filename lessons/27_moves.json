@@ -57,7 +57,7 @@
 		},
 		{
 			"say": "You can draw such lines, too. One bar is enough for this: time goes from left to right, and the dashed line is where the knob stands by itself. Draw a ramp with one finger, from the bottom left to the top right.",
-			"do": [["bars", 1]],
+			"do": [["moves_view", true], ["bars", 1]],
 			"wait": {"moves": "k0", "rises": 0.4},
 			"controls": ["lines"],
 			"wrong": "Start at the bottom left and go all the way to the right in one stroke.",
@@ -65,12 +65,14 @@
 		},
 		{
 			"say": "Eight knobs of a track can move at once. Tap + KNOB, pick Space at the very end of the list, and draw it so that the last notes drift off into the hall.",
+			"do": [["moves_view", true]],
 			"wait": {"moves": "space", "span": 0.3},
 			"controls": ["moves_add"]
 		},
 		{
 			"say": "Now four bars with three movements: the filter opens, the resonance bites harder, and at the end the hall swallows it all. Not one note has changed. Tap 2, 3 and 4 to follow the line.",
 			"do": [
+				["moves_view", true],
 				["bars", 4],
 				["move", "a", "space", "0:10 48:10 63:100"],
 				["move", "a", "k1", "0:50 56:92 63:60"],
@@ -80,6 +82,7 @@
 		},
 		{
 			"say": "ERASE takes the chosen line away, UNDO the last stroke. Movements belong to the pattern, so every pattern can have its own. In MIX, CATCH writes down what you do with the faders of A to D, too.",
+			"do": [["moves_view", true]],
 			"controls": ["move_erase", "pat_undo"]
 		}
 	]

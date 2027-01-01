@@ -716,7 +716,10 @@ func _do(action) -> void:
 			App.send_moves(t)
 			App.changed.emit("knobs")
 		"moves_view":           # the movements in the big grid
-			get_parent().set_lines(bool(v))
+			if bool(v) and not (App.big and App.mode == "seq"):
+				_do(["grid", true])
+			if bool(get_parent().lines_on) != bool(v):
+				get_parent().set_lines(bool(v))
 		"catch":
 			if App.catching != bool(v):
 				App.set_catch(bool(v))
