@@ -29,7 +29,7 @@ enum {
 enum {
 	GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
 	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING,
+	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES,
 }
 ## What OP_PART can set.
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE }
@@ -338,6 +338,12 @@ func grab_knob(lane: int, id: int, on: bool) -> void:
 ## For every knob of a track (in the order of Moves.KEYS) where it has been moved to, or -1.
 func moving(lane: int) -> PackedFloat32Array:
 	return core.fetch(GET_MOVING, lane, 0, 0, 0)
+
+
+## What the sources of the patch cables give the newest note of a sound right now, from
+## index 1 on in the order of PatchCables.SOURCES. which: 0 the keys, 1 to 4 the tracks.
+func plug_sources(which: int) -> PackedFloat32Array:
+	return core.fetch(GET_SOURCES, which, 0, 0, 0)
 
 
 ## The song, bar by bar, packed by core/chain.gd.

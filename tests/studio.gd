@@ -46,6 +46,7 @@ func check_studio() -> void:
 	await _check_catch()
 	await _check_moves()
 	await _check_tricks()
+	await _check_plugs()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()
@@ -448,6 +449,93 @@ func _check_tricks() -> void:
 	await tap_named("tricks")
 	expect("TRICKS closes them again", not main.tricks.is_visible_in_tree() and main.keys.is_visible_in_tree())
 	App.engine.tape_clear()
+
+
+# ------------------------------------------------------------- patch cables
+
+func _check_plugs() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_page(0)
+	await frames(3)
+	App.set_page(App.pages().find("CABLES"))
+	await frames(3)
+	var bay: Control = main.bay
+	expect("CABLES shows the patch bay and keeps the keys", bay.is_visible_in_tree() and main.keys.is_visible_in_tree() and not main.screen.is_visible_in_tree() and not main.knobs[0].is_visible_in_tree() and main.knobs[3].is_visible_in_tree())
+	var source := func(i: int) -> Vector2: return inside(bay, bay._source_pos(i))
+	var socket := func(name: String) -> Vector2: return inside(bay, bay._socket_pos(bay._sockets().find(name)))
+	# by dragging
+	var from: Vector2 = source.call(4)
+	var to: Vector2 = socket.call("k2")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from.lerp(to, (i + 1) / 6.0), (to - from) / 6.0)
+	await touch(0, to, false)
+	expect("a cable dragged from Wobble to Cutoff is plugged in", App.slot()["cables"] == {"k2": ["wobble", 0.35]} and App.sel_socket == "k2")
+	expect("AMOUNT sets how strongly it pulls", String(App.knob_info()[3]["text"]) == "+35")
+	# by tapping
+	await tap(source.call(7))
+	await tap(socket.call("pitch"))
+	expect("a tap on Random and one on Pitch do the same", App.slot()["cables"].get("pitch") == ["random", 0.2])
+	var knob: Control = main.knobs[3]
+	await touch(0, at(knob), true)
+	for i in 8:
+		await drag(0, at(knob) + Vector2(0, 12.0 * (i + 1)), Vector2(0, 12.0))
+	await touch(0, at(knob) + Vector2(0, 96), false)
+	expect("turned down it pulls the other way (%s)" % App.knob_info()[3]["text"], float(App.slot()["cables"]["pitch"][1]) < -0.05 and float(App.slot()["cables"]["k2"][1]) == 0.35)
+	# moved to another socket, and pulled out
+	from = socket.call("k2")
+	to = socket.call("level")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from.lerp(to, (i + 1) / 6.0), (to - from) / 6.0)
+	await touch(0, to, false)
+	expect("a plug moves to another socket", App.slot()["cables"].get("level") == ["wobble", 0.35] and not App.slot()["cables"].has("k2"))
+	from = socket.call("pitch")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from - Vector2(0, 30.0 * (i + 1)), Vector2(0, -30.0))
+	await touch(0, from - Vector2(0, 180), false)
+	expect("and comes out when it is pulled away", not App.slot()["cables"].has("pitch"))
+	# it is heard: a level that wobbles, and the sources can be seen moving
+	App.slot()["cables"] = {"level": ["wobble", 1.0]}
+	App.set_knob(2, 0.75)
+	App.apply_patch()
+	await touch(0, key(60), true)
+	var lows := 9.0
+	var highs := 0.0
+	var swing := Vector2(9.0, -9.0)
+	for i in 50:
+		await wait(0.02)
+		if i < 15:
+			continue
+		var p := 0.0
+		for v: float in App.engine.scope_snapshot().slice(-1500):
+			p = maxf(p, absf(v))
+		lows = minf(lows, p)
+		highs = maxf(highs, p)
+		var s: float = App.plug_sources()[5]
+		swing = Vector2(minf(swing.x, s), maxf(swing.y, s))
+	await touch(0, key(60), false)
+	expect("the level wobbles (%.3f to %.3f)" % [lows, highs], highs > 0.02 and lows < highs * 0.35)
+	expect("and its source is seen moving", swing.y - swing.x > 1.0)
+	# kept with the sound, and with the project
+	App.slot()["cables"] = {"k0": ["tide", -0.25], "level": ["kick", -0.8]}
+	App.library.save_sound("My patched sound")
+	App.library.use_sound("Warm Keys")
+	expect("another sound has no cables", App.slot()["cables"].is_empty())
+	App.library.use_sound("My patched sound")
+	expect("a sound of one's own keeps them", App.slot()["cables"] == {"k0": ["tide", -0.25], "level": ["kick", -0.8]})
+	DirAccess.remove_absolute("user://mods/sounds/" + String(App.library.find_sound("My patched sound")["file"]))
+	App.library.scan()
+	App.project_name = "test-plugs"
+	await App.save_project("test-plugs")
+	App.new_project()
+	await App.load_project("test-plugs")
+	expect("and so does a project", App.slot()["cables"] == {"k0": ["tide", -0.25], "level": ["kick", -0.8]})
+	App.delete_project("test-plugs")
+	App.set_engine("glass")
+	expect("another way to make the sound starts without", App.slot()["cables"].is_empty() and bay._sockets().size() == 6)
 
 
 func _check_second_pads() -> void:

@@ -68,6 +68,8 @@ func _run() -> void:
 		await _moves_shots()
 	if parts.has("tricks"):
 		await _tricks_shots()
+	if parts.has("plugs"):
+		await _plugs_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -829,6 +831,43 @@ func _tricks_shots() -> void:
 	App.stop()
 	App.engine.tape_clear()
 	App.set_tricks(false)
+
+
+## The patch bay of a sound.
+func _plugs_shots() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_page(App.pages().find("CABLES"))
+	main.info._toast_until = 0
+	await wait(0.3)
+	await _shot("plugs_empty")
+	App.set_plug("k0", "stairs", 0.3)
+	App.set_plug("pitch", "random", -0.2)
+	App.set_plug("level", "kick", -0.8)
+	App.set_plug("k2", "wobble", 0.45)
+	App.press("t", 64)
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(0.7)
+	await _shot("plugs_four")
+	main.bay._told = 6
+	await wait(0.2)
+	await _shot("plugs_told")
+	main.bay._told = -1
+	main.bay._armed = 5
+	await wait(0.2)
+	await _shot("plugs_armed")
+	main.bay._armed = -1
+	App.release("t")
+	App.stop()
+	App.library.use_sound("Grand Piano")
+	App.set_plug("k1", "touch", 0.5)
+	await wait(0.3)
+	await _shot("plugs_few")
+	App.set_theme("daylight")
+	await wait(0.3)
+	await _shot("plugs_daylight")
+	App.set_theme("dusk")
 
 
 func _studio_shots() -> void:

@@ -27,6 +27,7 @@ const Mods = preload("res://core/mods.gd")
 const Songs = preload("res://core/songs.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Moves = preload("res://core/moves.gd")
+const Plugs = preload("res://core/patch_cables.gd")
 const Chain = preload("res://core/chain.gd")
 const Sounds = preload("res://core/sounds.gd")
 const Library = preload("res://core/library.gd")
@@ -111,6 +112,8 @@ var _clock_pos := 0                     # see _since_jump()
 var _clock_at := 0
 var _clock_jump := 0
 var sel_jack := 3
+## The socket of the sound's patch cables that is chosen, see core/patch_cables.gd.
+var sel_socket := "k2"
 ## Steps held down right now: turning a knob locks its value to them.
 var held_steps: Dictionary = {}
 var _locked_while_held := false
@@ -1015,7 +1018,10 @@ func pages() -> PackedStringArray:
 			var out: PackedStringArray = ["SOUND"]
 			if (engine_info()["knobs"] as Array).size() > 4:
 				out.append("MORE")
-			out.append_array(PackedStringArray(["ENVELOPE", "MOTION", "EFFECT"]))
+			out.append_array(PackedStringArray(["ENVELOPE", "MOTION"]))
+			if engine.FULL:
+				out.append("CABLES")
+			out.append("EFFECT")
 			if engine.FULL:
 				out.append_array(PackedStringArray(["EFFECT 2", "ARP"]))
 			return out
@@ -1118,6 +1124,15 @@ func knob_info() -> Array:
 			for i in 4:
 				var v := float(slot()["mot"][i])
 				out.append(_knob(Song.MOTION_KNOBS[i], v, Song.motion_text(i, v)))
+		"CABLES":                            # the patch bay covers the first two
+			out.append_array([_blank(), _blank()])
+			out.append(_knob("Speed", float(slot()["mot"][0]), Song.motion_text(0, float(slot()["mot"][0]))))
+			var c: Dictionary = slot()["cables"]
+			if c.has(sel_socket):
+				var far := float(c[sel_socket][1])
+				out.append(_knob("Amount", far * 0.5 + 0.5, "%+d" % roundi(far * 100.0)))
+			else:
+				out.append(_blank())
 		"EFFECT", "EFFECT 2":
 			var second := "2" if pg == "EFFECT 2" else ""
 			var type := int(slot()["fx" + second])
@@ -1271,6 +1286,13 @@ func set_knob(i: int, value: float) -> void:
 		"MOTION":
 			slot()["mot"][i] = v
 			_push_sound()
+		"CABLES":
+			if i == 2:
+				slot()["mot"][0] = v
+			elif i == 3:
+				var far := v * 2.0 - 1.0
+				slot()["cables"][sel_socket][1] = 0.0 if absf(far) < 0.02 else far
+			_push_sound()
 		"EFFECT", "EFFECT 2":
 			if steps > 1:
 				v = (roundf(v * (steps - 1)) + 0.5) / steps
@@ -1386,6 +1408,7 @@ func set_engine(id: String) -> void:
 	while k.size() < 8:
 		k.append(0.0)
 	s["k"] = k
+	s["cables"] = {}
 	s["trim"] = 1.0
 	s["name"] = String(Song.ENGINES[Song.engine_index(id)]["name"])
 	page = mini(page, pages().size() - 1)
@@ -1393,6 +1416,36 @@ func set_engine(id: String) -> void:
 	apply_patch()
 	changed.emit("slot")
 	changed.emit("knobs")
+
+
+# ---- patch cables, see core/patch_cables.gd
+
+## Plug a source ("wobble") into a socket of the chosen sound ("k2"), or pull out
+## what is there (""). Without an amount it pulls as strongly as is usual there.
+func set_plug(socket: String, source: String, amount: float = 9.0) -> void:
+	var c: Dictionary = slot()["cables"]
+	if source == "":
+		c.erase(socket)
+	else:
+		c[socket] = [source, clampf(amount, -1.0, 1.0) if amount < 2.0 else Plugs.usual(source, socket)]
+	sel_socket = socket
+	_push_sound()
+	changed.emit("plugs")
+	changed.emit("knobs")
+
+
+## Play a note to show what has changed, unless there is something to hear already.
+func hear_plugs() -> void:
+	if not engine.playing and sounding_notes().is_empty() and not in_lesson_project():
+		ping((int(song["octave"]) + 1) * 12 + int(song["key"]), 1.4, 0.8)
+
+
+## What each source gives right now, from index 1 on: to the keys that are held, or else
+## to the track of the pattern that plays this sound.
+func plug_sources() -> PackedFloat32Array:
+	if not engine.FULL:
+		return PackedFloat32Array()
+	return engine.plug_sources(1 + int(song["lane"]) if engine.playing and bool(song["seq_on"]) and sounding_notes().is_empty() else 0)
 
 
 ## Put a ready-made sound (see core/sounds.gd) into the chosen slot.
@@ -2615,6 +2668,8 @@ func knob_move(i: int) -> int:
 		return [-1, Moves.PART, Moves.PART + 2, -1][i] if page_name() == "TRACK" else -1
 	if mode == "mix":
 		return Moves.PART + i
+	if page_name() == "CABLES":
+		return 12 if i == 2 else -1              # Speed, as on MOTION
 	var at: int = ["SOUND", "MORE", "ENVELOPE", "MOTION", "EFFECT", "EFFECT 2"].find(page_name())
 	return at * 4 + i if at >= 0 else -1
 

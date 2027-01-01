@@ -20,6 +20,7 @@ const Cfg = preload("res://core/config.gd")
 const Song = preload("res://core/song.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Moves = preload("res://core/moves.gd")
+const Plugs = preload("res://core/patch_cables.gd")
 const Chain = preload("res://core/chain.gd")
 const Theory = preload("res://core/music/theory.gd")
 
@@ -225,6 +226,10 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		for part in ["fx", "fx2", "arp", "wave", "mono"]:
 			if t.has(part):
 				sound[part] = t[part].duplicate() if t[part] is Array else t[part]
+		if t.get("cables") is Dictionary:
+			sound["cables"] = t["cables"].duplicate(true)
+			if Plugs.repair(t["cables"]).size() != (t["cables"] as Dictionary).size():
+				errors.append("track %s has a cable that leads nowhere" % Patterns.TRACK_NAMES[lane])
 		song["slots"][lane] = Song.repair_sound(sound)
 		var p: Dictionary = song["parts"][Chain.PARTS[1 + lane]]
 		for q in ["level", "pan", "width", "send", "mute", "pump"]:
@@ -364,6 +369,10 @@ static func _same_sound(a: Dictionary, b: Dictionary) -> bool:
 			continue
 		var p = x[key]
 		var q = y.get(key)
+		if key == "cables":
+			if not Plugs.same(p, q):
+				return false
+			continue
 		if p is Array:
 			if not (q is Array) or p.size() != q.size():
 				return false

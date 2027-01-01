@@ -25,6 +25,7 @@ const SongMap = preload("res://ui/song_map.gd")
 const Grid = preload("res://ui/grid.gd")
 const LinesView = preload("res://ui/lines_view.gd")
 const Tricks = preload("res://ui/tricks.gd")
+const PatchBay = preload("res://ui/patch_bay.gd")
 const Moves = preload("res://core/moves.gd")
 const SongStrip = preload("res://ui/song_strip.gd")
 const Faders = preload("res://ui/faders.gd")
@@ -71,6 +72,7 @@ var paper := false
 var lines_on := false
 var lines: LinesView
 var tricks: Tricks                   # what can be done to the tape afterwards
+var bay: PatchBay                    # the patch cables of the sound
 
 ## True for the phone layout.
 var compact := false
@@ -111,6 +113,8 @@ func _ready() -> void:
 	add_child(info)
 	screen = ScreenView.new()
 	add_child(screen)
+	bay = PatchBay.new()                     # (under the names of the pages, which stay where they are)
+	add_child(bay)
 	for i in 4:
 		var k := W.Knob.new(i)
 		k.turned.connect(func(v: float): App.set_knob(i, v))
@@ -312,6 +316,9 @@ func arrange(area: Vector2) -> void:
 	for k in 4:
 		_put(knobs[k], Rect2(_tray.position.x + 3.0 + k * kw, top + tab_h + 3.0, kw, mid - tab_h - 5.0))
 	_sheet = Rect2(x, top, w, mid)
+	_put(bay, Rect2(x + 1.0, top + 2.0, knobs[2].position.x - x - 3.0, mid - 4.0))
+	bay.head = tab_h + 1.0
+	bay.head_width = _tray.position.x - x - 4.0
 	_place_score()
 	# the big grid takes the place of everything in the middle
 	_put(grid_bar, Rect2(x, top, w, row))
@@ -360,6 +367,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), App.color("body"))
 	if App.big or (score.visible and not bool(App.score.get("half", false))):
 		return                                  # the sheet covers both
+	if bay.visible:
+		Draw.box(self, _sheet, App.color("panel"), 10.0 if compact else 14.0)
+		return
 	# the screen sits in a bezel; the knobs in a shallow tray
 	Draw.box(self, _bezel, App.color("panel_lo"), 10.0 if compact else 14.0, 2.0, App.color("edge"))
 	Draw.box(self, _tray, App.color("panel"), 10.0 if compact else 14.0)
@@ -645,6 +655,8 @@ func _on_changed(what: String) -> void:
 			_refresh_all()
 			queue_redraw()
 		"page", "knobs":
+			if what == "page":
+				_show_surface()                  # one page has a patch bay instead of knobs
 			_refresh_knobs()
 			if App.mode == "synth":
 				_refresh_context()               # the effect button follows the page
@@ -721,9 +733,13 @@ func _show_surface() -> void:
 		queue_redraw()
 	var printed: bool = App.big and paper and m == "seq"
 	score.visible = sheet or printed
-	screen.visible = small and not sheet
+	var patching: bool = small and not sheet and m == "synth" and App.page_name() == "CABLES"
+	if patching != bay.visible:
+		queue_redraw()
+	bay.visible = patching
+	screen.visible = small and not sheet and not patching
 	for c: Control in [tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
-		c.visible = small and not whole
+		c.visible = small and not whole and not (patching and (c == knobs[0] or c == knobs[1]))
 	choices.visible = small and lessons.active() and not lessons.choices().is_empty()
 	lines.visible = App.big and lines_on and m == "seq"
 	grid.visible = App.big and not printed and not lines.visible
