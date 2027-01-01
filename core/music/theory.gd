@@ -208,20 +208,23 @@ static func detect_chord(notes: Array) -> Dictionary:
 	for pc in pcs:
 		if not order.has(pc):
 			order.append(pc)
-	for root: int in order:
-		for entry in CHORDS:
-			var shape: Array = entry[1]
-			if shape.size() != pcs.size():
-				continue
-			if shape.all(func(iv) -> bool: return pcs.has(posmod(root + int(iv), 12))):
-				var q: String = entry[0]
-				var c := {"root": root, "quality": q, "bass": posmod(lowest, 12)}
-				var nm := name_in_chord(root, c)
-				c["words"] = nm + " " + String(CHORD_WORDS.get(q, q))
-				c["name"] = nm + q.replace("m add9", "m(add9)").replace("m maj7", "m(maj7)")
-				if c["bass"] != root:
-					c["name"] += "/" + name_in_chord(c["bass"], c)
-				return c
+	# a sixth chord upside down is a seventh chord: that name comes first then
+	var sixth := ["6", "m6"]
+	for pass_ in 2:
+		for root: int in order:
+			for entry in CHORDS:
+				var shape: Array = entry[1]
+				if shape.size() != pcs.size() or (pass_ == 0 and root != order[0] and sixth.has(entry[0])):
+					continue
+				if shape.all(func(iv) -> bool: return pcs.has(posmod(root + int(iv), 12))):
+					var q: String = entry[0]
+					var c := {"root": root, "quality": q, "bass": posmod(lowest, 12)}
+					var nm := name_in_chord(root, c)
+					c["words"] = nm + " " + String(CHORD_WORDS.get(q, q))
+					c["name"] = nm + q.replace("m add9", "m(add9)").replace("m maj7", "m(maj7)")
+					if c["bass"] != root:
+						c["name"] += "/" + name_in_chord(c["bass"], c)
+					return c
 	if pcs.size() == 2:
 		var d := posmod(int(pcs[1]) - int(pcs[0]), 12)
 		return {"name": INTERVAL_NAMES[d], "root": pcs[0], "quality": "interval", "words": INTERVAL_NAMES[d]}

@@ -6,12 +6,15 @@ extends Node
 ## With --lazy as well it first waits a moment at each step and names the
 ## tasks that are done before anyone did anything. With --pictures=<folder>
 ## (and a screen) every step is photographed as it begins and once it is solved.
+##   godot --headless --path . -- --solve=practice             every kind of practice round, at every level
+##   godot --headless --path . -- --solve=practice,notes,echo  only these kinds
 
 const Theory = preload("res://core/music/theory.gd")
 const Notation = preload("res://core/music/notation.gd")
 const Melody = preload("res://core/music/melody.gd")
 const Pictures = preload("res://ui/pictures.gd")
 const Styles = preload("res://core/styles.gd")
+const Practice = preload("res://core/music/practice.gd")
 
 const STEP_TIMEOUT := 45.0
 
@@ -74,6 +77,9 @@ func _run() -> void:
 	var only: PackedStringArray = []
 	if arg.contains("="):
 		only = arg.split("=")[1].split(",")
+	if only.has("practice"):
+		await _rounds(lp, only)
+		return
 	for l in lp.lessons:
 		if not only.is_empty() and not Array(only).any(func(o: String) -> bool: return String(l["id"]).begins_with(o)):
 			continue
@@ -131,6 +137,60 @@ func _run() -> void:
 		failures.append("the project in progress was not set aside")
 	App.delete_project("my-own")
 	print("%d steps tried, %d failed" % [total, failures.size()])
+	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
+	App.shutdown(0 if failures.is_empty() else 1)
+
+
+## Every kind of practice round at every level, answered wrongly first and then
+## rightly. Two rounds in a row must not ask the same things.
+func _rounds(lp: Node, only: PackedStringArray) -> void:
+	var failures: Array = []
+	for kind: Array in Practice.KINDS:
+		if only.size() > 1 and not only.has(String(kind[0])):
+			continue
+		var asked := ""
+		for level in range(1, Practice.levels(kind[0]) + 1):
+			lp.set_practice_level(kind[0], level)
+			await lp.practice(kind[0])
+			await _frames(2)
+			var questions := JSON.stringify(lp.current["steps"])
+			if questions == asked:
+				failures.append("%s, level %d asks what the round before asked" % [kind[0], level])
+			asked = questions
+			var n: int = lp.step_count()
+			var done := 0
+			while lp.active() and not lp.completed and done < n:
+				var idx: int = lp.index
+				await _secs(0.1)
+				if lp.solved:
+					failures.append("%s, level %d, question %d solves itself" % [kind[0], level, idx + 1])
+				if _album != "" and idx < 2:
+					await _secs(0.6)
+					await _photo("%s_%d_%d" % [kind[0], level, idx + 1])
+				await _solve(lp)
+				var waited := 0.0
+				var tried := 0.0
+				while lp.active() and lp.index == idx and not lp.completed and waited < STEP_TIMEOUT:
+					await _frames(1)
+					waited += get_process_delta_time()
+					tried += get_process_delta_time()
+					if tried > 4.0 and not lp.solved:    # the test machine can stumble, too
+						tried = 0.0
+						print("  once more: %s %d, %s" % [kind[0], level, lp.feedback])
+						await _solve(lp)
+				if waited >= STEP_TIMEOUT:
+					failures.append("%s, level %d, question %d is stuck: %s (it says: %s)" % [kind[0], level, idx + 1, JSON.stringify(lp.step()), lp.feedback])
+					break
+				done += 1
+			print("%-10s level %d  %d of %d  %s" % [kind[0], level, done, n, lp.verdict])
+			if _album != "":
+				await _photo("%s_%d_end" % [kind[0], level])
+			lp.stop()
+			App.stop()
+			App.release_all()
+	for f in failures:
+		print("FAILED ", f)
+	App.delete_project("my-own")
 	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
 	App.shutdown(0 if failures.is_empty() else 1)
 

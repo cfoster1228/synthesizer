@@ -295,7 +295,24 @@ static func _voices(c: Control, s: Dictionary) -> void:
 		high = maxi(high, int(chord.max()))
 	high = maxi(high, low + 12)
 	var w := (c.size.x - 120.0) / n
-	var y_of := func(note: int) -> float: return c.size.y - 30.0 - (note - low) / float(high - low) * (c.size.y - 62.0)
+	# how high each note is drawn; neighbors make room for each other
+	var heights: Array = []
+	for chord: Array in shown:
+		var at := {}
+		var sorted := chord.duplicate()
+		sorted.sort()
+		var before := INF
+		for note in sorted:
+			before = minf(c.size.y - 30.0 - (int(note) - low) / float(high - low) * (c.size.y - 62.0), before - 16.0)
+			at[int(note)] = before
+		var over := 32.0 - before                    # pushed out at the top: back down again
+		if over > 0.0:
+			var floor_ := INF
+			sorted.reverse()
+			for note in sorted:
+				at[int(note)] = maxf(at[int(note)], 32.0 if floor_ == INF else floor_ + 16.0)
+				floor_ = at[int(note)]
+		heights.append(at)
 	for i in shown.size():
 		var x := 60.0 + (i + 0.5) * w
 		var chord: Array = shown[i]
@@ -304,12 +321,12 @@ static func _voices(c: Control, s: Dictionary) -> void:
 			for pair: Array in lead(shown[i - 1], chord):
 				var d := absi(int(pair[1]) - int(pair[0]))
 				moved += d
-				c.draw_line(Vector2(x - w + 34.0, y_of.call(pair[0]) as float), Vector2(x - 34.0, y_of.call(pair[1]) as float), _good() if d <= 2 else App.color("rec"), 4.0 if d <= 2 else 2.5, true)
+				c.draw_line(Vector2(x - w + 34.0, heights[i - 1][int(pair[0])]), Vector2(x - 34.0, heights[i][int(pair[1])]), _good() if d <= 2 else App.color("rec"), 4.0 if d <= 2 else 2.5, true)
 			Draw.label(c, Vector2(x - w * 0.5, c.size.y - 8.0), "%d half steps" % moved if moved != 1 else "1 half step", 13, _good() if moved <= 5 else _bad(), 1)
 		var what := Theory.detect_chord(chord)
 		Draw.label(c, Vector2(x, 20), String(what.get("name", "?")), 17, _ink(), 1)
 		for note in chord:
-			var p := Vector2(x, y_of.call(int(note)) as float)
+			var p := Vector2(x, heights[i][int(note)])
 			Draw.box(c, Rect2(p - Vector2(28, 9), Vector2(56, 18)), App.color("screen_b") if int(note) % 12 == int(what.get("root", -1)) else App.color("screen_c"), 9.0)
 			Draw.label(c, p + Vector2(0, 5), Theory.name_in_chord(int(note), what), 13, _ink(), 1)
 

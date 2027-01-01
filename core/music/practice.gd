@@ -155,7 +155,7 @@ static func _numbers(level: int, rng: RandomNumberGenerator, first: bool) -> Dic
 	demo.append([base + int(Theory.SCALES["major"][d]) + (12 if d < 2 and rng.randf() < 0.3 else 0), 1.3])
 	return {"say": "Four chords, then one note. Which number of the scale is it? Hum your way home to 1 if you aren't sure." if first else "And this one?",
 		"wait": {"choose": set.find(d)}, "choices": set.map(func(i: int) -> String: return str(i + 1)), "demo": demo,
-		"wrong": "Not that one. Press HEAR IT, and hum from the note to home.", "do": [["key", posmod(key, 12)]]}
+		"ear": true, "wrong": "Not that one. Press HEAR IT, and hum from the note to home.", "do": [["key", posmod(key, 12)]]}
 
 
 static func _intervals(level: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -165,7 +165,7 @@ static func _intervals(level: int, rng: RandomNumberGenerator) -> Dictionary:
 	var low := rng.randi_range(55, 67)
 	return {"say": "How far is it from the first note to the second?", "wait": {"choose": set.find(half)},
 		"choices": set.map(func(i: int) -> String: return names[i]), "demo": [[low, 0.7], [low + half, 0.7], [[low, low + half], 1.4]],
-		"wrong": "No. HEAR IT plays it again. Sing the notes in between."}
+		"ear": true, "wrong": "No. HEAR IT plays it again. Sing the notes in between."}
 
 
 static func _chords(level: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -178,7 +178,7 @@ static func _chords(level: int, rng: RandomNumberGenerator) -> Dictionary:
 		demo.append([n, 0.35])
 	demo.append([notes, 1.2])
 	return {"say": "Which chord is this?", "wait": {"choose": set.find(q)}, "choices": set.map(func(s: String) -> String: return Theory.CHORD_WORDS[s] if s != "7" else "7th"),
-		"demo": demo, "wrong": "Not that one. Listen to the single notes in the middle."}
+		"demo": demo, "ear": true, "wrong": "Not that one. Listen to the single notes in the middle."}
 
 
 static func _echo(level: int, rng: RandomNumberGenerator) -> Dictionary:

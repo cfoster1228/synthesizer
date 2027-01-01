@@ -53,6 +53,7 @@
 			"say": "By ear: which one is this?",
 			"wait": {"choose": 1},
 			"do": [["chord", 0], ["score"]],
+			"ear": true,
 			"choices": ["major", "major 7th", "7th"],
 			"demo": [[[53, 57, 60, 64], 1.3], [53, 0.35], [57, 0.35], [60, 0.35], [64, 0.5], [[53, 57, 60, 64], 1.3]],
 			"wrong": "Listen to the top one of the single notes. Is there a fourth?",

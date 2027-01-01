@@ -367,6 +367,11 @@ func is_question() -> bool:
 	return _wait().has("pick")
 
 
+## A question for the ear doesn't show its answer on the keys.
+func _blind() -> bool:
+	return not solved and (is_question() or bool(step().get("ear", false)))
+
+
 ## What the two buttons say. A question keeps the answer to itself.
 func ab_name(i: int) -> String:
 	if is_question() and not solved:
@@ -1019,9 +1024,9 @@ func _play_demo(demo, delay: float) -> void:
 		var what = item[0]
 		if what is Array:
 			for n in what:
-				App.ping(int(n), hold)
+				App.ping(int(n), hold, 0.8, not _blind())
 		elif what != null and int(what) >= 0:
-			App.ping(int(what), hold)
+			App.ping(int(what), hold, 0.8, not _blind())
 		await get_tree().create_timer(length).timeout
 
 

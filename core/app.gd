@@ -148,6 +148,7 @@ var _player: AudioStreamPlayer
 var _held: Dictionary = {}
 var _held_fam: Dictionary = {}
 var _count: Dictionary = {}
+var _secret: Dictionary = {}            # notes that are only to be heard, not seen on the keys
 var _last_step := -1
 var _step_open := false
 var _mic_player: AudioStreamPlayer
@@ -651,6 +652,7 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	_held[source] = ns
 	var fresh := _count.is_empty()
 	for n in ns:
+		_secret.erase(n)
 		_count[n] = int(_count.get(n, 0)) + 1
 		engine.note_on(n, vel)
 	last_notes = ns
@@ -710,6 +712,7 @@ func _let_go(n: int) -> void:
 	var c := int(_count.get(n, 1)) - 1
 	if c <= 0:
 		_count.erase(n)
+		_secret.erase(n)
 		engine.note_off(n)
 		note_released.emit(n)
 	else:
@@ -784,6 +787,8 @@ func release_all() -> void:
 
 func sounding_notes() -> Array:
 	var out := _count.keys()
+	if not _secret.is_empty():
+		out = out.filter(func(n) -> bool: return not _secret.has(n))
 	for source in _held_fam:
 		if part == "voice" and _held.has(source):
 			out.append(_held[source][0])
@@ -799,13 +804,17 @@ func hit_drum(d: int, vel: float = 0.9) -> void:
 
 
 ## Play a note for a moment without anyone holding a key (used by lessons).
-func ping(note: int, seconds: float = 0.4, vel: float = 0.8) -> void:
+func ping(note: int, seconds: float = 0.4, vel: float = 0.8, shown: bool = true) -> void:
 	var source := "ping%d" % note
 	if _held.has(source):
 		release(source)
 	_pings[source] = int(_pings.get(source, 0)) + 1
 	var mine: int = _pings[source]
 	_held[source] = PackedInt32Array([note])
+	if shown:
+		_secret.erase(note)
+	elif not _count.has(note):
+		_secret[note] = true
 	_count[note] = int(_count.get(note, 0)) + 1
 	engine.note_on(note, vel)
 	auto_note = true
