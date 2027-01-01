@@ -651,6 +651,17 @@ static void note_off_at(engine_t *e, double at, int lane, int note)
     }
 }
 
+/* does the note of this step run into its neighbor? (sounds that are tied; the same key twice starts anew) */
+static int tied(const lane_t *n, const pat_t *pat, int lane, int i)
+{
+    const nstep_t *s = &pat->notes[lane][i], *next;
+    int k = i + (int)(s->len + 0.5f);
+    if (n->synth->mono != 2 || s->n != 1 || k <= i || k >= lane_steps(pat, lane))
+        return 0;
+    next = &pat->notes[lane][k];
+    return next->n == 1 && next->note[0] != s->note[0];
+}
+
 /* one step of one note track */
 static void lane_step(engine_t *e, evs_t *q, int lane, int64_t rel, int off, double t, double dur)
 {
@@ -673,8 +684,8 @@ static void lane_step(engine_t *e, evs_t *q, int lane, int64_t rel, int off, dou
         ev_t *v = add_ev(q, off, EV_NOTE, s->note[j] | lane << 8, s->vel);
         v->step = i;
         v->flags = (s->accent ? NOTE_ACCENT : 0) | (was == 1 && s->n == 1 ? NOTE_LEGATO : 0);
-        /* a note that slides lasts into the next one; repeats share the step's time */
-        note_off_at(e, hits > 1 ? t + dur * 0.8 / hits : s->slide ? t + held + 96.0 : t + held * 0.92, lane, s->note[j]);
+        /* a note that slides, or is tied to its neighbor, lasts into the next one; repeats share the step's time */
+        note_off_at(e, hits > 1 ? t + dur * 0.8 / hits : s->slide || tied(n, pat, lane, i) ? t + held + 96.0 : t + held * 0.92, lane, s->note[j]);
         for (r = 1; r < hits; r++)
             later(e, t - (double)e->pos + dur * r / hits, EV_NOTE, s->note[j] | lane << 8, i, s->vel * 0.9f, (float)(dur * 0.8 / hits));
     }
@@ -1904,7 +1915,7 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
     int i, j, mode;
     synth_set_engine(s, (int)f[0]);
     use_slot(e, n, (int)f[1]);
-    s->vol = clampf(f[2], 0.0f, 4.0f);
+    s->vol = clampf(f[2], 0.0f, 8.0f);
     f += 3;
     memcpy(n->k, f, sizeof n->k);
     memcpy(n->envk, f + 8, sizeof n->envk);
@@ -1931,7 +1942,7 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
         for (j = 0; j < 4; j++)
             n->fx[i].p[j] = clampf(f[1 + j], 0.0f, 1.0f);
     }
-    synth_set_mono(s, f[0] > 0.5f);
+    synth_set_mono(s, (int)(f[0] + 0.5f));
 }
 
 /* the steps of one note track that have notes, each: step, how many, loudness, length, 1 slide + 2 accent,

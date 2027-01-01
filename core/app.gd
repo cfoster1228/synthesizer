@@ -100,6 +100,11 @@ var sel_knob := 0
 var part := "voice"
 var lane := "note"
 var surface := "steps"
+## Everywhere else: the slide rule under your fingers instead of the keys.
+var ruler := false
+var _shake := 0.0
+var _runs: Dictionary = {}              # how many keys each finger has passed without lifting
+var _pings: Dictionary = {}             # how often each note has been tried out
 var sel_jack := 3
 ## Steps held down right now: turning a knob locks its value to them.
 var held_steps: Dictionary = {}
@@ -111,7 +116,7 @@ var _fx_latched := 0
 var settings := {
 	"threaded": true, "buffer": 1280, "latency_trim_ms": 0.0,
 	"theme": "dusk", "visual": "", "lessons_done": {}, "key_labels": true,
-	"keys_wide": 0, "buzz": true, "fast_audio": true,
+	"keys_wide": 0, "buzz": true, "fast_audio": true, "ruler": false,
 }
 var colors: Dictionary = {}
 ## Set by lessons: {"keys": [midi notes], "controls": [names]} to light up.
@@ -518,7 +523,7 @@ static func _floats(a: Array) -> PackedFloat32Array:
 func apply_patch() -> void:
 	var i := int(song["slot"])
 	var p := Song.pack_sound(slot(), i)
-	engine.set_patch(0, p)
+	engine.set_patch(0, _live_patch())
 	for t in Patterns.LANES:
 		if int(song["tracks"][t]) == i:
 			engine.set_patch(t + 1, p)
@@ -608,15 +613,20 @@ func _apply_loop() -> void:
 
 ## The notes a key should sound, after scale lock and chord mode.
 func notes_for(note: int) -> PackedInt32Array:
-	var key := int(song["key"])
+	var n := snapped_note(note)
+	var chord := int(song["chord"])
+	if chord > 0:
+		return Theory.diatonic_chord(n, int(song["key"]), String(song["scale"]), 3 if chord == 1 else 4)
+	return PackedInt32Array([n])
+
+
+## Where scale lock moves a note to.
+func snapped_note(note: int) -> int:
 	var scale := String(song["scale"])
-	var n := note
 	var chord := int(song["chord"])
 	if bool(song["lock"]) or chord > 0:
-		n = Theory.snap(n, key, Theory.chord_scale(scale) if chord > 0 else scale)
-	if chord > 0:
-		return Theory.diatonic_chord(n, key, scale, 3 if chord == 1 else 4)
-	return PackedInt32Array([n])
+		return Theory.snap(note, int(song["key"]), Theory.chord_scale(scale) if chord > 0 else scale)
+	return note
 
 
 ## Start the note(s) for one key or finger. `source` is any unique name for
@@ -643,6 +653,91 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	return ns
 
 
+## A finger that is down already moves on to another key. Where the sound is
+## tied the tone goes on; elsewhere it is one key after the other.
+func slide_to(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
+	_runs[source] = int(_runs.get(source, 0)) + 1
+	if not _held.has(source) or _held_fam.has(source) or not ties() or (mode == "seq" and sel_step >= 0):
+		return press(source, note, vel)
+	var ns := notes_for(clampi(note, 0, 127))
+	var was: PackedInt32Array = _held[source]
+	if ns == was:
+		return ns
+	_catch_end(source)
+	_held[source] = ns
+	for n in ns:
+		_count[n] = int(_count.get(n, 0)) + 1
+		engine.note_on(n, vel)
+	for n in was:
+		_let_go(n)
+	for i in ns.size():
+		emit_index = i
+		note_played.emit(ns[i], vel)
+	emit_index = 0
+	if catching:
+		_catch_notes(source, ns, true, vel)
+	return ns
+
+
+## The most keys one finger has run over in one go.
+func longest_run() -> int:
+	return _runs.values().max() if not _runs.is_empty() else 0
+
+
+func forget_runs() -> void:
+	_runs.clear()
+
+
+## Does a new key change the pitch of the tone that is sounding?
+func ties() -> bool:
+	return mode != "fam" and (int(slot()["mono"]) == 2 or engine_id() == "acid")
+
+
+func _let_go(n: int) -> void:
+	var c := int(_count.get(n, 1)) - 1
+	if c <= 0:
+		_count.erase(n)
+		engine.note_off(n)
+		note_released.emit(n)
+	else:
+		_count[n] = c
+
+
+## Vibrato that belongs to the finger on the slide rule and not to the sound: 0 to 1.
+func set_shake(v: float) -> void:
+	v = snappedf(clampf(v, 0.0, 1.0), 0.05)
+	if v == _shake:
+		return
+	_shake = v
+	engine.set_patch(0, _live_patch())
+
+
+func shake() -> float:
+	return _shake
+
+
+## The sound under your fingers, shaking or not.
+func _live_patch() -> PackedFloat32Array:
+	var p := Song.pack_sound(slot(), int(song["slot"]))
+	if _shake > 0.0:
+		if p[16] < 0.02 and p[17] < 0.02:
+			p[15] = 0.83                    # about six times a second, unless the sound has a speed of its own
+		p[16] = maxf(p[16], 0.7 * _shake)
+	return p
+
+
+func set_ruler(on: bool, keep: bool = true) -> void:
+	if keep and bool(settings.get("ruler", false)) != on:
+		settings["ruler"] = on
+		save_settings()
+	if ruler == on:
+		return
+	release_all()
+	set_shake(0.0)
+	ruler = on
+	changed.emit("ruler")
+
+
 func release(source: String) -> void:
 	if not _held.has(source):
 		return
@@ -656,13 +751,7 @@ func release(source: String) -> void:
 			note_released.emit(n)
 		return
 	for n in ns:
-		var c := int(_count.get(n, 1)) - 1
-		if c <= 0:
-			_count.erase(n)
-			engine.note_off(n)
-			note_released.emit(n)
-		else:
-			_count[n] = c
+		_let_go(n)
 	if _count.is_empty() and _step_open:
 		_step_open = false
 		sel_step = (sel_step + 1) % Patterns.steps(cur_pattern())
@@ -701,6 +790,8 @@ func ping(note: int, seconds: float = 0.4, vel: float = 0.8) -> void:
 	var source := "ping%d" % note
 	if _held.has(source):
 		release(source)
+	_pings[source] = int(_pings.get(source, 0)) + 1
+	var mine: int = _pings[source]
 	_held[source] = PackedInt32Array([note])
 	_count[note] = int(_count.get(note, 0)) + 1
 	engine.note_on(note, vel)
@@ -708,7 +799,8 @@ func ping(note: int, seconds: float = 0.4, vel: float = 0.8) -> void:
 	note_played.emit(note, vel)
 	auto_note = false
 	await get_tree().create_timer(seconds).timeout
-	release(source)
+	if int(_pings[source]) == mine:         # not if the same note has been tried again since
+		release(source)
 
 
 func scope_snapshot() -> PackedFloat32Array:
@@ -1015,7 +1107,7 @@ func knob_info() -> Array:
 				if engine_id() == "acid":
 					out.append(_knob("Keys", 1.0, "One"))
 				else:
-					out.append(_knob("Keys", int(slot()["mono"]), "One" if int(slot()["mono"]) else "Many", 2))
+					out.append(_knob("Keys", int(slot()["mono"]) / 2.0, Song.KEY_MODES[int(slot()["mono"])], 3))
 				for i in 2:
 					out.append(_blank())
 			else:
@@ -1162,7 +1254,7 @@ func set_knob(i: int, value: float) -> void:
 				1:
 					if int(a[0]) == 0:
 						if engine_id() != "acid":           # that one always plays one note at a time
-							slot()["mono"] = int(v > 0.5)
+							slot()["mono"] = int(roundf(v * 2.0))
 					else:
 						a[1] = int(roundf(v * 5.0))
 				2: a[2] = 1 + int(roundf(v * 3.0))
@@ -2503,6 +2595,8 @@ func _catch_notes(source: String, ns: PackedInt32Array, fresh: bool, vel: float)
 	if st == null or (fresh and now - int(_catch_new.get(step, 0)) > 400):
 		st = {"n": [], "len": 1, "vel": vel}
 		notes[step] = st
+	elif int(slot()["mono"]) > 0:
+		st["n"] = []                        # one note at a time: the newest is the one that counts
 	_catch_new[step] = now
 	for n in ns:
 		if not (st["n"] as Array).has(n):

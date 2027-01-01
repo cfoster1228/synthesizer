@@ -17,7 +17,7 @@ const Files = preload("res://core/files.gd")
 
 const BUILTIN_SCREENS: PackedStringArray = [
 	"synth_sawmill", "synth_glass", "synth_string", "synth_pipes", "synth_sampler",
-	"synth_draw", "synth_storm", "synth_acid", "synth_swarm", "synth_choir", "synth_chopper", "synth_duo",
+	"synth_draw", "synth_storm", "synth_acid", "synth_swarm", "synth_choir", "synth_chopper", "synth_duo", "synth_buzz",
 	"drum", "fam", "seq", "song", "tape", "fx", "mix", "map",
 	"vis_scope", "vis_fireflies", "vis_lighthouse", "vis_garden", "vis_warehouse", "vis_robot",
 ]
@@ -25,7 +25,7 @@ const BUILTIN_THEMES: PackedStringArray = ["dusk", "daylight", "terminal"]
 const BUILTIN_LESSONS: PackedStringArray = [
 	"01_hello", "02_high_low", "03_twelve_notes", "04_steps", "05_major_scale",
 	"06_keys_and_lock", "07_beat", "08_first_groove", "09_intervals", "10_chords",
-	"11_progressions", "12_minor", "13_melody", "14_step_melody", "15_tape",
+	"11_progressions", "12_minor", "13_melody", "14_step_melody", "26_slide_rule", "15_tape",
 	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_fam",
 	"21_kick", "22_never_same", "23_cables", "24_fx", "25_mods",
 ]

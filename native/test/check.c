@@ -404,7 +404,7 @@ static void test_resample(void)
 
 /* ---------------------------------------------------------------- new in 0.3 */
 
-static const char *ENGINE_NAMES[E_COUNT] = {"Saw Mill", "Glass", "String", "Pipes", "Sampler", "Draw", "Storm", "Acid", "Swarm", "Choir", "Chopper", "Duo"};
+static const char *ENGINE_NAMES[E_COUNT] = {"Saw Mill", "Glass", "String", "Pipes", "Sampler", "Draw", "Storm", "Acid", "Swarm", "Choir", "Chopper", "Duo", "Buzzer"};
 static double mean(const float *x, int n) { double s = 0; int i; for (i = 0; i < n; i++) s += x[i]; return s / (n ? n : 1); }
 
 /* every sound engine: knobs in the middle and at their ends, single notes and chords */
@@ -734,6 +734,75 @@ static void test_slides(void)
     engine_free(e);
 }
 
+/* the longest stretch, in samples, that is quieter than `level` */
+static int gap_in(const float *x, int n, float level)
+{
+    int i, run = 0, best = 0;
+    for (i = 0; i < n; i++) {
+        run = fabsf(x[i]) < level ? run + 1 : 0;
+        if (run > best) best = run;
+    }
+    return best;
+}
+
+/* Buzzer, and notes that are tied: the tone goes on and only its pitch changes */
+static void test_buzz(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    static const float BEE[8] = {0.5f, 0, 0.5f, 0, 0, 0.8f, 0.1f, 0};
+    double f = 440 * pow(2, 7 / 12.0), all, rest = 0, at, sharp, step;
+    int i, k;
+    p.engine = E_BUZZ;
+    memcpy(p.k, BEE, sizeof BEE);
+    p.env[0] = 0; p.env[2] = 1; p.env[3] = 0; p.mono = 2;
+    patch(e, 0, &p);
+    CMD(OP_SET, F_SPACE, 0, 0, 0);
+    got = 0; CMD(OP_NOTE_ON, 76, 0.8, 0, 0); run(e, 300);
+    all = rms(left + 60 * BLOCK, 200 * BLOCK);
+    step = SRATE / (100.0 * BLOCK);
+    for (at = 40; at < 18000; at += step)
+        if (fabs(at / f - floor(at / f + 0.5)) * f > 30) rest += pow(tone(left + 60 * BLOCK, 100 * BLOCK, at), 2) / 2 / 1.5;
+    printf("Buzzer at E5: loudness %.3f, between the overtones %.0f dB\n", all, 10 * log10(rest / (all * all)));
+    want(10 * log10(rest / (all * all)) < -60, "the buzzer has nothing between its overtones");
+    /* tied: no dip where the second key takes over, and only the new pitch is left */
+    got = 0; CMD(OP_NOTE_ON, 81, 0.8, 0, 0); CMD(OP_NOTE_OFF, 76, 0, 0, 0); run(e, 200);
+    k = gap_in(left, 30 * BLOCK, (float)all * 0.25f);
+    printf("  tied: quiet for %d samples at the most\n", k);
+    want(k < 100, "tied: no gap between two notes");
+    want(tone(left + 60 * BLOCK, 100 * BLOCK, 880) > 10 * tone(left + 60 * BLOCK, 100 * BLOCK, f), "tied: the new pitch is alone");
+    /* a second key over a held one, and back */
+    got = 0; CMD(OP_NOTE_ON, 69, 0.8, 0, 0); run(e, 100); CMD(OP_NOTE_OFF, 69, 0, 0, 0); run(e, 200);
+    want(tone(left + 160 * BLOCK, 100 * BLOCK, 880) > 0.02, "tied: the key still held comes back");
+    CMD(OP_NOTE_OFF, 81, 0, 0, 0); run(e, 200); got = 0; run(e, 40);
+    want(rms(left, 40 * BLOCK) < 0.001, "tied: nothing hangs");
+    /* a flat battery drags the pitch down */
+    p.k[3] = 1; patch(e, 0, &p);
+    got = 0; CMD(OP_NOTE_ON, 69, 0.8, 0, 0); run(e, 600);
+    for (sharp = 0, at = 380, all = 0; at < 450; at += 1) if (tone(left + 400 * BLOCK, 190 * BLOCK, at) > all) { all = tone(left + 400 * BLOCK, 190 * BLOCK, at); sharp = at; }
+    printf("  flat battery: A4 sags to %.0f Hz\n", sharp);
+    want(sharp > 385 && sharp < 420, "a flat battery sags by about a step");
+    CMD(OP_NOTE_OFF, 69, 0, 0, 0);
+    /* written music: full-length neighbors are tied, the same key twice is struck twice */
+    for (k = 0; k < 2; k++) {
+        static const int TUNE[2][4] = {{69, 72, 76, 72}, {69, 69, 69, 69}};
+        engine_free(e);
+        e = engine_new();
+        p.k[3] = 0;
+        quiet(e, 120);
+        patch(e, 1, &p);
+        for (i = 0; i < 4; i++) note(i * 4, TUNE[k][i], 4, 0, 0, 0);
+        put(e, PUT_LANE, 0);
+        got = 0;
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        run(e, 600);
+        i = gap_in(left + 30 * BLOCK, 480 * BLOCK, 0.01f);
+        printf("  written, %s: longest silence %.0f ms\n", k ? "the same key four times" : "four different keys", i * 1000.0 / SRATE);
+        want(k ? i > 1000 : i < 200, "written notes are tied when they differ and struck when they repeat");
+    }
+    engine_free(e);
+}
+
 static void test_arp(void)
 {
     static const double LEN[ARP_RATES] = {4, 2, 4.0 / 3, 1, 2.0 / 3, 0.5};
@@ -946,7 +1015,7 @@ static void test_same(void)
 {
     static int16_t one[BLOCK * 2 * 700], two[BLOCK * 2 * 700];
     static float sum[SRATE * 3];
-    static const int WHAT[5] = {E_DUO, E_CHOIR, E_SWARM, E_ACID, E_STRING};
+    static const int WHAT[5] = {E_DUO, E_BUZZ, E_SWARM, E_ACID, E_STRING};
     engine_t *e = engine_new();
     int i, k, p, blocks = 700, diff = 0;
     double worst = 0;
@@ -1022,7 +1091,7 @@ static void test_storm(void)
         case 17: case 18: {
             patch_t p;
             p.engine = rand() % E_COUNT;
-            p.mono = rand() & 1;
+            p.mono = rand() % 3;
             for (i = 0; i < 8; i++) p.k[i] = (rand() % 101) / 100.0f;
             for (i = 0; i < 4; i++) { p.env[i] = (rand() % 101) / 100.0f; p.mot[i] = (rand() % 101) / 100.0f; p.fxp[i] = (rand() % 101) / 100.0f; }
             p.arp[0] = (float)(rand() % 7); p.arp[1] = (float)(rand() % 6); p.arp[2] = (float)(1 + rand() % 4); p.arp[3] = (rand() % 100) / 100.0f;
@@ -1064,6 +1133,7 @@ int main(void)
     test_rack2();
     test_tracks();
     test_slides();
+    test_buzz();
     test_arp();
     test_song();
     test_pump();

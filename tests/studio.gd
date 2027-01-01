@@ -280,6 +280,7 @@ func _check_library() -> void:
 	expect("and comes back as it was", absf(float(App.knob_info()[0]["value"]) - 0.33) < 0.02)
 	DirAccess.remove_absolute("user://mods/sounds/" + String(mine["file"]))
 
+	await _check_ruler()
 	# Duo and the switch for one note at a time
 	App.new_project()
 	App.set_mode("synth")
@@ -299,6 +300,8 @@ func _check_library() -> void:
 	App.set_knob(1, 0.0)
 	expect("and can be turned off", int(App.slot()["mono"]) == 0 and String(App.knob_info()[1]["text"]) == "Many")
 	App.set_knob(1, 1.0)
+	expect("its third position ties the notes", int(App.slot()["mono"]) == 2 and String(App.knob_info()[1]["text"]) == "Tied")
+	App.set_knob(1, 0.5)
 	App.project_name = "test-mono"
 	await App.save_project("test-mono")
 	App.new_project()
@@ -814,3 +817,91 @@ func check_monkey(seconds: float = 60.0) -> void:
 	Phone.hide_keyboard()
 	print("    ", done)
 	expect("after a child has been at it, everything still stands", App.MODES.has(App.mode) and App.sounding_notes().is_empty())
+
+
+## The slide rule: one finger, one tone that only changes its pitch.
+func _check_ruler() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_lock(true)
+	App.library.use_sound("Honeybee")
+	expect("bees are tied", App.ties())
+	press(main.ctx["ruler"])
+	await frames(3)
+	var r: Control = main.ruler
+	expect("RULER puts the slide rule in place of the keys", App.ruler and r.is_visible_in_tree() and not main.keys.is_visible_in_tree())
+	expect("its first mark is the 1 of the key", r.low == 60 and r.count >= 20)
+	var on := []
+	var off := []
+	var hear := func(n: int, _v: float) -> void: on.append(n)
+	var quiet := func(n: int) -> void: off.append(n)
+	App.note_played.connect(hear)
+	App.note_released.connect(quiet)
+	# 0 to 1 is the width of twenty notes, all that a phone shows; a wide window has more
+	var spot := func(x: float, y: float) -> Vector2: return inside(r, Vector2(x * r.size.x * 20.0 / r.count, y * r.size.y))
+	await touch(0, spot.call(0.01, 0.8), true)
+	var silent := false
+	for i in 48:
+		var x := 0.01 + 0.0125 * (i + 1)
+		await drag(0, spot.call(x, 0.8), spot.call(x, 0.8) - spot.call(x - 0.0125, 0.8))
+		silent = silent or App.sounding_notes().is_empty()
+	expect("sliding plays the scale, one note after the other (%s)" % str(on), on == [60, 62, 64, 65, 67, 69, 71, 72])
+	expect("without ever letting go", not silent and App.sounding_notes() == [72] and App.longest_run() == 7)
+	await drag(0, spot.call(0.61, 0.02), spot.call(0.61, 0.02) - spot.call(0.61, 0.8))
+	expect("further up it shakes", App.shake() > 0.85)
+	await drag(0, spot.call(0.61, 0.8), spot.call(0.61, 0.8) - spot.call(0.61, 0.02))
+	expect("and calms down again, without a new note", App.shake() == 0.0 and on.size() == 8)
+	expect("the sound itself was not changed", float(App.slot()["mot"][1]) == 0.0)
+	await touch(0, spot.call(0.61, 0.8), false)
+	expect("lifting the finger ends it", App.sounding_notes().is_empty() and off.size() == 8)
+	App.set_lock(false)
+	on.clear()
+	await touch(0, spot.call(0.01, 0.8), true)
+	for i in 40:
+		var x := 0.01 + 0.0125 * (i + 1)
+		await drag(0, spot.call(x, 0.8), spot.call(x, 0.8) - spot.call(x - 0.0125, 0.8))
+	await touch(0, spot.call(0.51, 0.8), false)
+	expect("without the lock every half step is there", on == range(60, 71))
+	App.set_key(7)
+	expect("in G it starts on G", r.low == 67)
+	App.note_played.disconnect(hear)
+	App.note_released.disconnect(quiet)
+	# played into the pattern: one note for each step, never a heap
+	App.set_key(0)
+	App.set_lock(true)
+	App.set_tempo(120.0)
+	App.set_catch(true)
+	App.toggle_play()
+	await wait(0.2)
+	await touch(0, spot.call(0.01, 0.8), true)
+	for i in 60:
+		var x := 0.01 + 0.014 * (i + 1)
+		await drag(0, spot.call(x, 0.8), spot.call(x, 0.8) - spot.call(x - 0.014, 0.8))
+		await wait(0.01)
+	await touch(0, spot.call(0.85, 0.8), false)
+	App.toggle_play()
+	App.set_catch(false)
+	var written := 0
+	var most := 0
+	for st in App.cur_notes():
+		if st != null:
+			written += 1
+			most = maxi(most, (st["n"] as Array).size())
+	expect("CATCH writes a slide down as single notes (%d steps, %d at once)" % [written, most], written >= 3 and most == 1)
+	App.library.use_sound("Harp")
+	expect("other sounds play one key after the other", not App.ties())
+	expect("the choice stays for next time", bool(App.settings["ruler"]))
+	App.set_mode("seq")
+	expect("it is there in SEQ too", r.is_visible_in_tree())
+	App.set_mode("fam")
+	App.set_surface("keys")
+	expect("but FAM keeps its keys", main.keys.is_visible_in_tree() and not r.is_visible_in_tree())
+	App.set_mode("synth")
+	await main.lessons.start("01_hello")
+	expect("a lesson starts with the keys", main.keys.is_visible_in_tree())
+	main.lessons.stop()
+	await frames(2)
+	expect("and gives the slide rule back", r.is_visible_in_tree())
+	press(main.ctx["ruler"])
+	await frames(3)
+	expect("RULER again brings back the keys", main.keys.is_visible_in_tree() and not bool(App.settings["ruler"]))

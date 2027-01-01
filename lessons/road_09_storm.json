@@ -44,7 +44,7 @@
 		},
 		{
 			"say": "One more switch. Old synths could play only one note at a time, and fast lines stay clean that way. KEYS to \"One\".",
-			"wait": {"knob": 1, "above": 0.6},
+			"wait": {"knob": 1, "above": 0.4, "below": 0.6},
 			"do": [["mono", false], ["page", "ARP"], ["play"]],
 			"controls": ["knob2"],
 			"after": "Every sound has this switch. It is there while the arpeggiator is off."

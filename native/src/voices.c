@@ -6,6 +6,7 @@
  *   Choir     waves through the resonances of a mouth
  *   Chopper   a recording cut into slices, one for each key
  *   Duo       two waves, the second tuned as far away as you like, driven hard together
+ *   Buzzer    a thin pulse through a tiny loudspeaker, on a battery that may be nearly flat
  *
  * Each works on short stretches (32 samples) and keeps its memory in the voice. */
 #include "sprocket.h"
@@ -83,8 +84,12 @@ void voice_start(synth_t *s, voice_t *v, int flags)
         v->hp1 = v->hp2 = 0.0f;
         memset(v->lad, 0, sizeof v->lad);
         memset(v->form, 0, sizeof v->form);
-        if (s->engine == E_DUO)
+        if (s->engine == E_DUO || s->engine == E_BUZZ)
             memset(v->dl, 0, HALF * sizeof(float));
+    }
+    if (s->engine == E_BUZZ) {
+        v->sph[0] = v->sph[3] = 0.0;
+        v->fcut = 1.0f;                 /* the tick of the contact */
     }
     if (s->engine == E_DUO) {           /* every note starts at the same point of both waves, so all sound alike */
         v->ph = 0.0;
@@ -440,4 +445,94 @@ void render_duo(synth_t *s, voice_t *v, float *out, int n, double f, double e0, 
     v->ic1 = flush(v->ic1);
     v->ic2 = flush(v->ic2);
     v->hp1 = flush(v->hp1);
+}
+
+/* ----------------------------------------------------------------- Buzzer */
+
+/* a pulse: two saws, one upside down and a little later */
+static inline float pulse(const float *saw, double ph, double w)
+{
+    double q = ph + w;
+    return tread(saw, ph) - tread(saw, q >= TSIZE ? q - TSIZE : q);
+}
+
+void render_buzz(synth_t *s, voice_t *v, float *out, int n, double f, double e0, double e1)
+{
+    /* knobs: 0 Width  1 Reeds  2 Speaker  3 Battery  4 Octave  5 Bright  6 Grit  7 Tick */
+    const float *k = s->k, *h = half_band, *saw, *low;
+    double w = 0.5 * pow(0.06, clampd(k[0], 0.0, 1.0)), flat = k[3] * k[3], beat, inc, inc2, inc3, incl, fc, t0 = v->menv;
+    float two = clampf(k[1] * 2.0f, 0.0f, 1.0f) * 0.85f, three = clampf(k[1] * 2.0f - 1.0f, 0.0f, 1.0f) * 0.85f, sub = k[4];
+    float push = 1.0f + 16.0f * k[6] * k[6], comp, gain, e, de, tick, buf[HALF + 2 * 128];
+    svf_t lp, hi, lo;
+    int i, j, m = n * 2;
+    /* a tired battery: the pitch sags while the note sounds, and never quite holds still */
+    v->menv = t0 * exp(-n / (0.35 * SRATE));
+    v->ph3 += n / (double)SRATE;
+    f *= pow(2.0, -flat * (1.6 * (1.0 - t0) + 0.35 * sin(v->ph3 * 15.1) + 0.3 * sin(v->ph3 * 24.7 + 1.0)) / 12.0);
+    beat = (0.8 + 4.5 * k[1]) * pow(f / 440.0, 0.4);
+    saw = tab_sets[T_SAW][table_band(f + beat)];
+    low = tab_sets[T_SAW][table_band(f * 0.5)];
+    inc = f * 0.5 * TSIZE / SRATE;
+    inc2 = (f + beat) * 0.5 * TSIZE / SRATE;
+    inc3 = (f - beat * 0.9) * 0.5 * TSIZE / SRATE;
+    incl = f * 0.25 * TSIZE / SRATE;
+    w *= TSIZE;
+    fc = 180.0 * pow(2.0, k[5] * 6.6) * pow(f / 261.6, 0.35) * pow(2.0, s->lfo * s->mot[2] * 2.5 + v->accent * 0.4);
+    lp = svf(clampd(fc, 60.0, SRATE * 0.45) * 0.5, 1.3);
+    /* a tiny loudspeaker has no lows, few highs, and a honk of its own at both ends */
+    hi = svf(25.0 * pow(2.0, k[2] * 4.9), 1.5 - 0.75 * k[2]);
+    lo = svf(17000.0 * pow(2.0, -k[2] * 2.2), 1.5 - 0.85 * k[2]);
+    /* thin pulses carry less, more reeds and more push carry more */
+    comp = (float)(1.0 / pow(2.0 * sqrt(w / TSIZE * (1.0 - w / TSIZE)), 0.75)) / sqrtf(1.0f + two * two + three * three + sub * sub);
+    gain = (float)(VOICE_GAIN * v->vel * (1.0 + 0.25 * v->accent) * (1.0 + 0.55 * k[2]) * 0.62 / pow(push, 0.55) * (1.0 - 0.45 * flat * (1.0 - t0)));
+    memcpy(buf, v->dl, HALF * sizeof(float));
+    for (i = 0; i < m; i++) {
+        float a;
+        v->sph[0] = turn(v->sph[0], inc);
+        a = pulse(saw, v->sph[0], w);
+        if (two > 0.0f) {
+            v->sph[1] = turn(v->sph[1], inc2);
+            a += pulse(saw, v->sph[1], w) * two;
+        }
+        if (three > 0.0f) {
+            v->sph[2] = turn(v->sph[2], inc3);
+            a += pulse(saw, v->sph[2], w) * three;
+        }
+        if (sub > 0.0f) {
+            v->sph[3] = turn(v->sph[3], incl);
+            a += pulse(low, v->sph[3], w) * sub;
+        }
+        a = svf_low(&lp, &v->ic1, &v->ic2, a * comp);
+        buf[HALF + i] = soft(a * push);
+    }
+    memcpy(v->dl, buf + m, HALF * sizeof(float));
+    e = (float)(e0 * gain);
+    de = (float)((e1 * gain - e0 * gain) / n);
+    tick = v->fcut * k[7] * 2.2f;
+    for (i = 0; i < n; i++) {
+        const float *x = buf + 2 * i + 1;
+        float y = h[HALF / 2] * x[HALF / 2], v1, v2, v3;
+        for (j = 0; j < HALF / 2; j += 2)
+            y += h[j] * (x[j] + x[HALF - j]);
+        if (tick > 0.001f) {
+            y += (pcg_randf(&s->rng) * 2.0f - 1.0f) * tick;
+            tick *= 0.965f;
+        }
+        v3 = y - v->form[1];            /* what the lows leave behind */
+        v1 = hi.a1 * v->form[0] + hi.a2 * v3;
+        v2 = v->form[1] + hi.a2 * v->form[0] + hi.a3 * v3;
+        v->form[0] = 2.0f * v1 - v->form[0];
+        v->form[1] = 2.0f * v2 - v->form[1];
+        y = y - (1.5f - 0.75f * k[2]) * v1 - v2;
+        y = svf_low(&lo, &v->form[2], &v->form[3], y);
+        e += de;
+        out[i] += y * e;
+    }
+    v->fcut *= powf(0.965f, (float)n);
+    if (v->fcut < 0.001f)
+        v->fcut = 0.0f;
+    v->ic1 = flush(v->ic1);
+    v->ic2 = flush(v->ic2);
+    for (i = 0; i < 4; i++)
+        v->form[i] = flush(v->form[i]);
 }
