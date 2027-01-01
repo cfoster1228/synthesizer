@@ -150,7 +150,10 @@ func start(id: String) -> void:
 		await App.set_aside()
 	_put_clips_away()
 	current = lessons[i]
+	index = 0
 	completed = false
+	if App.big:
+		get_parent()._set_big(false)
 	App.set_ruler(false, false)                  # lessons talk about the keys, except one
 	App.show_score({})
 	_enter(0)
@@ -162,9 +165,12 @@ func practice(kind: String) -> void:
 		await App.set_aside()
 	_put_clips_away()
 	current = Practice.make(kind, practice_level(kind), dice)
+	index = 0
 	completed = false
 	_clean = 0
 	verdict = ""
+	if App.big:
+		get_parent()._set_big(false)
 	App.set_ruler(false, false)
 	App.show_score({})
 	_enter(0)
@@ -286,6 +292,8 @@ func next() -> void:
 		else:
 			stop()
 		return
+	if _wait().get("choose") is bool and not bool(_s.get("chosen", false)):
+		choose(0)                                # skipped: the first one will do
 	if index + 1 >= step_count():
 		_complete()
 	else:
@@ -1063,6 +1071,8 @@ func _play_sheet(run: int) -> void:
 func replay_demo() -> void:
 	if active() and step().has("demo"):
 		_demo_run += 1
+		if _judge != null and App.engine.playing:    # it has a beginning of its own
+			App.stop()
 		_play_demo(step()["demo"], 0.0)
 
 
@@ -1465,7 +1475,7 @@ func _process(dt: float) -> void:
 		if _looks <= 2:
 			# done before it could be read: whoever went ahead decides when to go on
 			if not step().has("after"):
-				_say("You are ahead: this is already done. NEXT when you have read it.", true)
+				_say("Already done. NEXT when you have read it.", true)
 			return
 		# leave time to read what there is to say; NEXT is there for the impatient
 		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 60, 900, 12000)

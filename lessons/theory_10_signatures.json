@@ -70,7 +70,7 @@
 			"after": "Three sharps."
 		},
 		{
-			"say": "A signature stands for a major key and for its minor relative, which shares all the notes. Three sharps can mean A major or F# minor. The paper doesn't say which. Your ear does: it hears where home is.",
+			"say": "Every signature stands for two keys, one major, one minor. Three sharps: A major or F# minor? The paper doesn't say. Your ear does.",
 			"wait": {"both": true},
 			"do": [["key", 9]],
 			"score": {"text": "", "clef": "treble", "no_meter": true},

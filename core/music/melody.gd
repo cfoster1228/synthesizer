@@ -91,6 +91,13 @@ static func _chord_in(pat: Dictionary, except: int, from: int, to: int) -> Dicti
 			if points > most:
 				most = points
 				best = {"root": root, "quality": q, "bass": first % 12}
+	# a bass alone says neither major nor minor: then the key decides
+	var r: int = best["root"]
+	if best["quality"] != "sus4" and weight[(r + 3) % 12] + weight[(r + 4) % 12] <= 0.0 and Theory.in_scale(r, Theory.key_now, Theory.scale_now):
+		var size := 4 if String(best["quality"]) in ["7", "m7", "maj7"] else 3
+		var own := Theory.detect_chord(Array(Theory.diatonic_chord(60 + r, Theory.key_now, Theory.chord_scale(Theory.scale_now), size)))
+		if int(own.get("root", -1)) == r and SHAPES.has(String(own["quality"])):
+			best["quality"] = own["quality"]
 	best["name"] = Theory.name_in_chord(best["root"], best) + String(best["quality"])
 	return best
 
