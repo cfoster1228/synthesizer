@@ -3,6 +3,7 @@ extends Control
 ## mods, set-up and credits, plus the pickers for sounds. Built from ordinary
 ## Godot controls, big enough for a finger, and scrollable by dragging.
 
+const Practice = preload("res://core/music/practice.gd")
 const Cfg = preload("res://core/config.gd")
 const Song = preload("res://core/song.gd")
 const Phone = preload("res://core/phone.gd")
@@ -51,6 +52,7 @@ var _compact := false
 var _laps := 4
 var _picked := ""
 var _course := "play"
+var _practice := ""                 # the practice round whose card is open
 var _group := "Bass"
 var _fresh := true                  # just opened, not rebuilt after a tap
 var _style := ""
@@ -689,13 +691,24 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var courses: PackedStringArray = ["play", "sound", "genres", "road"]
-	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres", "Jungle to trance"], 4, courses.find(_course), func(i: int):
+	var courses: PackedStringArray = ["play", "theory", "sound", "genres", "road"]
+	_body.add_child(_choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
 		_scroll.set_deferred("scroll_vertical", 0)))
 	match _course:
+		"theory":
+			_body.add_child(_label("How music is written down, why some notes get along, what chords do, and how to write a tune of your own. Everything is played, nothing is learned by heart. The first ten or so lessons of Play are a good start.", true, 14))
+			_body.add_child(_heading("Practice: short rounds with new questions every time"))
+			var names: Array = []
+			for kind: Array in Practice.KINDS:
+				names.append("%s  %d" % [kind[1], lessons.practice_level(kind[0])])
+			_body.add_child(_choices(names, 3, -1, func(i: int):
+				_practice = String(Practice.KINDS[i][0]) if _practice != String(Practice.KINDS[i][0]) else ""
+				open("learn")))
+			if _practice != "":
+				_body.add_child(_practice_card(_practice))
 		"sound":
 			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
 			_body.add_child(_button("Word list", open.bind("words")))
@@ -745,6 +758,26 @@ func _build_learn() -> void:
 		await get_tree().process_frame
 		if is_instance_valid(lit) and lit.is_inside_tree():
 			_scroll.scroll_vertical = maxi(int(lit.position.y) - 60, 0)
+
+
+## What a practice round is about, its level, and a way in.
+func _practice_card(id: String) -> Control:
+	var kind: Array = Practice.KINDS[Practice.index(id)]
+	var level: int = lessons.practice_level(id)
+	var words := _label("%s Level %d of %d: %s." % [kind[2], level, Practice.levels(id), String(kind[3][level - 1]).to_lower()], false, 14)
+	var less := _button("Easier", func():
+		lessons.set_practice_level(id, level - 1)
+		open("learn"))
+	less.disabled = level <= 1
+	var more := _button("Harder", func():
+		lessons.set_practice_level(id, level + 1)
+		open("learn"))
+	more.disabled = level >= Practice.levels(id)
+	var go := _button("Start", func():
+		close()
+		lessons.practice(id))
+	go.custom_minimum_size.x = 96
+	return _row([words, less, more, go])
 
 
 ## Every word of the second course, with a way back to the lesson that plays it.

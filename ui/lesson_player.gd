@@ -1088,12 +1088,27 @@ func choose(i: int) -> void:
 
 # ------------------------------------------------------------ sheets of music
 
+## A copy with whole numbers where a file has them: JSON only knows 3.0, and
+## only text as a key.
+func _whole(v):
+	if v is float and v == floorf(v):
+		return int(v)
+	if v is Array:
+		return (v as Array).map(func(x): return _whole(x))
+	if v is Dictionary:
+		var out := {}
+		for k in v:
+			out[int(k) if k is String and (k as String).is_valid_int() else k] = _whole(v[k])
+		return out
+	return v
+
+
 ## Put up a sheet: {"text": "C4:q E4 G4:h"} or a picture, see ui/score.gd.
 func _put_score(spec: Dictionary) -> void:
 	if spec.is_empty():
 		App.show_score({})
 		return
-	var s := spec.duplicate(true)
+	var s: Dictionary = _whole(spec)
 	if s.has("track"):                           # a track of the pattern, as it would be printed
 		var lane := ["a", "b", "c", "d"].find(String(s["track"]))
 		s["events"] = Notation.from_pattern(App.cur_pattern(), lane)
@@ -1166,6 +1181,7 @@ func _read_note(n: int) -> void:
 func _beat(notes: Array) -> void:
 	if _judge == null or not App.engine.playing:
 		return
+	_follow_rhythm()                                       # a new round may have begun this very moment
 	_judge.hit(App.score_tick(), notes)
 	App.score["marks"] = _judge.marks
 	App.changed.emit("score")
@@ -1322,8 +1338,14 @@ func _on_note(n: int, _vel: float) -> void:
 			return
 		if w.has("walk"):
 			_walk(posmod(n, 12))
-	if (w.has("chords") or w.has("path")) and App.sounding_notes().size() >= 3:
-		_hear_chord(App.sounding_notes())
+	if w.has("chords") or w.has("path"):
+		# one key can make a whole chord: then it alone counts, even while the
+		# one before is still held
+		if App.last_notes.size() >= 3:
+			if App.emit_index == 0:
+				_hear_chord(Array(App.last_notes))
+		elif App.sounding_notes().size() >= 3:
+			_hear_chord(App.sounding_notes())
 	if w.has("pairs") and App.sounding_notes().size() == 2:
 		var two: Array = App.sounding_notes()
 		(_s["tapped"] as Dictionary)[absi(int(two[0]) - int(two[1]))] = true

@@ -106,6 +106,9 @@ var ruler := false
 var _shake := 0.0
 var _runs: Dictionary = {}              # how many keys each finger has passed without lifting
 var _pings: Dictionary = {}             # how often each note has been tried out
+var _clock_pos := 0                     # see _since_jump()
+var _clock_at := 0
+var _clock_jump := 0
 var sel_jack := 3
 ## Steps held down right now: turning a knob locks its value to them.
 var held_steps: Dictionary = {}
@@ -159,6 +162,8 @@ var auto_note := false
 ## While note_played is being sent: 0 for the key that was pressed, 1 and up
 ## for the extra notes chord mode added on top of it.
 var emit_index := 0
+## What the key pressed last made sound: one note, or a whole chord.
+var last_notes := PackedInt32Array()
 ## True while the screen is showing a visual instead of the working screen.
 var view_visual := false
 var _skips_seen := 0
@@ -329,6 +334,7 @@ func _process(_dt: float) -> void:
 	if engine == null or _quitting or _asleep:
 		return
 	engine.refresh()
+	_since_jump()
 	if not engine.FULL and not engine.is_threaded():
 		engine.pump(maxi(engine.target_fill, 2400))
 	for kind in engine.take_notices():
@@ -647,6 +653,7 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	for n in ns:
 		_count[n] = int(_count.get(n, 0)) + 1
 		engine.note_on(n, vel)
+	last_notes = ns
 	for i in ns.size():
 		emit_index = i
 		note_played.emit(ns[i], vel)
@@ -675,6 +682,7 @@ func slide_to(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 		engine.note_on(n, vel)
 	for n in was:
 		_let_go(n)
+	last_notes = ns
 	for i in ns.size():
 		emit_index = i
 		note_played.emit(ns[i], vel)
@@ -2577,13 +2585,26 @@ func set_catch(on: bool) -> void:
 	changed.emit("transport")
 
 
+## The engine makes sound in portions, so its clock moves in jumps. This is how
+## far the ear has come since the last one, in samples.
+func _since_jump() -> float:
+	var p: int = engine.pos
+	var now := Time.get_ticks_usec()
+	if p != _clock_pos:
+		if p > _clock_pos and p - _clock_pos <= 8192:      # anything else was a seek or the loop
+			_clock_jump = p - _clock_pos
+		_clock_pos = p
+		_clock_at = now
+	return minf((now - _clock_at) / 1000000.0 * Cfg.SR, _clock_jump)
+
+
 ## Where the ear is in the pattern, in ticks (twelve to a beat), or -1.
 func pattern_tick() -> float:
 	if not engine.playing or engine.offline:
 		return -1.0
 	var sps: float = engine.samples_per_step()
 	var began := floorf((engine.pos - 1) / sps) - int(engine.pat_step)
-	return fposmod((engine.pos - int(engine.comp)) / sps - began, Patterns.steps(cur_pattern())) * Notation.STEP
+	return fposmod((engine.pos + _since_jump() - int(engine.comp)) / sps - began, Patterns.steps(cur_pattern())) * Notation.STEP
 
 
 ## The step that was sounding when the finger came down, or -1.
@@ -2596,7 +2617,7 @@ func _step_now() -> int:
 	if engine.pos != pos:                      # the engine took a step just now: look again
 		pos = engine.pos
 		at = engine.pat_step
-	var heard := (pos - int(engine.comp)) / sps         # where the ear is
+	var heard := (pos + _since_jump() - int(engine.comp)) / sps         # where the ear is
 	var began := floorf((pos - 1) / sps) - at           # where the pattern began
 	return posmod(int(roundf(heard - began)), Patterns.steps(cur_pattern()))
 
@@ -2855,7 +2876,7 @@ func show_score(s: Dictionary) -> void:
 func score_tick(ahead: bool = false) -> float:
 	if not engine.playing or engine.offline:
 		return -1.0
-	var heard: float = (engine.pos - (0 if ahead else int(engine.comp))) / float(engine.samples_per_step())
+	var heard: float = (engine.pos + _since_jump() - (0 if ahead else int(engine.comp))) / float(engine.samples_per_step())
 	return fposmod(heard * Notation.STEP, maxf(score_length(), 1.0))
 
 

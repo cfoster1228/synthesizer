@@ -1,0 +1,69 @@
+{
+	"id": "theory_07_five_lines",
+	"course": "theory",
+	"unit": "B · Notes on paper",
+	"title": "Five lines",
+	"minutes": 5,
+	"summary": "The staff: higher on paper is higher in sound. Lines, spaces and the G clef.",
+	"steps": [
+		{
+			"say": "Now the other question: how high. Higher on the paper means higher in sound. Lines and the spaces between them take turns, one for every white key. HEAR IT.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"text": "C4:q D4 E4 F4 | G4 A4 B4 C5", "names": true},
+			"demo": "score"
+		},
+		{
+			"say": "Climb it yourself. The glow shows which note is next.",
+			"wait": {"read": true},
+			"score": {"text": "C4:q D4 E4 F4 | G4 A4 B4 C5", "names": true}
+		},
+		{
+			"say": "There are only five lines. Middle C sits just below them, on a little line of its own. Put it there: tap the sheet where C belongs.",
+			"wait": {"place": [60]},
+			"score": {"text": "", "clef": "treble", "touch": true, "no_meter": true},
+			"controls": ["score"],
+			"after": "That little line is a ledger line. It is drawn only when somebody needs it."
+		},
+		{
+			"say": "The sign at the front is the G clef. Its curl goes around one line, and that line is G. From there you can count, up or down. Tap G, then A, then F.",
+			"wait": {"place": [67, 69, 65]},
+			"score": {"text": "", "clef": "treble", "touch": true, "no_meter": true},
+			"controls": ["score"]
+		},
+		{
+			"say": "Without names now. If you miss, I'll tell you which way to go.",
+			"wait": {"read": true},
+			"score": {"text": "C4:q E4 G4 E4 | F4 D4 C4:h"}
+		},
+		{
+			"say": "The five lines from the bottom are E G B D F. Make up a silly sentence for them, that works better than any I could give you. Play them.",
+			"wait": {"read": true},
+			"score": {"text": "E4:q G4 B4 D5 | F5:w", "names": true}
+		},
+		{
+			"say": "The spaces need no sentence. From the bottom they spell a word.",
+			"wait": {"read": true},
+			"score": {"text": "F4:q A4 C5 E5", "names": true},
+			"after": "F A C E."
+		},
+		{
+			"say": "And now a tune, without any names.",
+			"wait": {"read": true},
+			"score": {"text": "E4:q D4 C4 D4 | E4 E4 E4:h"},
+			"after": "Mary's little lamb. When Edison tried out his first phonograph in 1877, he recited that rhyme."
+		}
+	]
+}

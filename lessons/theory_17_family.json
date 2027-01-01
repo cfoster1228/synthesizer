@@ -1,0 +1,76 @@
+{
+	"id": "theory_17_family",
+	"course": "theory",
+	"unit": "E · Chords that move",
+	"title": "A family of seven",
+	"minutes": 7,
+	"summary": "The seven chords of a key, and what each of them does to you.",
+	"steps": [
+		{
+			"say": "Seven notes, and a chord on each of them: a family of seven. Here they are, sorted by what they do. Tap the card with the I. That is home.",
+			"wait": {"chords": ["C"]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["chord", 1]
+			],
+			"score": {"kind": "family"},
+			"controls": ["score"],
+			"after": "You can play the keys as well: CHORD is on, so one key is enough."
+		},
+		{
+			"say": "V pulls. Tap V, wait a moment, and then give in and go home.",
+			"wait": {"chords": ["G", "C"]},
+			"score": {"kind": "family"},
+			"after": "There is a B in the V, a half step below home. It can't bear it there."
+		},
+		{
+			"say": "IV has left the house, but it isn't in any trouble. IV, then I.",
+			"wait": {"chords": ["F", "C"]},
+			"score": {"kind": "family"}
+		},
+		{
+			"say": "Now the whole story: home, on the way, tension, home. I, IV, V, I.",
+			"wait": {"chords": ["C", "F", "G", "C"]},
+			"score": {"kind": "family"},
+			"after": "Half the songs ever written have this plot."
+		},
+		{
+			"say": "Cards in the same column can stand in for each other, because they share two of their three notes. vi for I, and ii for IV: play vi, ii, V, I.",
+			"wait": {"chords": ["Am", "Dm", "G", "C"]},
+			"score": {"kind": "family"},
+			"after": "The same plot by moonlight."
+		},
+		{
+			"say": "Your turn. Eight chords, whichever you like, and at the end bring it home.",
+			"wait": {"path": 8, "end": "C"},
+			"score": {"kind": "family"}
+		},
+		{
+			"say": "HEAR IT plays four chords. Are we home?",
+			"wait": {"choose": 1},
+			"do": [["chord", 0]],
+			"score": {"kind": "family"},
+			"choices": ["yes", "not yet"],
+			"demo": [[[48, 60, 64, 67], 0.7], [[57, 60, 64, 69], 0.7], [[50, 57, 62, 65], 0.7], [[55, 59, 62, 67], 1.5]],
+			"wrong": "Hum the lowest note of the last chord, then hum home. The same?",
+			"after": "It stopped on V, with the door wide open."
+		},
+		{
+			"say": "In A minor the V would be E minor, and it hardly pulls. So for five hundred years people have borrowed a G# and made it major. Play it by hand: E G# B, then A C E.",
+			"wait": {"chords": ["E", "Am"]},
+			"do": [["key", 9], ["scale", "minor"], ["chord", 0]],
+			"score": {"kind": "family"},
+			"after": "That is the harmonic minor scale: minor, with a doorbell."
+		}
+	]
+}

@@ -1,0 +1,70 @@
+{
+	"id": "theory_09_low_half",
+	"course": "theory",
+	"unit": "B · Notes on paper",
+	"title": "The low half",
+	"minutes": 4,
+	"summary": "The F clef, and how both staves meet at middle C.",
+	"steps": [
+		{
+			"say": "Low notes would need a ladder of little lines. So there is a second staff for them, with another sign. Its two dots stand on both sides of one line, and that line is F.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["octave", 3]
+			],
+			"score": {"text": "F3:w", "clef": "bass", "names": true},
+			"demo": "score"
+		},
+		{
+			"say": "Tap F on this staff. Then C, then G, both above and below that F is allowed: I want the C a fourth below it and the G right above.",
+			"wait": {"place": [53, 48, 55]},
+			"score": {"text": "", "clef": "bass", "touch": true, "no_meter": true},
+			"controls": ["score"]
+		},
+		{
+			"say": "Read the low staff. F is between the dots; the rest is up, down and same.",
+			"wait": {"read": true},
+			"score": {"text": "F3:q E3 D3 C3 | G3 F3 E3:h", "clef": "bass"}
+		},
+		{
+			"say": "Pianists read both staves at once, and between them there is room for exactly one note: middle C. Walk through it.",
+			"wait": {"read": true},
+			"score": {"text": "A3:q B3 C4 D4 | E4 D4 C4 B3", "clef": "grand", "names": true},
+			"after": "So the two staves are one long ladder with a rung missing in the middle."
+		},
+		{
+			"say": "A bass line jumps more than a tune. Here is a common one.",
+			"wait": {"read": true},
+			"score": {"text": "C3:q E3 G3 E3 | F3 A3 G3 B3 | C4:w", "clef": "bass"}
+		},
+		{
+			"say": "And this is a real one, the bass from \"Pocket pop\". PLAY, and follow it for two rounds.",
+			"wait": {"playing": true, "bars": 3},
+			"do": [
+				["stop"],
+				["mode", "seq"],
+				["style", "pocket_pop", 2, "drums a"],
+				["note_track", "a"],
+				["rewind"]
+			],
+			"score": {"track": "a", "line": true, "clef": "bass", "lines": 1},
+			"controls": ["play"]
+		},
+		{
+			"say": "Most musicians are at home on one staff and merely visit the other. Nobody minds. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

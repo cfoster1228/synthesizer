@@ -1,0 +1,71 @@
+{
+	"id": "theory_11_tune",
+	"course": "theory",
+	"unit": "B · Notes on paper",
+	"title": "Read a whole tune",
+	"minutes": 6,
+	"summary": "How high and when, both at once: first slowly, then in time.",
+	"steps": [
+		{
+			"say": "How high and when, both at once. Start with the notes alone, as slowly as you like.",
+			"wait": {"read": true},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["tempo", 72]
+			],
+			"score": {"text": "C4:q C4 G4 G4 | A4 A4 G4:h | F4:q F4 E4 E4 | D4 D4 C4:h"},
+			"after": "A French song, printed in 1761. Mozart wrote twelve variations on it."
+		},
+		{
+			"say": "Now in time. Press PLAY, let one round go by, and join in when the line comes back to the start. One round without a mistake. HEAR IT shows you how it goes.",
+			"wait": {"perform": true, "loose": 2.2},
+			"do": [["metronome", true], ["loop", true, 0, 4], ["rewind"]],
+			"score": {"text": "C4:q C4 G4 G4 | A4 A4 G4:h | F4:q F4 E4 E4 | D4 D4 C4:h"},
+			"demo": "score",
+			"controls": ["play"],
+			"after": "That is sight-reading. Everything else is practice."
+		},
+		{
+			"say": "This one nobody knows yet, so your ear can't help you. Notes first.",
+			"wait": {"read": true},
+			"do": [["stop"]],
+			"score": {"text": "G4:q E4:e F4 G4:q C5 | B4:e A4 G4:q E4:h | F4:q D4:e E4 F4:q A4 | G4:e F4 D4:q C4:h"}
+		},
+		{
+			"say": "And in time. Four beats to a bar, two notes on some of them. Take as many rounds as you need, and press SKIP without a bad conscience.",
+			"wait": {"perform": true, "loose": 2.2},
+			"do": [["tempo", 66], ["metronome", true], ["loop", true, 0, 4], ["rewind"]],
+			"score": {"text": "G4:q E4:e F4 G4:q C5 | B4:e A4 G4:q E4:h | F4:q D4:e E4 F4:q A4 | G4:e F4 D4:q C4:h"},
+			"demo": "score",
+			"controls": ["play"],
+			"after": "You played something from paper that you had never heard before."
+		},
+		{
+			"say": "It works the other way round, too. What is in a pattern can be printed. Tap GRID, and in the row above the squares, SCORE.",
+			"wait": {"paper": true},
+			"do": [["stop"], ["score"], ["mode", "seq"], ["style", "pocket_pop", 3], ["note_track", "b"]],
+			"controls": ["grid_open", "paper"],
+			"after": "The tune of the two bees, with the chords above it, as in a songbook."
+		},
+		{
+			"say": "A line of notes with chord names on top is called a lead sheet. Bands play whole evenings from those: the tune is given, the rest is up to them.",
+			"wait": "next",
+			"do": [["grid", true], ["paper", true]]
+		},
+		{
+			"say": "You can read now. Slowly, but so did everybody. \"Read notes\" among the practice rounds makes it faster, a few minutes at a time.",
+			"wait": "next",
+			"do": [["grid", false]]
+		}
+	]
+}

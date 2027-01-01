@@ -1,0 +1,68 @@
+{
+	"id": "theory_08_landmarks",
+	"course": "theory",
+	"unit": "B · Notes on paper",
+	"title": "Reading by distance",
+	"minutes": 5,
+	"summary": "Nobody spells letter by letter: same, next door, or a jump. And notes stacked into chords.",
+	"steps": [
+		{
+			"say": "Nobody who reads music names every note. You look at how it goes on: the same again, one step up or down, or a jump. Only the first note here has a name.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"text": "G4:q G4 A4 G4 | F4 E4 F4 G4", "above": [[0, "G"], [12, "same"], [24, "up"], [36, "down"]]},
+			"demo": "score"
+		},
+		{
+			"say": "Your turn. Find G, and then don't think in letters: just up, down and same.",
+			"wait": {"read": true},
+			"score": {"text": "G4:q G4 A4 G4 | F4 E4 F4 G4", "above": [[0, "G"]]}
+		},
+		{
+			"say": "From one line to the next line, or from one space to the next, is a third: skip one white key. All of these are thirds.",
+			"wait": {"read": true},
+			"score": {"text": "C4:q E4 G4 E4 | D4 F4 A4 F4"}
+		},
+		{
+			"say": "To name a distance, count the lines and spaces and include both ends. C to G: C, D, E, F, G. What is this one called?",
+			"wait": {"choose": 1},
+			"score": {"text": "D4:h A4"},
+			"choices": ["a fourth", "a fifth", "a sixth"],
+			"wrong": "Count both ends: D, E, F, G, A.",
+			"demo": "score",
+			"after": "D E F G A: five, so a fifth."
+		},
+		{
+			"say": "And this?",
+			"wait": {"choose": 2},
+			"score": {"text": "C4:h C5"},
+			"choices": ["a sixth", "a seventh", "an octave"],
+			"demo": "score",
+			"wrong": "It has the same name at both ends.",
+			"after": "Eight steps, same letter. \"Octave\" just means eighth."
+		},
+		{
+			"say": "Notes on one stem sound together. Three lines in a row, or three spaces in a row, like a snowman: that is a triad. Play the snowmen.",
+			"wait": {"read": true},
+			"score": {"text": "C4+E4+G4:h F4+A4+C5 | G4+B4+D5:w", "above": [[0, "C"], [24, "F"], [48, "G"]]}
+		},
+		{
+			"say": "Everything together. You'll know this one by the second line.",
+			"wait": {"read": true},
+			"score": {"text": "E4:q E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:q. D4:e D4:h"},
+			"after": "Beethoven, 1824. Fifteen notes and not a single jump: that is why the whole world can sing it."
+		}
+	]
+}

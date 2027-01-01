@@ -1,0 +1,87 @@
+{
+	"id": "theory_19_inversions",
+	"course": "theory",
+	"unit": "E · Chords that move",
+	"title": "Stay close",
+	"minutes": 6,
+	"summary": "The same chord in another order, and how to get from one to the next without jumping.",
+	"steps": [
+		{
+			"say": "C, E and G are a C chord in any order. Take the C from the bottom and put it on top: E, G, C.",
+			"wait": {"chord_is": "C/E"},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"text": "C4+E4+G4:h E4+G4+C5", "no_meter": true},
+			"after": "Still C major, but with E at the bottom. In songbooks that is written C/E."
+		},
+		{
+			"say": "And once more, the E to the top: G, C, E.",
+			"wait": {"chord_is": "C/G"},
+			"score": {"text": "E4+G4+C5:h G4+C5+E5", "no_meter": true},
+			"after": "C/G. A chord of three notes can sit in three ways."
+		},
+		{
+			"say": "What is that good for? Play C, F, G, C with one key each. CHORD is on, and the picture counts how far your hand would have to travel.",
+			"wait": {"chords": ["C", "F", "G", "C"]},
+			"do": [["chord", 1]],
+			"score": {"kind": "voices"},
+			"after": "The whole hand jumps every time. It sounds like somebody moving furniture."
+		},
+		{
+			"say": "Now stay close. From C E G to F: keep the C, the other two go up a little. C E G, then C F A, then back.",
+			"wait": {"chords": ["C", "F", "C"], "travel": 4},
+			"do": [["chord", 0]],
+			"score": {"kind": "voices"},
+			"after": "Three half steps instead of fifteen."
+		},
+		{
+			"say": "From C E G to G: keep the G, the other two go down a little. C E G, then B D G, then back.",
+			"wait": {"chords": ["C", "G", "C"], "travel": 4},
+			"score": {"kind": "voices"}
+		},
+		{
+			"say": "All together: C, Am, F, G, C. Only ever move what has to move.",
+			"wait": {"chords": ["C", "Am", "F", "G", "C"], "travel": 7},
+			"score": {"kind": "voices", "columns": 5},
+			"after": "That is called voice leading. Choirs have lived by it for centuries."
+		},
+		{
+			"say": "The same four chords on a pad, once JUMPING and once CLOSE.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["score"],
+				["fresh"],
+				["mode", "mix"],
+				["tempo", 96],
+				["metronome", false],
+				["bars", 2],
+				["loop", true, 0, 2],
+				["note_track", "c"],
+				["sound", "Warm Strings"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Jumping", "do": [["notes", "c", "C4+E4+G4:8 A4+C5+E5:8 F4+A4+C5:8 G4+B4+D5:8"]]},
+				{"name": "Close", "do": [["notes", "c", "C4+E4+G4:8 C4+E4+A4:8 C4+F4+A4:8 B3+D4+G4:8"]]}
+			],
+			"after": "Nobody notices that you did anything clever. It simply flows."
+		},
+		{
+			"say": "The cards in the last two lessons did this for you: they always picked the closest way. Now you can do it yourself. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

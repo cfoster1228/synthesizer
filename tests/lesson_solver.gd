@@ -1,4 +1,9 @@
 extends Node
+const Theory = preload("res://core/music/theory.gd")
+const Notation = preload("res://core/music/notation.gd")
+const Melody = preload("res://core/music/melody.gd")
+const Pictures = preload("res://ui/pictures.gd")
+const Styles = preload("res://core/styles.gd")
 ## Plays through every lesson by doing what each step asks, to prove that
 ## every step can actually be completed. Run with:
 ##   godot --headless --path . -- --solve
@@ -63,6 +68,8 @@ func _run() -> void:
 		while lp.active() and not lp.completed:
 			var idx: int = lp.index
 			total += 1
+			if OS.get_cmdline_user_args().has("--steps"):
+				print("    step %d of %s: %s" % [idx + 1, l["id"], JSON.stringify(lp.step().get("wait", "next"))])
 			var waited := 0.0
 			var tried := 0.0
 			if lazy:                              # a task must not solve itself
@@ -142,7 +149,7 @@ func _solve(lp: Node) -> void:
 			"key":
 				App.set_key(int(v))
 			"scale":
-				App.set_scale(String(v))
+				App.set_scale(String(v[0]) if v is Array else String(v))
 			"octave":
 				App.set_octave(int(v))
 			"fx":
@@ -165,6 +172,7 @@ func _solve(lp: Node) -> void:
 	await _frames(1)
 	await _solve_fam(w)
 	await _solve_studio(w)
+	await _solve_theory(lp, w)
 	if w.has("playing") and App.engine.playing != bool(w["playing"]):
 		App.toggle_play()
 	if w.has("knob"):
@@ -329,6 +337,171 @@ func _solve(lp: Node) -> void:
 			await _secs(0.12)
 	if w.has("export"):
 		await App.export_wav(OS.get_user_data_dir().path_join("solver_export.wav"), 1)
+
+
+func _strike(notes: Array, frames: int = 3) -> void:
+	var srcs: Array = []
+	for n in notes:
+		_n += 1
+		srcs.append("solver%d" % _n)
+		App.press(srcs[-1], int(n))
+	await _frames(frames)
+	for s in srcs:
+		App.release(s)
+	await _frames(1)
+
+
+## The keys of a chord by its name, "Dm7" or "C/E", as close to the last one as possible.
+func _keys_of(name: String, last: Array) -> Array:
+	if int(App.song["chord"]) > 0:                               # one key is enough
+		return [60 + Styles.note(name.left(2 if name.length() > 1 and name[1] in ["#", "b"] else 1) + "4") % 12]
+	var root_name := name.get_slice("/", 0)
+	var letter := root_name.left(2) if root_name.length() > 1 and root_name[1] in ["#", "b"] else root_name.left(1)
+	var quality := root_name.substr(letter.length()).replace("(add9)", " add9").replace("(maj7)", " maj7")
+	var root := 60 + Styles.note(letter + "4") % 12
+	var notes: Array = Theory.chord_shape(quality).map(func(iv) -> int: return root + int(iv))
+	if name.contains("/"):
+		var bass: int = Styles.note(name.get_slice("/", 1) + "4") % 12
+		while int(notes[0]) % 12 != bass:
+			notes.append(int(notes.pop_front()) + 12)
+		return notes
+	if last.is_empty():
+		return notes
+	var best := notes
+	var far := 999
+	for turn in notes.size():
+		for shift in [-12, 0]:
+			var form: Array = []
+			for k in notes.size():
+				form.append(int(notes[k]) + (12 if k < turn else 0) + shift)
+			if Pictures.distance(last, form) < far:
+				far = Pictures.distance(last, form)
+				best = form
+	return best
+
+
+## Reading, tapping, answering, leading chords and writing tunes.
+func _solve_theory(lp: Node, w: Dictionary) -> void:
+	if w.has("choose"):
+		if w["choose"] is bool:
+			lp.choose(0)
+		else:
+			var right := int(w["choose"])
+			lp.choose((right + 1) % lp.choices().size())         # a wrong answer first
+			if lp._s.has("chosen"):
+				push_error("a wrong answer was accepted")
+			await _frames(1)
+			lp.choose(right)
+	if w.has("read"):
+		await _tap(61)                                           # a mistake must not get through
+		for q: Dictionary in Notation.played(App.score["events"]):
+			await _strike(q["notes"])
+	if w.has("tap") or w.has("perform"):
+		if not App.engine.playing:
+			App.toggle_play()
+		var want := Notation.played(App.score["events"])
+		var total: float = App.score_length()
+		var was: float = App.score_tick()
+		var next := 0                                            # start with a fresh round
+		var waited := 0.0
+		while App.score_tick() >= was - total * 0.5 and waited < 20.0:
+			was = App.score_tick()
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+		while next < want.size() and waited < 40.0:
+			var now: float = App.score_tick()
+			if now >= float(want[next]["at"]) - 0.1 and now < total - 0.01:
+				if w.has("perform"):
+					for n in want[next]["notes"]:
+						App.press("solver_p%d" % next, int(n))
+				elif App.mode == "drum":
+					App.hit_drum(1)
+				else:
+					App.press("solver_p%d" % next, 72)
+				App.release("solver_p%d" % next)
+				next += 1
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+		while not lp.solved and waited < 44.0:
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+	if w.has("place"):
+		for n in w["place"]:
+			lp.staff_hit(int(n) + 2)                             # beside it first
+			lp.staff_hit(int(n))
+			await _frames(1)
+	if w.has("walk"):
+		for pc in w["walk"]:
+			await _tap(60 + int(pc) % 12)
+	if w.has("chord_is"):
+		await _strike(_keys_of(String(w["chord_is"]) if w["chord_is"] is String else String(w["chord_is"][0]), []), 4)
+	if w.has("chords"):
+		var last: Array = []
+		for name in w["chords"]:
+			last = _keys_of(String(name), last)
+			await _strike(last, 4)
+	if w.has("path"):
+		for i in int(w["path"]) - 1:
+			await _strike(_keys_of(["C", "F", "G", "Am"][i % 4], []), 4)
+		await _strike(_keys_of("Dm", []), 4)
+		if lp.solved:
+			push_error("the path was accepted without its end")
+		await _strike(_keys_of(String(w.get("end", "C")), []), 4)
+	if w.has("pairs"):
+		for i in int(w["pairs"]):
+			await _strike([60, 62 + i], 4)
+	if w.has("paper"):
+		if not App.big:
+			main._set_big(true)
+		main.set_paper(bool(w["paper"]))
+	if w.has("tune") or w.has("ticks"):
+		_write_tune(w.get("tune", ["lands", "steps", "peak", "returns", "breathes", "home"]))
+
+
+## A tune that keeps every rule: notes of the chord where it counts, steps in between.
+func _write_tune(rules: Array) -> void:
+	var pat: Dictionary = App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var steps: int = App.Patterns.steps(pat)
+	var under := Melody.harmony(pat, lane)
+	var bass: bool = rules.has("roots") or rules.has("walks")
+	for i in steps:
+		var st = App.Patterns.note_at(pat, lane, i)
+		if st != null:
+			for n in (st["n"] as Array).duplicate():
+				App.toggle_note(i, int(n))
+	var key := int(App.song["key"])
+	var scale := String(App.song["scale"])
+	@warning_ignore("integer_division")
+	var bars := steps / 16
+	var at := (36 if bass else 64) + key
+	for b in bars:
+		var c: Dictionary = under[b * 2]
+		var places: Array = [0, 4, 8, 10] if not bass else [0, 8, 12]
+		for q in places.size():
+			var step: int = b * 16 + int(places[q])
+			var n := at
+			if bass:
+				var nxt: Dictionary = under[((b + 1) % bars) * 2]
+				n = 36 + int(c["root"]) if q < 2 else 36 + int(nxt["root"]) - 1
+				if q == 2 and not Theory.in_scale(n, key, scale):
+					n -= 1
+			elif int(places[q]) % 8 == 0:
+				var best := 99
+				for m in range(at - 7, at + 8):
+					if Melody.fits(m, under[b * 2 + int(places[q]) / 8]) and Theory.in_scale(m, key, scale) and absi(m - at) < best:
+						best = absi(m - at)
+						n = m
+			else:
+				n = at + 1
+				while not Theory.in_scale(n, key, scale):
+					n += 1
+			if b == 1 and q == 1 and not bass:
+				n = 76 + key
+			if b == bars - 1 and q == places.size() - 1 and not bass:
+				n = 60 + key if rules.has("home") or not rules.has("open") else 62 + key
+			App.toggle_note(step, n)
+			at = n if not (b == 1 and q == 1) else 67 + key
 
 
 ## Styles, tracks and songs.

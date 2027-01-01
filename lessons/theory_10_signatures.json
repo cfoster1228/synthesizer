@@ -1,0 +1,78 @@
+{
+	"id": "theory_10_signatures",
+	"course": "theory",
+	"unit": "B · Notes on paper",
+	"title": "Sharps, flats, signatures",
+	"minutes": 5,
+	"summary": "Black keys on paper, and the signs at the front that change a whole page.",
+	"steps": [
+		{
+			"say": "Black keys have no line of their own. They borrow their neighbor's, with a sign in front: # makes a note a half step higher, b a half step lower.",
+			"wait": {"read": true},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"text": "F4:q F#4 G4:h | B4:q Bb4 A4:h", "names": true}
+		},
+		{
+			"say": "A sign counts until the bar is over. The third F here is an F# as well, though nobody says so again. The box-like sign, the natural, takes it back.",
+			"wait": {"read": true},
+			"score": {"text": "F#4:q G4 F#4 F4 | E4:w"}
+		},
+		{
+			"say": "In G major every F is an F#. Writing that each time would be a nuisance, so it is said once, at the front: the key signature. Play up to the top.",
+			"wait": {"read": true},
+			"do": [["key", 7]],
+			"score": {"text": "G4:q A4 B4 C5 | D5 E5 F#5 G5"},
+			"after": "One sharp on the line of F, and every F on the page is an F#."
+		},
+		{
+			"say": "F major has one flat, for B. Look at the front first, then play.",
+			"wait": {"read": true},
+			"do": [["key", 5]],
+			"score": {"text": "F4:q A4 C5 Bb4 | A4 G4 F4:h"},
+			"after": "Did you catch the Bb?"
+		},
+		{
+			"say": "Which key has two sharps, F# and C#? A trick: the last sharp is note 7 of the scale. Home is a half step above it.",
+			"wait": {"choose": 1},
+			"do": [["key", 2]],
+			"score": {"text": "F#4:h C#5"},
+			"choices": ["C major", "D major", "A major"],
+			"wrong": "The last sharp is C#. What comes a half step above?",
+			"after": "D. It works for every key with sharps."
+		},
+		{
+			"say": "For flats there is another: home is the last flat but one. Three flats, Bb Eb Ab. Which key?",
+			"wait": {"choose": 0},
+			"do": [["key", 3]],
+			"score": {"text": "Bb4:q Eb5 Ab4:h"},
+			"choices": ["Eb major", "Ab major", "Bb major"],
+			"wrong": "Not the last one, the one before it.",
+			"after": "Eb. Only F major, with its single flat, has to be learned by heart."
+		},
+		{
+			"say": "Step through KEY, above the keys, and watch the front of the sheet. Stop at A.",
+			"wait": {"key": 9},
+			"do": [["key", 7]],
+			"score": {"text": "", "clef": "treble", "no_meter": true},
+			"controls": ["key"],
+			"after": "Three sharps."
+		},
+		{
+			"say": "A signature stands for a major key and for its minor relative, which shares all its notes. A major or F# minor? The paper doesn't say. Your ear does, when it hears where home is.",
+			"wait": "next",
+			"do": [["key", 0]]
+		}
+	]
+}
