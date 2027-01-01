@@ -20,6 +20,10 @@ It needs Android 7 or newer and a 64-bit phone, and was fitted to the Pixel 10
 and Pixel 11 Pro. A newer version installs over the old one and keeps your
 music.
 
+The app may use the network, for one thing only: home-made controllers on your
+own Wi-Fi, and only after you switch them on in Set-up. It talks to nobody else
+and has no account, no ads and no tracking.
+
 **A change coming in 2027:** Google is starting to require that apps come from
 a developer registered with it, step by step and in the end everywhere
 ([its explanation](https://support.google.com/android/answer/17065026)).
@@ -41,20 +45,24 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 
 | | |
 |---|---|
-| **SYNTH** | Eight sounds, made five ways: waves through a filter, bells, plucked strings, organ pipes, and anything you record |
-| **DRUM** | Eight synthesized drums, 16-step patterns with accents and swing, and rhythm makers |
+| **SYNTH** | 76 sounds, made twelve ways: seven saws for trance, two waves tuned far apart, an acid box, a choir, a rave hoover, bells, strings, organ pipes, a wave you draw with a finger, anything you record, whole or in slices. Two effects and an arpeggiator for each |
+| **DRUM** | 14 kits out of 40 kinds of drum, patterns of up to four bars with accents, rolls, chance and swing, and rhythm makers |
 | **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
-| **SEQ** | 16 steps of notes or chords per pattern, eight patterns |
+| **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in, and CATCH, which writes down what you play |
+| **SONG** | Patterns in a row, with parts that rest, filters that open, fills and builds in between |
 | **TAPE** | Four tracks: record, layer, undo a take, loop a section or run straight on |
-| **FX** | Twelve effects to hold while the music plays (stutter, filter, crush, echo...) and five finishers. The tape remembers what you did |
-| **MIX** | Levels, panning, reverb |
+| **FX** | 24 effects to hold while the music plays (stutter, filter, riser, record stop, freeze...) and five finishers. The tape remembers what you did |
+| **MIX** | A fader for every part, panning, width, reverb, and a pump that makes everything breathe with the kick |
 | **Scale lock and chords** | Pick a key and scale; wrong notes become impossible and one key can play a whole chord |
+| **Styles** | 23 finished little pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass |
 | **Lessons** | Twenty-five interactive lessons, from "what is a note" to a finished, exported song |
 | **Talk about sound** | A second course, thirteen short listening lessons: compare two versions, learn the word for the difference |
 | **Know the genres** | A third one, fifteen lessons on how songs are put together: maps of whole tracks to play, tap and rebuild, for atmospheric breakcore and six styles around it |
+| **Jungle to trance** | A fourth one, twenty-three lessons with your hands on the controls: from the chopped break to the storm lead, then through house, acid and techno, and at the end your own track |
 | **Theory on screen** | The strip along the top names every note, interval and chord you play |
-| **Mods** | Every screen is a small script you can replace, right on the phone; colors and lessons are plain files |
-| **Files** | Stereo WAV to share anywhere, and whole projects as one file to pass between phones |
+| **Mods** | Every screen is a small script you can replace, right on the phone; colors, lessons, sounds, kits and whole pieces of music are plain text files |
+| **Home-made controllers** | An ESP32 with four knobs, or wires in a row of bananas, can play it over Wi-Fi. MIDI keyboards work on a computer |
+| **Files** | Stereo WAV to share anywhere, every part as its own WAV, the notes as MIDI, and whole projects as one file to pass between phones |
 
 It plays from a touchscreen (many fingers at once), a mouse or a computer
 keyboard.
@@ -64,8 +72,9 @@ keyboard.
 - [Manual](docs/MANUAL.md): every control, the tape workflow, shortcuts, troubleshooting
 - [Music theory handbook](docs/THEORY.md): the reference that goes with the lessons
 - [Words for sound](docs/SOUND_WORDS.md): the vocabulary of the second course, and how to give a note
-- [Know the genres](docs/GENRES.md): the styles of the third course side by side, their layers, lengths and sources
-- [Modding guide](docs/MODDING.md): write your own screens, colors and lessons
+- [Know the genres](docs/GENRES.md): the styles of the third and fourth course side by side, their layers, lengths and sources
+- [Modding guide](docs/MODDING.md): write your own screens, colors, lessons, sounds and styles
+- [Controllers you build yourself](hardware/README.md): sketches for an ESP32 and the words Sprocket understands
 - [Design notes and roadmap](docs/DESIGN.md): how it is built, what was tested, what comes next
 
 ## Folder map
@@ -77,11 +86,13 @@ core/            the instrument: song, modes, files
   music/         scales and chords
 ui/              the on-screen device and the lesson player
 mods/            the built-in screens and color themes (copy these!)
-lessons/         three courses, one file per lesson; songs.json and audio/ are what the last two play
+lessons/         four courses, one file per lesson; songs.json and audio/ are what the second and third play
+styles/          23 pieces of music as text, for MENU, Styles and the fourth course
 native/          the sound engine in C; native/amo is David Amo's code
 addons/          the same engine, compiled
 android/         icon, signing key, and the virtual-phone test
-tools/           how the clips in lessons/audio were made
+hardware/        controllers to build: a knob box and fruit keys for an ESP32
+tools/           how the clips in lessons/audio were made, and how sounds and styles were measured
 tests/           automatic checks (see docs/DESIGN.md)
 ```
 

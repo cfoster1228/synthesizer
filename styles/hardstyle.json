@@ -1,0 +1,85 @@
+{
+	"name": "Hardstyle",
+	"family": "Out of the jungle",
+	"order": 50,
+	"bpm": 150,
+	"key": "F",
+	"scale": "minor",
+	"space": 0.3,
+	"also": "E",
+	"about": "Gabber slowed down, with a reverse bass between the kicks and a melody that screams.",
+	"kit": "Hard",
+	"drums": {"kick": {"kind": "Hard Kick", "tune": 0.48, "decay": 0.3, "tone": 0.6, "level": 0.96}},
+	"tracks": {
+		"A": {"sound": "Rolling Bass", "level": 0.76, "k": {"2": 0.42, "7": 0.9}, "env": {"0": 0.32, "1": 0.5, "2": 0.7}, "fx": 6, "fxp": {"0": 0.4, "1": 0.35, "2": 0.4, "3": 0.7}},
+		"B": {"sound": "Screech", "level": 0.6, "width": 0.3},
+		"C": {"sound": "Super Saw", "level": 0.66, "width": 0.7},
+		"D": {"sound": "Trance Pad", "level": 0.55, "width": 0.7}
+	},
+	"pump": [0.7, 0.5, "kick"],
+	"patterns": [
+		{
+			"name": "Reverse bass",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x."
+			},
+			"A": [
+				".:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2",
+				".:2 Db1:2 .:2 Db1:2 .:2 Db1:2 .:2 Db1:2",
+				".:2 Ab1:2 .:2 Ab1:2 .:2 Ab1:2 .:2 Ab1:2",
+				".:2 Eb1:2 .:2 Eb1:2 .:2 Eb1:2 .:2 E1:2"
+			],
+			"B": [
+				"F5:3 .:1 F5 . Ab5:2 .:2 G5:2 Eb5:2 .:2",
+				"F5:3 .:1 F5 . Ab5:2 .:2 Bb5:2 G5:2 .:2",
+				"C6:3 .:1 Bb5 . Ab5:2 .:2 G5:2 Ab5:2 .:2",
+				"G5:3 .:1 Eb5 . G5:2 .:2 F5~:2 E5:4"
+			]
+		},
+		{
+			"name": "Euphoria",
+			"bars": 4,
+			"drums": {
+				"clap":  ["................", "................", "................", "x...x...x.x.xxxx"]
+			},
+			"C": [
+				"F4+C5+F5:4 Eb5:2 F5:2 Ab5:4 G5:2 Eb5:2",
+				"Db4+F5:4 Eb5:2 F5:2 Ab5:4 Bb5:4",
+				"Ab4+C6:4 Bb5:2 Ab5:2 G5:4 Ab5:4",
+				"Eb4+G5:4 Eb5:2 F5:2 G5:4 E5:4"
+			],
+			"D": ["F3+Ab3+C4:16", "F3+Ab3+Db4:16", "Eb3+Ab3+C4:16", "Eb3+G3+Bb3:8 E3+G3+C4:8"]
+		},
+		{
+			"name": "Anthem",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"bell":  ["X...............", "................", "................", "................"]
+			},
+			"A": [
+				".:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2",
+				".:2 Db1:2 .:2 Db1:2 .:2 Db1:2 .:2 Db1:2",
+				".:2 Ab1:2 .:2 Ab1:2 .:2 Ab1:2 .:2 Ab1:2",
+				".:2 Eb1:2 .:2 Eb1:2 .:2 Eb1:2 .:2 E1:2"
+			],
+			"C": [
+				"F4+C5+F5:4 Eb5:2 F5:2 Ab5:4 G5:2 Eb5:2",
+				"Db4+F5:4 Eb5:2 F5:2 Ab5:4 Bb5:4",
+				"Ab4+C6:4 Bb5:2 Ab5:2 G5:4 Ab5:4",
+				"Eb4+G5:4 Eb5:2 F5:2 G5:4 E5:4"
+			]
+		}
+	],
+	"chain": [
+		["Kick", 1, 8, {"off": "b", "end": "Fill, crash"}],
+		["Screech", 1, 8],
+		["Euphoria", 2, 8, {"filter": "opens", "end": "Build"}],
+		["Anthem", 3, 16]
+	]
+}

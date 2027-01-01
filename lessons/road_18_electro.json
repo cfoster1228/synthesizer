@@ -1,0 +1,67 @@
+{
+	"id": "road_18_electro",
+	"course": "road",
+	"unit": "D · Techno",
+	"title": "Electro",
+	"minutes": 6,
+	"summary": "Robots who learned to dance from funk records.",
+	"steps": [
+		{
+			"say": "A branch of its own: electro. New York, Detroit, Tokyo, early eighties, and not a straight kick in sight. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "electro", 1, "drums"]],
+			"controls": ["play"]
+		},
+		{
+			"say": "The snare still keeps two and four, but the kick jumps around it. Tap the lit steps.",
+			"wait": {"drum_steps": {"0": [0, 6, 10, 13]}},
+			"do": [
+				["stop"],
+				["mode", "drum"],
+				["style", "electro", 1],
+				["bars", 1],
+				["beat", "kick", "................"],
+				["select_drum", 0],
+				["play"]
+			],
+			"steps": [0, 6, 10, 13],
+			"after": "Your foot loses, your shoulders win."
+		},
+		{
+			"say": "It's the sound of one drum machine, with a kick like a cannon and a cowbell. KIT has others. Open it, pick another kit, and listen to the same beat.",
+			"wait": {"kit_changed": "Robots"},
+			"do": [["play"]],
+			"controls": ["kit"],
+			"after": "Same beat, another decade."
+		},
+		{
+			"say": "Robots need to talk. Hold a key and turn VOWEL slowly.",
+			"wait": {"knob": 0},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["style", "electro", 1],
+				["sound", "Robot Voice"],
+				["page", "SOUND"]
+			],
+			"controls": ["knob1", "keys"],
+			"after": "Aah, eh, ee, oh, ooh: a few filters, shaped like a mouth."
+		},
+		{
+			"say": "All of it. You know this beat from \"Planet Rock\", 1982, even if you think you don't.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "electro", 2], ["play"]]
+		},
+		{
+			"say": "Broken kick, slow, robots: electro. Broken kick, fast, chopped drummer: what was that again?",
+			"wait": {"pick": 1},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Electro", "do": [["style", "electro", 2], ["play"]]},
+				{"name": "Jungle", "do": [["style", "jungle", 2], ["play"]]}
+			],
+			"wrong": "That's the robots.",
+			"after": "Jungle. You're further from home than you think."
+		}
+	]
+}

@@ -47,7 +47,7 @@
 			"controls": ["knob2"]
 		},
 		{
-			"say": "Sounds can be made in other ways. Tap the name in SOUND to open the list, and under 'How this sound is made' press Glass. Then close the window.",
+			"say": "Sounds can be made in other ways. Tap the name in SOUND to open the list. Near the bottom, under 'Or build one', press Glass. Then close the window.",
 			"wait": {"engine": "glass"},
 			"controls": ["sound"]
 		},
@@ -57,7 +57,7 @@
 			"controls": ["knob2"]
 		},
 		{
-			"say": "The same list has String (a plucked string that rings and fades) and Pipes (four organ pipes you blend). Each one's screen shows what its knobs are doing. Press NEXT when you've explored.",
+			"say": "The same list has String (a plucked string that rings and fades), Pipes (four organ pipes you blend) and more. Each one's screen shows what its knobs are doing. Press NEXT when you've explored.",
 			"wait": "next"
 		},
 		{

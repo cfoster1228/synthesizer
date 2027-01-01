@@ -1,0 +1,94 @@
+{
+	"id": "road_22_seven_moves",
+	"course": "road",
+	"unit": "F · Putting it to use",
+	"title": "From jungle to trance in seven moves",
+	"minutes": 9,
+	"summary": "One piece of music walks the whole road, and you push it.",
+	"steps": [
+		{
+			"say": "Back home: jungle. In seven moves, you'll turn this very piece into trance. Same key, same chords. Listen once more, then NEXT.",
+			"wait": "next",
+			"do": [["stop"], ["mode", "mix"], ["style", "jungle", 2], ["swing", 0.0], ["play"]]
+		},
+		{
+			"say": "Move one: slow down. Drag the tempo, on the right, from 165 to something below 140.",
+			"wait": {"tempo_below": 140},
+			"do": [["play"]],
+			"controls": ["tempo"],
+			"after": "Strange, isn't it? The break sounds tired now. It was made for running."
+		},
+		{
+			"say": "Move two: so it has to go. Mute B, the chopped break.",
+			"wait": {"silent": "b"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_b"],
+			"after": "A big hole. Let's fill it."
+		},
+		{
+			"say": "Move three: a kick on every beat.",
+			"wait": {"drum_steps": {"0": [0, 4, 8, 12]}},
+			"do": [
+				["mode", "drum"],
+				["bars", 1],
+				["beat", "kick", "................"],
+				["beat", "bell", "................"],
+				["select_drum", 0],
+				["play"]
+			],
+			"steps": [0, 4, 8, 12]
+		},
+		{
+			"say": "Move four: these drums are dusty. Tap KIT and choose Trance.",
+			"wait": {"kit": "Trance"},
+			"do": [
+				["bars", 2],
+				["notes", "c", "A3+C4+E4+B4:16 F3+A3+C4+G4:16"],
+				["beat", "open", "..x...x...x...x."],
+				["beat", "clap", "....x.......x..."],
+				["beat", "hat", "x.xxx.xxx.xxx.xx"],
+				["play"]
+			],
+			"controls": ["kit"],
+			"after": "Clean and bright. I added the open hats while you were in there."
+		},
+		{
+			"say": "Move five: the bass jumps between the kicks. I moved the notes. You find the sound: tap SOUND, then Bass, then Rolling Bass.",
+			"wait": {"sound": "Rolling Bass"},
+			"do": [
+				["mode", "synth"],
+				["note_track", "a"],
+				["notes", "a", ". . A1 . . . A1 . . . A1 . . . A1 . . . F1 . . . F1 . . . F1 . . . F1 ."],
+				["play"]
+			],
+			"controls": ["sound"],
+			"after": "Now it bounces."
+		},
+		{
+			"say": "Move six: the chords. Same notes as before, but from seven saws: tap SOUND, then Pad, then Trance Pad.",
+			"wait": {"sound": "Trance Pad"},
+			"do": [["mode", "synth"], ["note_track", "c"], ["part_level", "c", 0.7], ["play"]],
+			"controls": ["sound"],
+			"after": "And the sky opens."
+		},
+		{
+			"say": "Move seven: let it breathe. Turn PUMP up.",
+			"wait": {"knob": 0, "above": 0.5},
+			"do": [["mode", "mix"], ["page", "PUMP"], ["pump", 0.0, 0.7], ["play"]],
+			"controls": ["knob1"],
+			"after": "There it is."
+		},
+		{
+			"say": "I put a lead on top, to celebrate. This was jungle ten minutes ago, and it still has the same key and the same chords.",
+			"wait": "next",
+			"do": [
+				["note_track", "d"],
+				["sound", "Storm Lead"],
+				["notes", "d", "A2 . A2 C3 . D3 A2 . E3 . D3 C3 . D3 C3 . A2 . A2 C3 . D3 A2 . G2 . E2 G2 . A2 C3 ."],
+				["parts", "drums a c d"],
+				["part_level", "d", 0.84],
+				["play"]
+			]
+		}
+	]
+}

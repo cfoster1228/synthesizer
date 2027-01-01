@@ -8,26 +8,30 @@ const Cfg = preload("res://core/config.gd")
 
 ## Numbers that mean the same thing here and in native/src/sprocket.h.
 enum {
-	OP_NOTE_ON = 1, OP_NOTE_OFF, OP_DRUM_HIT, OP_PANIC, OP_ALL_OFF, OP_ENGINE, OP_TEMPO, OP_LOOP, OP_SWING,
+	OP_NOTE_ON = 1, OP_NOTE_OFF, OP_DRUM_HIT, OP_PANIC, OP_ALL_OFF, OP_TEMPO, OP_LOOP, OP_SWING,
 	OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
 	OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
-	OP_SYNTH_FX, OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
+	OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
+	OP_PART, OP_PUMP, OP_SONG_ON,
 }
 enum {
 	F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
 	F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
-	F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON,
+	F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON, F_SOLO, F_SECTION,
+	F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON,
 }
 enum {
-	PUT_SOUND = 1, PUT_ENV, PUT_MOTION, PUT_SFX, PUT_DRUM, PUT_SAMPLE, PUT_DRUM_ROWS, PUT_NOTES, PUT_TRACK,
-	PUT_FAM_STEPS, PUT_FAM_SOUND, PUT_RACK, PUT_FX_LANE,
+	PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
+	PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT,
 }
 enum {
-	GET_SCOPE = 1, GET_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
+	GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
 	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
+	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
 }
-const NOTICE_NAMES: PackedStringArray = ["", "take_done", "drums_printed", "seq_printed", "fam_printed", "tape_end", "pattern_changed"]
-const MAX_CHORD := 12
+## What OP_PART can set.
+enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE }
+const NOTICE_NAMES: PackedStringArray = ["", "take_done", "drums_printed", "seq_printed", "fam_printed", "tape_end", "pattern_changed", "song_end", "section"]
 
 ## True: FAM, the FX rack and the phone's fast sound path are available.
 const FULL := true
@@ -42,11 +46,12 @@ var loop_bars := 4
 var loop_start_bar := 0
 ## Loudest recent sample on each track, for meters. Whoever draws them fades them.
 var tape_peak := PackedFloat32Array([0, 0, 0, 0])
+## The same for the eight parts of the mixer (drums, tracks A to D, FAM, its kick, the keys).
+var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 ## Set to 1 when a drum is hit; whoever draws it sets it back to 0.
 var drum_flash := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 ## Samples waiting between the engine and the sound card (Godot output only).
 var target_fill := 0
-var sample_len := 0
 var offline := false
 
 # ---- things that live inside the engine
@@ -70,6 +75,22 @@ var fam_step: int:
 	get: return int(_f(F_FAM_STEP))
 var kick_step: int:
 	get: return int(_f(F_KICK_STEP))
+## Step within the pattern (0 to 63), and what each note track is at.
+var pat_step: int:
+	get: return int(_f(F_PSTEP))
+var song_on: bool:
+	get: return _f(F_SONG_ON) != 0.0
+	set(v): core.cmd(OP_SONG_ON, float(v), 0, 0, 0)
+## The section of the song that is playing, -1 for none.
+var section: int:
+	get: return int(_f(F_SECTION))
+var song_bars: int:
+	get: return int(_f(F_SONG_BARS))
+## How open the section's sweep is, and how far the pump lets the music through.
+var sweep_now: float:
+	get: return _f(F_SWEEP)
+var pump_now: float:
+	get: return _f(F_PUMP_NOW)
 var out_peak: float:
 	get: return _f(F_PEAK)
 var cpu_load: float:
@@ -137,6 +158,9 @@ func refresh() -> void:
 	f = core.fetch(GET_PEAKS, 0, 0, 0, 0)
 	for i in f.size():
 		tape_peak[i] = maxf(tape_peak[i], f[i])
+	f = core.fetch(GET_PART_PEAKS, 0, 0, 0, 0)
+	for i in f.size():
+		part_peak[i] = maxf(part_peak[i], f[i])
 
 
 func take_notices() -> PackedStringArray:
@@ -233,56 +257,80 @@ func all_off(origin: int = -1) -> void:
 
 # ------------------------------------------------------------------- sound
 
-func set_patch(engine: int, k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, fx: int, fxp: PackedFloat32Array) -> void:
-	core.cmd(OP_ENGINE, engine, 0, 0, 0)
-	core.cmd(OP_SYNTH_FX, fx, 0, 0, 0)
-	set_patch_knobs(k, env, mot, fxp)
+## Hand over a sound, packed by Song.pack_sound. which: 0 the keys, 1 to 4 the note tracks.
+func set_patch(which: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_PATCH, which, numbers)
 
 
-func set_patch_knobs(k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, fxp: PackedFloat32Array) -> void:
-	core.put(PUT_SOUND, 0, k)
-	core.put(PUT_ENV, 0, env)
-	core.put(PUT_MOTION, 0, mot)
-	core.put(PUT_SFX, 0, fxp)
-
-
+## kind, tune, decay, tone, level
 func set_drum(d: int, p: PackedFloat32Array) -> void:
 	core.put(PUT_DRUM, d, p)
 
 
-func set_sample(data: PackedFloat32Array) -> void:
-	sample_len = data.size()
-	core.put(PUT_SAMPLE, 0, data)
+## The recording a sound slot plays, for Sampler and Chopper.
+func set_slot_sample(i: int, data: PackedFloat32Array) -> void:
+	core.put(PUT_SLOT_SAMPLE, i, data)
 
 
-func get_sample() -> PackedFloat32Array:
-	return core.fetch(GET_SAMPLE, 0, 0, 0, 0)
+func slot_sample(i: int) -> PackedFloat32Array:
+	return core.fetch(GET_SLOT_SAMPLE, i, 0, 0, 0)
+
+
+## Let the drums play a beat into a slot's sample. First its length in samples, then for each
+## hit: kind, tune, decay, tone, loudness, when.
+func set_slot_beat(i: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_SLOT_BEAT, i, numbers)
+
+
+## The wave a slot's Draw engine plays, any number of points between -1 and 1.
+func set_wave(i: int, points: PackedFloat32Array) -> void:
+	core.put(PUT_WAVE, i, points)
+
+
+## How loud a sound is: [peak, loudest 100 ms, first half second, lean].
+func patch_loudness(which: int, note: int) -> PackedFloat32Array:
+	return core.fetch(GET_PATCH_LOUDNESS, which, note, 0, 0)
+
+
+## How a drum of this kind sounds with these three knobs.
+func drum_kind(kind: int, tune: float, decay: float, tone: float) -> PackedFloat32Array:
+	return core.fetch(GET_DRUM_KIND, kind, int(tune * 1000.0), int(decay * 1000.0), int(tone * 1000.0))
+
+
+func set_part(part: int, field: int, v: float) -> void:
+	core.cmd(OP_PART, part, field, v, 0)
+
+
+## The pump: how deep (0 to 1), how long in beats, and whether every beat sets it off or only the kick.
+func set_pump(amount: float, beats: float, every_beat: bool) -> void:
+	core.cmd(OP_PUMP, amount, beats, float(every_beat), 0)
 
 
 func set_mix(track: int, level: float, pan: float, mute: bool) -> void:
 	core.cmd(OP_MIX, track, level, pan, float(mute))
 
 
-## Hand over all patterns. Each is {"drums": 8 rows of 16, "notes": 16 of
-## null or {"n": [midi notes], "len": steps, "vel": 0..1}}.
-func set_patterns(list: Array) -> void:
-	for i in mini(list.size(), Cfg.PATTERNS):
-		var pat: Dictionary = list[i]
-		var rows := PackedFloat32Array()
-		for row in pat["drums"]:
-			for v in row:
-				rows.append(float(v))
-		core.put(PUT_DRUM_ROWS, i, rows)
-		var notes := PackedFloat32Array()
-		for st in pat["notes"]:
-			var ns: Array = [] if st == null else Array(st["n"])
-			var n := mini(ns.size(), MAX_CHORD)
-			notes.append(n)
-			notes.append(0.0 if st == null else float(st["vel"]))
-			notes.append(0.0 if st == null else float(st["len"]))
-			for q in MAX_CHORD:
-				notes.append(float(ns[q]) if q < n else 0.0)
-		core.put(PUT_NOTES, i, notes)
+## Patterns, packed by core/patterns.gd.
+func set_pattern_shape(i: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_SHAPE, i, numbers)
+
+
+func set_pattern_drums(i: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_DRUMS, i, numbers)
+
+
+func set_pattern_notes(i: int, lane: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_LANE, i * 4 + lane, numbers)
+
+
+## The song, bar by bar, packed by core/chain.gd.
+func set_song(numbers: PackedFloat32Array) -> void:
+	core.put(PUT_SONG, 0, numbers)
+
+
+## What is playing: [the pattern's step, tracks A to D, FAM's voice, FAM's kick].
+func steps_now() -> PackedFloat32Array:
+	return core.fetch(GET_STEPS, 0, 0, 0, 0)
 
 
 ## The steps and the sound of FAM in one pattern, packed by core/fam.gd.
@@ -296,6 +344,10 @@ func set_fam_sound(i: int, numbers: PackedFloat32Array) -> void:
 
 func set_rack(knobs: PackedFloat32Array) -> void:
 	core.put(PUT_RACK, 0, knobs)
+
+
+func set_rack2(knobs: PackedFloat32Array) -> void:
+	core.put(PUT_RACK2, 0, knobs)
 
 
 func set_finishers(bits: int) -> void:
@@ -427,8 +479,10 @@ func fast_output_info(what: int) -> float:
 
 # ------------------------------------------------------------------ export
 
-func export_begin(from: int, use_loop: bool) -> void:
+## parts: which of the parts (bits 0 to 7) and tape tracks (bits 8 to 11) to hear, 0 for all.
+func export_begin(from: int, use_loop: bool, parts: int = 0) -> void:
 	offline = true
+	_s(F_SOLO, parts)
 	core.cmd(OP_EXPORT_BEGIN, from, float(use_loop), 0, 0)
 
 

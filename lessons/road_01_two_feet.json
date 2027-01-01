@@ -1,0 +1,60 @@
+{
+	"id": "road_01_two_feet",
+	"course": "road",
+	"unit": "A · Out of the jungle",
+	"title": "Broken and straight",
+	"minutes": 5,
+	"summary": "What separates jungle from everything else on this road: where the kick lands.",
+	"steps": [
+		{
+			"say": "You know this place: jungle, 165 beats a minute. From here we walk to trance, one street at a time. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "jungle", 2]],
+			"controls": ["play"]
+		},
+		{
+			"say": "The drums are a break: a drummer's recording, cut into slices and put back in a new order. The slices are track B. Leave only that one on: tap the names DRUMS, A, C and D below.",
+			"wait": {"hear": "b", "silent": "drums a c d"},
+			"do": [["style", "jungle", 2], ["play"]],
+			"controls": ["part_drums", "part_a", "part_c", "part_d"],
+			"after": "That's the chopped break. No two halves of a bar are the same."
+		},
+		{
+			"say": "Listen for the kick, the low thump. It hardly ever lands on \"one, two, three, four\". That is all \"broken beat\" means.",
+			"wait": "next",
+			"do": [["style", "jungle", 2, "b"], ["play"]]
+		},
+		{
+			"say": "Now the other family. Switch between A and B, and tap your foot to each.",
+			"wait": {"both": true},
+			"do": [["play"]],
+			"ab": [
+				{"name": "Broken", "do": [["style", "jungle", 2, "b"], ["play"]]},
+				{"name": "Straight", "do": [["style", "jungle", 2, "drums"], ["beat", "kick", "x...x...x...x..."], ["beat", "bell", "................"], ["beat", "open", "..x...x...x...x."], ["beat", "snare", "....x.......x..."], ["play"]]}
+			],
+			"after": "With the straight one your foot knows what to do. Almost everything from here on is built on it."
+		},
+		{
+			"say": "Write it yourself. The kick on 1, 2, 3 and 4: tap the four lit steps.",
+			"wait": {"drum_steps": {"0": [0, 4, 8, 12]}},
+			"do": [
+				["stop"],
+				["mode", "drum"],
+				["style", "jungle", 2, "drums b"],
+				["bars", 1],
+				["beat", "kick", "................"],
+				["beat", "bell", "................"],
+				["select_drum", 0]
+			],
+			"steps": [0, 4, 8, 12],
+			"after": "Four on the floor. A hundred styles start with these four taps."
+		},
+		{
+			"say": "Your kick is straight, and the chopped break is still there. Press PLAY and hear both at once.",
+			"wait": {"playing": true},
+			"do": [["parts", "drums a b"]],
+			"controls": ["play"],
+			"after": "A straight kick and a broken beat together. That was the sound of the raves around 1991, and jungle is its child."
+		}
+	]
+}

@@ -1,0 +1,65 @@
+{
+	"name": "Big room",
+	"family": "Big rooms",
+	"order": 400,
+	"bpm": 128,
+	"key": "F#",
+	"scale": "minor",
+	"space": 0.35,
+	"room": 0.9,
+	"about": "Made for a field with fifty thousand people: a huge build, and then almost nothing, very loud.",
+	"kit": "Big Room",
+	"tracks": {
+		"A": {"sound": "Festival Lead", "level": 0.78, "width": 0.3},
+		"B": {"sound": "Super Saw", "level": 0.68, "width": 0.8},
+		"C": {"sound": "Deep Sub", "level": 0.8},
+		"D": {"sound": "Glass Pluck", "level": 0.55, "width": 0.5}
+	},
+	"pump": [0.7, 0.7, "kick"],
+	"patterns": [
+		{
+			"name": "Drop",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x."
+			},
+			"A": ["F#4 . . F#4 . . F#4 . A4 . . A4 . . G#4 .", "F#4 . . F#4 . . F#4 . E4 . . E4 . G#4 . E4"],
+			"C": ["F#1:2 .:4 F#1:2 A1:2 .:4 G#1:2", "F#1:2 .:4 F#1:2 E1:2 .:4 E1:2"]
+		},
+		{
+			"name": "Chords",
+			"bars": 4,
+			"drums": {
+				"clap":  "....x.......x..."
+			},
+			"B": [
+				"F#3+C#4+A4:6 F#3+C#4+A4:6 F#3+C#4+G#4:4",
+				"D3+A3+F#4:6 D3+A3+F#4:6 D3+A3+E4:4",
+				"A3+E4+C#5:6 A3+E4+C#5:6 A3+E4+B4:4",
+				"E3+B3+G#4:6 E3+B3+G#4:6 E3+B3+B4:4"
+			],
+			"D": [
+				"F#5 . C#5 . A5 . F#5 . G#5 . C#5 . A5 . C#5 .",
+				"F#5 . D5 . A5 . F#5 . E5 . D5 . F#5 . A5 .",
+				"E5 . C#5 . A5 . E5 . B5 . C#5 . A5 . C#5 .",
+				"E5 . B4 . G#5 . E5 . B5 . B4 . G#5 . B4 ."
+			]
+		},
+		{
+			"name": "Build",
+			"bars": 4,
+			"B": ["F#3+C#4+A4:16", "D3+A3+F#4:16", "A3+E4+C#5:16", "E3+B3+G#4:16"],
+			"A": ["F#4 . . F#4 . . F#4 . A4 . . A4 . . G#4 .", "F#4 . . F#4 . . F#4 . E4 . . E4 . G#4 . E4"]
+		}
+	],
+	"chain": [
+		["Chords", 2, 16, {"filter": "opens", "end": "Crash"}],
+		["Build", 3, 8, {"filter": "opens", "end": "Build"}],
+		["Drop", 1, 16, {"end": "Fill, crash"}],
+		["Chords 2", 2, 8],
+		["Build 2", 3, 8, {"filter": "opens", "end": "Build"}],
+		["Drop 2", 1, 16]
+	]
+}

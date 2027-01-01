@@ -11,6 +11,8 @@ static func _android() -> Object:
 
 ## Set by tests and pictures that want the phone layout on a computer.
 static var pretend := false
+## The random tester plays: no windows of the phone's own, please.
+static var hands_off := false
 
 
 static func on_phone() -> bool:
@@ -23,6 +25,8 @@ static func can_share() -> bool:
 
 ## Open the share sheet for a file kept in user://. Returns false if it could not.
 static func share(path: String, mime: String, title: String) -> bool:
+	if hands_off:
+		return false
 	var runtime := _android()
 	if runtime == null:
 		return false
@@ -56,6 +60,8 @@ static func has_picker() -> bool:
 ## Let the person choose a file. `done` is called with the path, or not at all.
 ## On a phone the path starts with content:// and can be read like any other.
 static func pick(title: String, filters: PackedStringArray, done: Callable) -> bool:
+	if hands_off:
+		return true
 	if not has_picker():
 		return false
 	var start := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
@@ -68,6 +74,8 @@ static func pick(title: String, filters: PackedStringArray, done: Callable) -> b
 
 ## Ask where to put a copy of a file, then write it there.
 static func save_copy(from: String, name: String, filters: PackedStringArray, done: Callable) -> bool:
+	if hands_off:
+		return false
 	if not has_picker():
 		return false
 	var start := OS.get_system_dir(OS.SYSTEM_DIR_MUSIC)

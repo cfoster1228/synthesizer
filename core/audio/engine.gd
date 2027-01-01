@@ -155,8 +155,14 @@ var kick_step := -1
 var room: float:
 	get: return reverb.size
 	set(v): reverb.size = v
-var sample_len: int:
-	get: return synth.sample_len
+var song_on := false
+var section := -1
+var song_bars := 0
+var sweep_now := 1.0
+var pump_now := 1.0
+var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
+var pat_step: int:
+	get: return cur_step
 var drum_flash: PackedFloat32Array:
 	get: return drums.flash
 	set(v): drums.flash = v
@@ -185,43 +191,60 @@ func all_off(origin: int = -1) -> void:
 	lock.unlock()
 
 
-func set_patch(e: int, k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, type: int, fxp: PackedFloat32Array) -> void:
+## Sounds arrive as rows of numbers, see Song.pack_sound. This engine has one
+## synth and the first five sound engines; for the newer ones it does what it can.
+func set_patch(which: int, p: PackedFloat32Array) -> void:
+	if which != 0:
+		return
+	var e := int(p[0])
+	var k := p.slice(3, 11)
+	match e:
+		5: k = PackedFloat32Array([0.33, k[0], k[1], k[2], k[3], k[5], k[6], k[7]])
+		6: k = PackedFloat32Array([0.33, 0.3 + 0.6 * k[0], k[2], k[3], k[4], k[5], 0.0, k[7]])
+		7: k = PackedFloat32Array([0.33 + 0.33 * k[4], 0.0, k[0], k[1] * 0.8, k[2], 0.0, 0.0, k[7] * 0.5])
+		8: k = PackedFloat32Array([0.95, 0.5 + 0.4 * k[6], k[2], k[3], 0.0, k[5], 0.0, k[7]])
+		9: k = PackedFloat32Array([0.2, 1.0, 0.4, 0.1, 0.0, 0.0, 0.0, 0.0])
+		10: k = PackedFloat32Array([0.0, 1.0, k[1], 0.0, 0.0, 0.0, 0.0, 0.0])
+		11: k = PackedFloat32Array([k[4], 0.2, k[2], k[6], k[7], 0.0, 0.0, k[3]])
+	e = [0, 1, 2, 3, 4, 0, 0, 0, 0, 3, 4, 0][clampi(e, 0, 11)]
+	var slot := int(p[1])
 	lock.lock()
 	synth.set_engine(e)
-	for f in fx:
-		f.set_type(type)
-	lock.unlock()
-	set_patch_knobs(k, env, mot, fxp)
-
-
-func set_patch_knobs(k: PackedFloat32Array, env: PackedFloat32Array, mot: PackedFloat32Array, fxp: PackedFloat32Array) -> void:
-	lock.lock()
 	synth.set_sound(k)
-	synth.set_env(env)
-	synth.set_motion(mot)
+	synth.set_env(p.slice(11, 15))
+	synth.set_motion(p.slice(15, 19))
 	for f in fx:
-		f.set_params(fxp)
+		f.set_type(int(p[23]) if int(p[23]) <= Fx.SWEEP else 0)
+		f.set_params(p.slice(24, 28))
+	if _samples.has(slot) and slot != _sample_slot:
+		_sample_slot = slot
+		synth.set_sample(_samples[slot])
 	lock.unlock()
 
 
+## The kind is left out: here every pad has its own kind of drum.
 func set_drum(d: int, p: PackedFloat32Array) -> void:
-	var hit := Drums.render_hit(d, p)
+	var knobs := p.slice(1, 5)
+	var hit := Drums.render_hit(d, knobs)
 	lock.lock()
-	drums.set_params(d, p, hit)
+	drums.set_params(d, knobs, hit)
 	lock.unlock()
 
 
-func set_sample(data: PackedFloat32Array) -> void:
-	lock.lock()
-	synth.set_sample(data)
-	lock.unlock()
+var _samples := {}
+var _sample_slot := -1
+
+func set_slot_sample(i: int, data: PackedFloat32Array) -> void:
+	_samples[i] = data
+	if i == _sample_slot or _sample_slot < 0:
+		_sample_slot = i
+		lock.lock()
+		synth.set_sample(data)
+		lock.unlock()
 
 
-func get_sample() -> PackedFloat32Array:
-	lock.lock()
-	var s := synth.sample.slice(0, synth.sample_len)
-	lock.unlock()
-	return s
+func slot_sample(i: int) -> PackedFloat32Array:
+	return _samples.get(i, PackedFloat32Array())
 
 
 func set_mix(t: int, level: float, pan: float, mute: bool) -> void:
@@ -232,9 +255,34 @@ func set_mix(t: int, level: float, pan: float, mute: bool) -> void:
 	lock.unlock()
 
 
-func set_patterns(list: Array) -> void:
+## Patterns arrive packed, see core/patterns.gd. This engine plays their first bar and track A.
+func set_pattern_drums(i: int, f: PackedFloat32Array) -> void:
+	var fresh: Array = empty_pattern()["drums"]
+	for at in range(0, f.size(), 6):
+		if int(f[at + 1]) < Cfg.STEPS:
+			var row: PackedInt32Array = fresh[int(f[at])]
+			row[int(f[at + 1])] = int(f[at + 2])
+			fresh[int(f[at])] = row
 	lock.lock()
-	patterns = list
+	patterns[i]["drums"] = fresh
+	lock.unlock()
+
+
+func set_pattern_notes(i: int, lane: int, f: PackedFloat32Array) -> void:
+	if lane != 0:
+		return
+	var fresh: Array = empty_pattern()["notes"]
+	var at := 0
+	while at < f.size():
+		var count := int(f[at + 1])
+		if int(f[at]) < Cfg.STEPS:
+			var ns := PackedInt32Array()
+			for q in count:
+				ns.append(int(f[at + 8 + q]))
+			fresh[int(f[at])] = {"n": ns, "len": f[at + 3], "vel": f[at + 2]}
+		at += 8 + count + 2 * int(f[at + 7])
+	lock.lock()
+	patterns[i]["notes"] = fresh
 	lock.unlock()
 
 
@@ -333,6 +381,16 @@ func export_pcm(blocks: int) -> PackedByteArray:
 
 
 # nothing to do here without the fast engine
+func set_pattern_shape(_i: int, _numbers: PackedFloat32Array) -> void: pass
+func set_song(_numbers: PackedFloat32Array) -> void: pass
+func steps_now() -> PackedFloat32Array: return PackedFloat32Array([cur_step, cur_step, -1, -1, -1, -1, -1])
+func set_slot_beat(_i: int, _numbers: PackedFloat32Array) -> void: pass
+func set_wave(_i: int, _points: PackedFloat32Array) -> void: pass
+func patch_loudness(_which: int, _note: int) -> PackedFloat32Array: return PackedFloat32Array([0.3, 0.1, 0.1, 0.0])
+func drum_kind(_kind: int, _t: float, _d: float, _o: float) -> PackedFloat32Array: return PackedFloat32Array()
+func set_part(_part: int, _field: int, _v: float) -> void: pass
+func set_pump(_amount: float, _beats: float, _every_beat: bool) -> void: pass
+func set_rack2(_knobs: PackedFloat32Array) -> void: pass
 func fam_note_on(_n: int, _v: float, _u: float) -> void: pass
 func fam_note_off(_n: int) -> void: pass
 func fam_kick(_v: float, _s: float, _a: bool = false) -> void: pass
@@ -787,7 +845,7 @@ var _saved := {}
 
 ## Freeze the live engine and get ready to render from `from` as fast as the
 ## computer can go. Call export_block() repeatedly, then export_end().
-func export_begin(from: int, use_loop: bool) -> void:
+func export_begin(from: int, use_loop: bool, _parts: int = 0) -> void:
 	lock.lock()
 	offline = true
 	_saved = {

@@ -7,3 +7,7 @@
 /export/
 *.pck
 
+
+# the name and password of your Wi-Fi
+/hardware/knob_box/secrets.h
+/hardware/fruit_keys/secrets.h

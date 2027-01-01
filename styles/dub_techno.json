@@ -1,0 +1,52 @@
+{
+	"name": "Dub techno",
+	"family": "Techno",
+	"order": 320,
+	"bpm": 120,
+	"key": "C",
+	"scale": "minor",
+	"space": 0.6,
+	"room": 0.95,
+	"about": "Berlin: one chord, dropped into an echo, and the rest of the night to listen to it.",
+	"kit": "Basement",
+	"drums": {"kick": {"kind": "Boom Kick", "tune": 0.5, "decay": 0.3, "tone": 0.2, "level": 0.85}, "hat": {"level": 0.4}, "open": {"level": 0.36}},
+	"tracks": {
+		"A": {"sound": "Deep Sub", "level": 0.82, "send": 0.2},
+		"B": {"sound": "Dub Stab", "level": 0.8, "width": 0.8, "send": 1.4},
+		"C": {"sound": "Night Air", "level": 0.42, "width": 0.9}
+	},
+	"pump": [0.4, 0.7, "kick"],
+	"patterns": [
+		{
+			"name": "Deep",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"hat":   ["....o.......o..o", "....o.......o..."],
+				"snare": "....o.......o..."
+			},
+			"A": ["C1:4 .:6 C1:2 .:4", "C1:4 .:4 Eb1:2 .:2 Bb0:4"],
+			"B": [".:3 C4+Eb4+G4 .:12", ".:6 C4+Eb4+G4 .:3 C4+Eb4+Bb4o .:5"]
+		},
+		{
+			"name": "Deeper",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"open":  "..x...x...x...x.",
+				"extra": ["...........x....", "......x....x...."],
+				"snare": "....o.......o..."
+			},
+			"A": ["C1:4 .:6 C1:2 .:4", "Ab0:4 .:4 Bb0:2 .:6"],
+			"B": [".:3 C4+Eb4+G4 .:12", ".:3 C4+Eb4+Ab4 .:6 Bb3+D4+F4 .:5"],
+			"C": ["G4+C5:32"]
+		}
+	],
+	"chain": [
+		["Mist", 2, 8, {"off": "drums a", "filter": "opens"}],
+		["Deep", 1, 16],
+		["Deeper", 2, 16],
+		["Deep again", 1, 16, {"filter": "closes"}]
+	]
+}

@@ -1,0 +1,62 @@
+{
+	"name": "Future bass",
+	"family": "Big rooms",
+	"order": 420,
+	"bpm": 150,
+	"key": "Eb",
+	"scale": "major",
+	"swing": 0.0,
+	"space": 0.32,
+	"room": 0.7,
+	"about": "Trance's wide saws, dubstep's slow drums, and a wobble that makes the chords swim.",
+	"kit": "Boom Box",
+	"drums": {"snare": {"kind": "Big Snare", "tune": 0.5, "decay": 0.4, "tone": 0.6, "level": 0.85}, "clap": {"kind": "Fingers", "level": 0.6}},
+	"tracks": {
+		"A": {"sound": "Deep Sub", "level": 0.84},
+		"B": {"sound": "Super Saw", "level": 0.8, "width": 0.9, "mot": {"0": 0.6, "2": 0.55}, "k": {"2": 0.7}, "fx": 7, "fxp": {"0": 0.3, "1": 0.55, "2": 0.6, "3": 0.35}},
+		"C": {"sound": "Glass Pluck", "level": 0.56, "width": 0.5},
+		"D": {"sound": "Diva Stab", "level": 0.62, "width": 0.4}
+	},
+	"pump": [0.8, 0.9, "kick"],
+	"patterns": [
+		{
+			"name": "Drop",
+			"bars": 4,
+			"drums": {
+				"kick":  ["x.....x.........", "x.....x...x....."],
+				"snare": "........x.......",
+				"hat":   "x.x.x.x.x.xxx2x3",
+				"clap":  "..x...x...x...x."
+			},
+			"A": ["Ab1:12 .:4", "Bb1:12 .:4", "G1:12 .:4", "C2:8 Bb1:8"],
+			"B": [
+				"Ab3+C4+Eb4+G4:6 Ab3+C4+Eb4+G4:6 Ab3+C4+Eb4+G4:4",
+				"Bb3+D4+F4+Ab4:6 Bb3+D4+F4+Ab4:6 Bb3+D4+F4+Ab4:4",
+				"G3+Bb3+D4+F4:6 G3+Bb3+D4+F4:6 G3+Bb3+D4+F4:4",
+				"C4+Eb4+G4+Bb4:6 C4+Eb4+G4+Bb4:4 Bb3+D4+F4:6"
+			],
+			"D": [".:12 G4 . Bb4 .", "C5:2 .:10 Bb4 . G4 .", "F4:2 .:10 G4 . Bb4 .", "G4:2 .:4 C5 . Bb4 . G4:2 .:4"]
+		},
+		{
+			"name": "Bedroom",
+			"bars": 4,
+			"drums": {
+				"clap":  "....x.......x..."
+			},
+			"C": [
+				"G5 . Eb5 . C5 . Eb5 . G5 . Eb5 . Bb5 . G5 .",
+				"F5 . D5 . Bb4 . D5 . F5 . D5 . Ab5 . F5 .",
+				"F5 . D5 . Bb4 . D5 . F5 . D5 . G5 . F5 .",
+				"G5 . Eb5 . C5 . Eb5 . Bb5 . G5 . Eb5 . D5 ."
+			],
+			"B": ["Ab3+C4+Eb4+G4:16", "Bb3+D4+F4+Ab4:16", "G3+Bb3+D4+F4:16", "C4+Eb4+G4+Bb4:16"]
+		}
+	],
+	"chain": [
+		["Bedroom", 2, 8, {"filter": "opens"}],
+		["Build", 2, 8, {"end": "Build"}],
+		["Drop", 1, 16, {"end": "Fill, crash"}],
+		["Bedroom 2", 2, 8, {"filter": "opens", "end": "Build"}],
+		["Drop 2", 1, 16]
+	]
+}

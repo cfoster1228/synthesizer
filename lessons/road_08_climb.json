@@ -1,0 +1,58 @@
+{
+	"id": "road_08_climb",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "The climb",
+	"minutes": 7,
+	"summary": "A trance song is a mountain. Learn its shape, and build the last steep bit yourself.",
+	"steps": [
+		{
+			"say": "Here is a whole trance song from above: every row a part, every column a bar. Press PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["style", "trance"], ["section", 1], ["song_loop", false]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Things come and go in eights and sixteens, so dancers always know when. Tap the part called Breakdown, down here or on the screen.",
+			"wait": {"chosen": 4},
+			"do": [["mode", "song"]],
+			"controls": ["song_strip"],
+			"after": "No drums. Everybody stops and listens."
+		},
+		{
+			"say": "During the breakdown a filter opens over everything, a little more with every bar. Dark at first, then brighter and brighter.",
+			"wait": "next",
+			"do": [["go", 33], ["play"]]
+		},
+		{
+			"say": "And now the last bars. Listen for three things: a snare that keeps doubling, noise that rises, and one beat of nothing.",
+			"wait": {"song_at": 5},
+			"do": [["go", 43], ["play"]],
+			"after": "That beat of silence is the best part. You fall into it."
+		},
+		{
+			"say": "I took the climb out: this Breakdown just ends. Put it back: turn FILTER to \"Opens\" and ENDING all the way to \"Build\".",
+			"wait": {"chosen": 4, "sweep": 1, "ending": ["Build"]},
+			"do": [
+				["stop"],
+				["section", 4],
+				["ending", 4, "Nothing"],
+				["filter", 4, 0],
+				["page", "SECTION"]
+			],
+			"controls": ["knob3", "knob4"]
+		},
+		{
+			"say": "PLAY the last bars of it and wait for the peak.",
+			"wait": {"song_at": 5},
+			"do": [["go", 43]],
+			"controls": ["play"],
+			"after": "You built that. The recipe for the roll: snares on the beat, then twice as many, then twice as many again."
+		},
+		{
+			"say": "One thing about the ends of the song: they are almost empty on purpose. A DJ needs plain beats to blend one record into the next.",
+			"wait": "next",
+			"do": [["go", 65], ["play"]]
+		}
+	]
+}

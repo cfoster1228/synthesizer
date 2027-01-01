@@ -11,10 +11,10 @@ manual is the reference for when you want to look something up.
 │ DRUM  ├───────────────────────┬──────────────────────────────┤  PLAY │
 │ FAM   │        screen         │   page  page  page  page     │  STOP │
 │ SEQ   │ (tap it for visuals)  │   knob  knob  knob  knob     │  LOOP │
-│ TAPE  ├───────────────────────┴──────────────────────────────┤ CLICK │
-│ FX    │  a row of controls that changes with the mode        │ tempo │
-│ MIX   ├──────────────────────────────────────────────────────┤  MENU │
-│       │  piano keys, drum pads, FAM's steps or the FX pads   │       │
+│ SONG  ├───────────────────────┴──────────────────────────────┤ CLICK │
+│ TAPE  │  a row of controls that changes with the mode        │ tempo │
+│ FX    ├──────────────────────────────────────────────────────┤  MENU │
+│ MIX   │  keys, pads, steps, the song, or the faders          │       │
 └───────┴──────────────────────────────────────────────────────┴───────┘
 ```
 
@@ -35,23 +35,43 @@ shows ten white keys. MENU, Set-up makes them wider or narrower. The phone's
 back gesture closes whatever is open. Going back twice leaves a lesson, and
 twice more leaves the app, so an accidental swipe while playing does nothing.
 
-## The seven modes
+## How it fits together
+
+Everything you play is one of eight **parts**: the drums, four note tracks
+(**A, B, C, D**), FAM's voice, its kick, and your own hands on the keys. The
+drums, the tracks and FAM live in **patterns** of one, two or four bars.
+**SONG** strings patterns into a whole piece, **MIX** has a fader for every
+part. The **tape** is the other way to work: it records what you hear, layer on
+layer, like a cassette recorder. Use either, or both.
+
+Not sure where to begin? **MENU, Styles** opens finished little pieces, from
+jungle to trance. Take one apart.
+
+## The eight modes
 
 ### SYNTH: play and shape sounds
 
 | Control | What it does |
 |---|---|
-| SOUND | Eight sounds per project. Tap the name for the list, and to change how the sound is made |
-| EFFECT | Off, Echo, Chorus, Crush, Sweep |
+| SOUND | The eight sounds of this project. Tap the name for the list of 72, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
+| EFFECT | One effect of ten. A second one waits on the page EFFECT 2 |
 | OCTAVE | Slides the keys lower or higher |
 | LOCK | Scale lock: keys outside the scale play the nearest scale note |
 | KEY, SCALE | The home note and scale. LOCK, CHORD, and all of FAM follow them |
 | CHORD | Off, three-note chords, four-note chords from one key |
 
-Knob pages: **SOUND** (and **MORE** on Saw Mill) are the sound's own knobs.
-**ENVELOPE** is Attack, Decay, Sustain, Release. **MOTION** is Speed (of the
-wobble), Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide
-(sliding between notes). **EFFECT** holds the knobs of the chosen effect.
+When the chosen sound belongs to a track of the pattern, the box says so
+("Sound of track B"), and what you change is heard there too.
+
+Knob pages: **SOUND** (and **MORE**) are the sound's own knobs. **ENVELOPE**
+is Attack, Decay, Sustain, Release. **MOTION** is Speed (of the wobble),
+Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide (sliding
+between notes). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
+which come one after the other. **ARP** takes the keys you hold and plays them
+one after the other: up, down, both, by dice, in the order you pressed them,
+or all together as a rhythm. While it is off, **Keys** next to it decides whether
+notes may sound together ("Many") or only one at a time ("One"), as on old synths:
+a new note takes over from the one before.
 
 | How the sound is made | Knobs | Good for |
 |---|---|---|
@@ -60,28 +80,61 @@ wobble), Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide
 | **String** | Bright, Sustain, Pick, Twin | Guitar, harp and koto-like plucks |
 | **Pipes** | Sub, Main, Octave, Fifth | Organs, soft flutes |
 | **Sampler** | Start, Length, Tune, Loop | Voices, noises, anything you record |
+| **Draw** | Fat, Cutoff, Reso, Snap; MORE: Bend, Sub, Noise, Drive | Draw a wave on the screen with a finger, and play it |
+| **Storm** | Spread, Blend, Cutoff, Reso; MORE: Snap, Sub, Thin, Drive | Seven saws at once: trance leads and pads |
+| **Acid** | Cutoff, Reso, Snap, Decay; MORE: Wave, Accent, Slide, Bite | One squelching voice for lines with accents and slides |
+| **Swarm** | Buzz, Swoop, Cutoff, Reso; MORE: Swoop time, Low, Crowd, Drive | Rave's hoover, sirens, growls |
+| **Choir** | Vowel, Size, Breath, Crowd | People singing, robots talking |
+| **Chopper** | Slices, Tune, Length, Flip | A drum break or a voice, cut up, one slice on each key |
+| **Duo** | Pitch 2, Mix, Cutoff, Drive; MORE: Wave 1, Wave 2, Reso, Snap | Two waves driven together, the second up to three octaves higher: the storm lead, solid basses |
 
 - *Snap* makes the filter open with each note and close again (plucky).
-- *Sub* adds a pure tone an octave below. *Drive* adds grit.
+- *Sub* adds a pure tone an octave below. *Drive* adds grit. *Thin* takes the
+  bottom away, so a lead doesn't fight the bass.
+- *Pitch 2* in Duo counts half steps ("st"): 7 is a fifth, 12 an octave, 31 two
+  octaves and a fifth.
 - *Ratio* in Glass is how fast the wobbling wave runs compared to the one you
   hear: whole numbers sound sweet, the in-between ones sound like metal.
 - *Twin* adds a second string tuned very slightly sharp.
-- **MENU, Sampler** records from the microphone or loads a WAV file. Middle C
-  plays it as recorded.
+- **MENU, Sampler** records from the microphone or loads a WAV file, for the
+  Sampler (middle C plays it as recorded) or the Chopper. *Chop the beat of
+  this pattern* turns your own drum pattern into a break to cut up.
+
+| Effect | What it does to the sound |
+|---|---|
+| Echo | Repeats in time with the music |
+| Chorus | Several copies, slightly out of tune |
+| Crush | Fewer, coarser numbers: old game consoles |
+| Sweep | A filter that wanders by itself |
+| Phaser | A swirl that moves through it |
+| Fuzz | From warm to broken |
+| Gate | Chops held notes into one of twelve rhythms |
+| Ring | Multiplies it by a tone: bells and robots |
+| Talk | Two filters shaped like a mouth |
+
+**To keep a sound of your own**, open the list, give it a name under *Keep this
+sound* and save. It turns up in every project, under *Mine*.
 
 ### DRUM: pads and patterns
 
-Eight pads: Kick, Snare, Hat, Open Hat (bottom row), Clap, Tom, Tick, Bell
-(top row). Hitting a pad lower down is louder.
+Eight pads, two rows of four. Hitting a pad lower down is louder.
 
 - Tap a pad to select that drum. The 16 step buttons then show its part.
 - Tap a step: off, on, accent (yellow), off.
-- **PATTERN** (top right) switches between eight patterns. While playing, the
-  switch happens at the next bar.
+- **KIT** chooses one of 14 kits, or changes single drums: there are 40 kinds,
+  from a kick for gabber to a cupboard door. Name it and save it to keep it.
+- **GRID** shows the whole beat at once, see [The big grid](#the-big-grid).
+- **PATTERN** (top right) switches between sixteen patterns; tap the number for
+  copy, paste and length. While playing, the switch happens at the next bar.
+  Patterns of two or four bars show one bar at a time; **BAR** goes to the next.
+- **CATCH** writes down what you play: press it, press PLAY, hit the pads.
 - **RUN** mutes or unmutes the drum pattern. **CLEAR** empties it.
-- Knobs: **DRUM** is Tune, Decay, Tone, Level for the selected drum.
-  **GROOVE** is Swing and Tempo. **MAKER** writes a rhythm for the selected
-  drum (see [Makers](#makers)).
+
+Knobs: **DRUM** is Tune, Decay, Tone, Level for the selected drum. **GROOVE**
+is Swing and Tempo. **MAKER** writes a rhythm for the selected drum (see
+[Makers](#makers)). **STEP** is for the step you tapped last: its loudness, two
+to four quick hits instead of one, and its chance (every second time round, a
+coin toss, and so on).
 
 ### FAM: David Amo's voice and kick
 
@@ -156,21 +209,70 @@ knob on the MAKER page to choose one; the other three shape it.
 
 ### SEQ: note patterns
 
-The same 16 steps, for notes played by the current sound.
+Four tracks, **A to D**, each with a sound of its own. **TRACK** goes to the
+next one.
 
 - Tap a step to select it, then play a note or chord: it is written into the
   step and the selection moves on. Tap the selected step again to deselect.
-- **STEP** page: Length (how many steps the note lasts) and Loudness for the
-  selected step.
 - **ERASE STEP** clears the selected step. With nothing selected the button
-  reads **CLEAR** and empties the note pattern.
+  reads **CLEAR** and empties the track.
+- **GRID**, **CATCH**, **PATTERN** and **BAR** work as in DRUM.
+
+| Page | For the selected step |
+|---|---|
+| **STEP** | How many steps the note lasts, loudness, repeats, chance |
+| **FEEL** | Accent (louder and brighter), Slide (runs into the next note), and a filter setting for this step alone |
+
+**TRACK** is about the whole track: which sound it plays, its level and width,
+and after how many steps it starts over. Give two tracks different lengths
+and they slide past each other. **GROOVE** is Swing and Tempo.
 
 Scale lock and chord mode apply while you write.
+
+#### The big grid
+
+One bar, large enough to draw in. In DRUM every row is a drum, in SEQ every row
+is a note of the scale; the home note has a green row.
+
+- Tap a square to put something there, tap again to change it or take it away.
+- Draw sideways: in DRUM that paints a row of hits, in SEQ it makes the note
+  longer. Several notes above each other are a chord.
+- Below the notes are two rows of their own for **ACCENT** and **SLIDE**.
+- A tap on a name plays it.
+- **VARY** changes the beat a little, **UNDO** takes back the last changes,
+  **1 BAR** makes the pattern two or four bars long.
+- **LOWER** and **HIGHER** move the window. A mark at the edge means there are
+  notes outside it.
+
+### SONG: patterns in a row
+
+A song is a row of **sections**. Each one plays a pattern for a number of bars.
+Tap a block to work on it. PLAY plays the song from there.
+
+| Control | What it does |
+|---|---|
+| DRUMS, A to D, FAM, KICK | Who plays in this section. Dark ones rest |
+| ADD, COPY, DELETE, arrows | New section, the same again, away with it, earlier or later |
+| NAME | Its name, and everything about its end |
+| LOOP | Stay in the chosen section |
+
+| Knob | |
+|---|---|
+| Pattern, Bars | What it plays, and for how long: 1 to 32 bars |
+| Filter | Opens or closes over everything but the drums, bit by bit |
+| Ending | How it leads into the next section |
+
+Endings: *Fill* (drums in the last half bar), *Crash* (a cymbal on the next
+"one"), both, *Cut* (the last beat is silent), *Roll* (a snare that gets faster
+and faster), *Rise* (noise that climbs), and *Build*, which is all of it.
+
+You don't need more patterns than you have ideas: the same pattern with the
+drums resting, a filter opening and a Build at the end is a breakdown.
 
 ### TAPE: record and layer
 
 Four mono tracks. What goes onto a track is everything you hear *live*: your
-playing, the drums, FAM, the note pattern. Tracks that are already playing
+playing, the drums, the note tracks, FAM. Tape tracks that are already playing
 are not re-recorded.
 
 | Control | What it does |
@@ -202,8 +304,21 @@ melody on track 4; balance in MIX; perform the FX; export.
 
 ### FX: play the whole mix
 
-Twelve effects from FM-KICK, on pads. Each works on everything you hear, for
-as long as you hold it. Hold several at once.
+Two dozen effects, on pads. Each works on everything you hear, for as long as
+you hold it. Hold several at once. The first dozen comes from David Amo's
+FM-KICK; **PADS 1** turns the page to the second, made for the ends of phrases.
+
+| Second dozen | |
+|---|---|
+| RISER, BOOM | Something is coming; something has arrived |
+| STOP | Pulls the record player's plug |
+| BACK, FREEZE, ROLL | The last moment backwards, standing still, or repeated faster and faster |
+| THIN, PITCH, TALK | Without its bass, higher or lower, through a mouth |
+| PUMP | Ducks on every beat |
+| VINYL | An old, dusty record |
+| CUT | Silence, for as long as you hold it |
+
+RISER, then CUT, then BOOM on the "one": that's a drop.
 
 - The knobs belong to the last pad you touched.
 - **STAY ON** keeps pads down after you lift your finger; tap one again to
@@ -217,20 +332,28 @@ as long as you hold it. Hold several at once.
 
 ### MIX: balance
 
-Pages: **LEVELS** (four track levels), **PAN** (left to right), **MASTER**
-(Volume, Space, Room, Tempo). *Space* is the amount of reverb and *Room* is
-how large the imaginary room is.
+A fader for each of the eight parts, and one for each tape track. Tap a name to
+mute it. The picture shows the stage from the hall: left and right, near and
+far, how wide and how loud.
+
+| Page | |
+|---|---|
+| **LEVELS, PAN** | The four tape tracks |
+| **MASTER** | Volume, Space, Room, Tempo. *Space* is the amount of reverb, *Room* the size of the imaginary room |
+| **PART** | For the part whose fader you touched last: level, pan, width, and how much of it goes into the Space |
+| **PUMP** | Everything melodic gives way when the kick lands and swells back up. How deep, how long, set off by the kick or by every beat, and whether the chosen part obeys |
 
 ## MENU
 
 | Page | |
 |---|---|
-| **Lessons** | Three courses: *Play the instrument*; *Talk about sound*, which has a word list of its own; and *Know the genres*, with maps of whole songs. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Lessons** | Four courses: *Play the instrument*; *Talk about sound*, which has a word list of its own; *Know the genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Styles** | 23 small finished pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass. Your project can be written down as one too |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
-| **Export** | A finished stereo WAV of the loop (as many rounds as you choose) or, with LOOP off, of the whole tape. On a phone, **Share** passes it to any other app |
-| **Sampler** | Record from the microphone or load a WAV file |
+| **Export** | A finished stereo WAV: the song from SONG, the loop (as many rounds as you choose) or, with LOOP off, the whole tape. For other music programs also every part as its own WAV, in one zip, and the notes as a MIDI file. On a phone, **Share** passes it to any other app |
+| **Sampler** | Record from the microphone, load a WAV file, or chop up your own beat. Each of the eight sounds can hold its own recording |
 | **Mods** | Visuals, colors, and your own screens: write and change them right there. See the [modding guide](MODDING.md) |
-| **Set-up** | Width of the keys, buzzing, the sound delay, and a nudge for recordings that land off the beat |
+| **Set-up** | Width of the keys, buzzing, the sound delay, a nudge for recordings that land off the beat, MIDI, and [home-made controllers](../hardware/README.md) |
 | **About** | Credits and licenses |
 
 Whatever you were working on, tape included, is remembered automatically and
@@ -265,14 +388,20 @@ What the maps show, and where it comes from: [Know the genres](GENRES.md).
 | Key | |
 |---|---|
 | Z / X | Octave down / up |
-| 1 to 8 | Sound (SYNTH), drum (DRUM), pattern (SEQ, FAM), track (TAPE, MIX), finisher (FX) |
+| 1 to 8 | Sound (SYNTH), drum (DRUM), pattern (SEQ, FAM; with Shift 9 to 16), section (SONG), track (TAPE, MIX), finisher (FX) |
 | A S D F G H J K | The eight pads, in DRUM mode |
-| Q W E R T Y, A S D F G H | The twelve pads, in FX mode |
+| Q W E R T Y, A S D F G H | The twelve pads, in FX mode. B turns to the other twelve |
 | Space / Enter / Backspace | Play or stop / record / stop, twice to rewind |
 | Tab | Next knob page |
 | Left / Right | Choose a knob. Up / Down turns it |
+| Ctrl+Z, Ctrl+Y | Take back, and do again: patterns, dice, the last take |
+| Ctrl+C, Ctrl+V | Copy and paste a pattern |
 | Esc | Silence everything |
 | F11 | Full screen |
+
+**A MIDI keyboard** works on a computer without any set-up. Its first four
+knobs become the four knobs on the screen, and notes on channel 10 are the
+drums. (Not on Android: Godot cannot hear MIDI there yet.)
 
 ## Troubleshooting
 
@@ -294,7 +423,8 @@ there. The editor checks a screen before running it and says if something is
 wrong.
 
 **"The fast sound engine could not be loaded"** (in Set-up, on a computer).
-Sprocket then plays through its original engine, written in GDScript, which
-has everything except FAM and the FX pads. See
+Sprocket then plays through its original engine, written in GDScript: five
+ways of making sounds, one note track, drums and tape, but no SONG, FAM,
+styles or FX pads. See
 [DESIGN.md](DESIGN.md#the-two-sound-engines) for which systems have a
 compiled one.

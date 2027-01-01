@@ -1,0 +1,57 @@
+{
+	"name": "Jungle",
+	"family": "Where you are",
+	"order": 10,
+	"bpm": 165,
+	"key": "A",
+	"scale": "minor",
+	"space": 0.3,
+	"about": "A chopped drum break at full speed over a bass at half speed.",
+	"kit": "Dusty Crate",
+	"tracks": {
+		"A": {"sound": "Reese", "level": 0.8},
+		"B": {"sound": "Break Chopper", "level": 0.7, "send": 0.3},
+		"C": {"sound": "Night Air", "level": 0.42, "width": 0.6},
+		"D": {"sound": "Rave Stab", "level": 0.55, "width": 0.3}
+	},
+	"patterns": [
+		{
+			"name": "Break",
+			"bars": 2,
+			"drums": {
+				"kick":  "x.........x....."
+			},
+			"A": ["A1:6 .:2 A1:2 C2:2 .:4", "G1:6 .:2 G1:2 A1:4 .:2"],
+			"B": ["C3:2 C#3:2 D3:2 D#3:2 E3:2 F3:2 D3:2 D#3:2", "C3:2 C#3:2 D3 D3 D#3:2 D3:2 F3:2 A#3:2 B3:2"],
+			"C": ["A3+C4+E4+B4:16", "G3+B3+D4+A4:16"],
+			"D": [".:16", ".:10 A3+C4+E4:2 .:4"]
+		},
+		{
+			"name": "Rolling",
+			"bars": 2,
+			"drums": {
+				"kick":  "x.........x..x..",
+				"bell":  "x.x.x.x.x.x.x.x."
+			},
+			"A": ["A1:4 .:2 A1:2 .:2 E1:2 G1:4", "A1:4 .:2 C2:2 .:2 B1:2 G1:4"],
+			"B": ["C3:2 C#3:2 D3:2 D#3:2 D3:2 F3:2 G#3:2 B3:2", "G#3:2 A3:2 D3 D3 D#3:2 C3:2 F3 F3 A#3 B3 B3 B3"],
+			"C": ["A3+C4+E4+B4:16", "F3+A3+C4+G4:16"],
+			"D": ["A3+C4+E4:2 .:14", ".:16"]
+		},
+		{
+			"name": "Air",
+			"bars": 2,
+			"drums": {
+				"bell":  "x...x...x...x..."
+			},
+			"C": ["A3+C4+E4+B4:16", "F3+A3+C4+G4:16"]
+		}
+	],
+	"chain": [
+		["Air", 3, 4, {"filter": "opens", "end": "Fill, crash"}],
+		["Break", 1, 8, {"off": "d"}],
+		["Drop", 2, 8, {"end": "Crash"}],
+		["Breathe", 3, 4, {"end": "Fill, crash"}],
+		["Drop 2", 2, 8]
+	]
+}

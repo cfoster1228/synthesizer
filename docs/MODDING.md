@@ -1,19 +1,22 @@
 # Modding guide
 
-Sprocket is meant to be taken apart. There are three easy things to add
-without touching the rest of the project, and everything else can be read and
-changed too.
+Sprocket is meant to be taken apart. There are six easy things to add without
+touching the rest of the project, and everything else can be read and changed
+too.
 
 | You want to... | Write a... | Put it in |
 |---|---|---|
 | Draw your own screen | `.gd` script | `mods/screens/` |
 | Recolor the device | `.json` theme | `mods/themes/` |
 | Teach something | `.json` lesson | `mods/lessons/` |
+| Write a piece of music as text | `.json` style | `mods/styles/` |
+| Keep a sound, or a drum kit | `.json` sound, kit | `mods/sounds/`, `mods/kits/` |
 
 ## Right on the device
 
 Open **MENU, Mods**. Under *Your own files* you can start a new screen or a
-new set of colors, tap a file to edit it, and press **Save and run**. If there
+new set of colors, write your project down as a style, tap a file to edit it,
+and press **Save and run**. If there
 is a mistake, Sprocket says so and keeps the old screen running. **Send**
 passes a file to somebody else; **Add a file** takes one in. (A screen is a
 program. Only add ones from people you trust.)
@@ -95,6 +98,8 @@ Override any of these. All are optional.
 | `update(dt)` | Every frame; `dt` is seconds since the last one |
 | `draw(c)` | Every frame; paint here |
 | `touch(pos, pressed)` | The screen was tapped |
+| `catches(pos) -> bool` | Say `true` where a finger should draw or push something: then `touch` and `drag` get it, and a tap there doesn't flip to the visual |
+| `drag(pos)` | That finger moved |
 
 Things you can read:
 
@@ -106,7 +111,7 @@ Things you can read:
 | `level()` | How loud the output is, 0 to 1 |
 | `notes()` | MIDI numbers of the notes sounding now |
 | `bpm()`, `is_playing()` | Tempo and whether the transport is running |
-| `pads_held()` | The FX pads sounding now, as a list of numbers from 0 to 11 |
+| `pads_held()` | The FX pads sounding now, as a list of numbers: 0 to 11, and 12 to 23 for the second dozen |
 | `app` | The whole instrument: `app.song` is the project, `app.engine` the audio engine |
 
 Drawing helpers:
@@ -134,8 +139,9 @@ Use the theme colors where you can, so your screen follows the chosen theme.
 list. Return one of these instead and your script takes over that job:
 
 ```
-"synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"
-"drum"  "fam"  "seq"  "tape"  "fx"  "mix"  "map"
+"synth:sawmill"  "synth:glass"  "synth:string"  "synth:pipes"  "synth:sampler"  "synth:draw"
+"synth:storm"  "synth:acid"  "synth:swarm"  "synth:choir"  "synth:chopper"  "synth:duo"
+"drum"  "fam"  "seq"  "song"  "tape"  "fx"  "mix"  "map"
 ```
 
 ```gdscript
@@ -145,7 +151,7 @@ func kind() -> String:
 
 Delete or rename the file and reload to get the original back. The built-in
 versions are in `mods/screens/` to copy from; `tape.gd` shows how to read the
-tape position and the track pictures. `"map"` is what the screen shows next to a
+tape position and the track pictures, `synth_draw.gd` how to draw with a finger. `"map"` is what the screen shows next to a
 map of a song in the lessons; `app.song_map` and `app.map_bar()` tell it where we are.
 
 ### If it doesn't appear
@@ -230,10 +236,11 @@ Each step can have:
 | `keys` | Keys to light up (MIDI numbers). Filled in automatically from `wait` |
 | `hide_keys` | `true` to not light the answer |
 | `pads`, `steps` | Drum pads (0 to 7) and step buttons (0 to 15) to light up |
-| `fx` | FX pads (0 to 11) to light up |
+| `fx` | FX pads (0 to 11, on the page that is open) to light up |
+| `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick` or `section` |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map` |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`, `catch`; in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -285,6 +292,19 @@ Several can be combined; all must be true.
 | `{"leafed": 3}`, `{"shown": ["m10", "m13"]}` | Three other maps were looked at; one of these is showing |
 | `{"cells": {"0": [0, 1, 1, null]}}` | On an empty map, layer 0 is off, on, on, and anything in the last column |
 | `{"copied": true}` | COPY was pressed |
+| `{"hear": "drums a"}`, `{"silent": "b"}` | Those parts are on / muted in MIX: `drums`, `a`, `b`, `c`, `d`, `fam`, `kick`, `keys` |
+| `{"no_drum_steps": {"0": [4, 12]}}` | Nothing on those steps |
+| `{"hits": 8}` | The pattern has eight drum hits |
+| `{"note_track": "b"}`, `{"grid": true}`, `{"pattern": 2}`, `{"bars_long": 2}`, `{"bank": 2}` | That track, the big grid, that pattern (1 is the first), that length in bars, that page of FX pads |
+| `{"note_steps": [2, 6]}`, `{"of": [45]}` | The current track has notes on these steps / and none but these, in any octave |
+| `{"line_notes": 3}`, `{"note_accents": 2}`, `{"slides": 1}` | So many different notes, accents, slides on the current track |
+| `{"sound": "Acid Line"}`, `{"kit": "Trance"}`, `{"kind": [0, [9, 11]]}` | That sound or kit is chosen; pad 0 has one of these kinds of drum |
+| `{"sound_changed": "Warm Keys"}`, `{"kit_changed": "Sprocket"}` | Any other than this one |
+| `{"sections": 4}`, `{"song_bars": 32}`, `{"chosen": 2}` | The song has so many sections / bars; section 2 is chosen (1 is the first) |
+| `{"ending": ["Build"]}`, `{"sweep": 1}`, `{"rests": "drums"}`, `{"arranged": true}` | About the chosen section: how it ends, its filter (1 opens, 2 closes), who rests. `arranged`: somewhere in the song a part rests and somewhere there is an ending |
+| `{"song_at": 3}`, `{"any_song_at": true}` | The song is playing and has come to section 3 / to its last one |
+| `{"arp_on": true}`, `{"held": 3}` | The arpeggiator is on; three keys are down at once |
+| `{"pump_above": 0.5}`, `{"swing_above": 0.2}` | The pump and the swing are at least that strong |
 
 ### `do` instructions
 
@@ -303,6 +323,16 @@ For FAM and the effects: `part`, `lane`, `surface`, `fam_on`, `kick_on`,
 amount 0 to 127 with 64 in the middle),
 `unplug`, `dice_seed`, `select_fx`, `fx_latch`, `clear_fx`, `finishers_off`.
 
+For tracks, songs and styles: `style` (id, pattern from 1, and the parts to hear, such as
+`"drums a"`: loads a piece from `styles/`), `parts` (`"drums a"`, or `""` for all),
+`note_track` (`"a"`), `notes` (`"a"`, a line in [the words of a style](#4-styles)), `beat`
+(`"kick"`, `"x...x...x...x..."`), `bars`, `sound`, `kit`, `swing`, `arp` (kind, speed,
+octaves, length), `turn` (knob of the sound, 0 to 7, value), `shape` (`"env"`, `"mot"`,
+`"fxp"` or `"fxp2"`, which one, value), `mono` (true: one note at a time), `part_level`, `width` (part, value), `pump` (how
+deep, how long in beats, `"kick"` or `"beat"`), `grid`, `bank` (1 or 2), `select_part`,
+`section` (go there, 1 is the first), `go` (to a bar of the song), `ending` (section, how),
+`filter` (section, 0 to 2), `song_loop`, and `fresh`: an empty instrument.
+
 For listening lessons: `names` (what is on each tape track; also empties the tape),
 `tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
 it, the last three optional), `level` (track, 0 to 1; glides), `pan` (track, -1 to 1),
@@ -315,8 +345,8 @@ those, looped, without a map), `map` (name, and if you like a list of names to l
 through: a map without sound), `stay` (first bar, bars: loops them), `run` (bar: plays on
 from there to the end), `mark` (first bar, bars: points at them; `["mark"]` stops).
 
-A lesson can also have `"course": "sound"` or `"course": "genres"` to appear in the second
-or third course, and an `"ending"`, said after the last lesson.
+A lesson can also have `"course": "sound"`, `"genres"` or `"road"` to appear in the second,
+third or fourth course, and an `"ending"`, said after the last lesson.
 
 The built-in lessons in `lessons/` use all of these.
 
@@ -353,20 +383,114 @@ tempos: `from`, `to`, `ticks`, and a `play` for each row (song, first bar, bars)
 
 ---
 
-## 4. Going further
+## 4. Styles
+
+A style is a whole small piece of music written down as text: tempo, drums, sounds,
+patterns, and the order they come in. MENU, Styles lists the ones in `styles/` and
+your own. The quickest start is **This project as a style** in MENU, Mods: it writes
+down what you have, and you can read it, change it and press *Save and run* to
+hear the difference. A small one:
+
+```json
+{
+	"name": "Kitchen techno",
+	"about": "Pots, pans and one bass note.",
+	"bpm": 132, "key": "A", "scale": "minor", "swing": 0.1, "space": 0.3,
+	"kit": "Kitchen",
+	"drums": {"kick": {"kind": "Stomp Kick", "level": 0.9}},
+	"tracks": {
+		"A": {"sound": "Deep Sub", "level": 0.8},
+		"B": {"sound": "Dub Stab", "level": 0.6, "width": 0.5, "k": {"2": 0.4}}
+	},
+	"pump": [0.5, 0.6, "kick"],
+	"patterns": [
+		{"bars": 1, "drums": {"kick": "x...x...x...x...", "hat": "..x...x...x...x."}, "A": ". . A1 . . . A1 . . . A1 . . . A1 ."},
+		{"bars": 2, "drums": {"kick": "x...x...x...x...", "clap": ["....x.......x...", "....x.......x.x2"]},
+			"A": ". . A1 . . . A1~ C2 . . A1 . . . G1! .",
+			"B": [".:6 A3+C4+E4:2 .:8", ".:16"]}
+	],
+	"chain": [["Beat", 1, 8, {"end": "Fill"}], ["Stabs", 2, 16, {"filter": "opens", "end": "Build"}], ["All", 2, 16]]
+}
+```
+
+**Drums** have one sign for each step; spaces and `|` are only for the eye. The rows are
+`kick`, `snare`, `hat`, `open`, `clap`, `tom`, `extra` and `bell`, whatever the kit puts there.
+
+| Sign | |
+|---|---|
+| `.` | Nothing |
+| `x` `X` `o` | A hit, a loud one, a quiet one |
+| `2` `3` `4` | That many quick hits in one step |
+| `?` | A hit half of the time |
+
+**Notes** have one word for each step.
+
+| Word | |
+|---|---|
+| `.` | Nothing |
+| `E2`, `F#3`, `Bb1` | A note |
+| `E2+G2+B2` | A chord |
+| `-` | The note before goes on |
+| `E2:8`, `.:8` | A note, or nothing, for eight steps |
+| `E2!` `E2~` `E2o` | With an accent, sliding into the next one, quiet |
+| `E2x3` `E2?` | Three quick ones, half of the time |
+
+A line that is shorter than its pattern repeats, and a list of lines is read one after
+the other, so you can write a line for each bar.
+
+| Field | Meaning |
+|---|---|
+| `kit`, `drums` | A kit from the list, and changes to single drums: `kind`, `tune`, `decay`, `tone`, `level` |
+| `tracks` | For `A` to `D` a `sound` from the list (or `own`: a whole sound, as in a sound file), `level`, `pan`, `width`, `send` (into the Space), `pump` (0 or 1); `k`, `env`, `mot`, `fxp`, `fxp2` change single knobs, counted from 0; `fx`, `fx2`, `arp`, `mono` as in a sound file |
+| `drums_part`, `keys_part` | The same faders for the drums and your own hands |
+| `pump` | How deep, how long in beats, set off by the `"kick"` or every `"beat"` |
+| `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `fine` holds what the signs can't say; `fam` is FAM's part |
+| `chain` | The song: name, pattern (1 is the first), bars, and if you like `off` (who rests: `"drums a"`), `filter` (`"opens"`, `"closes"`), `end` (`"Fill"`, `"Crash"`, `"Fill, crash"`, `"Cut"`, `"Roll"`, `"Rise"`, `"Build"`) |
+
+Mistakes don't stop a style from opening; MENU, Mods says what it didn't understand.
+Recordings and the tape are not part of a style.
+
+---
+
+## 5. Sounds and kits
+
+*Keep this sound* and *Save this kit* write a file each. You can open and change them
+like everything else:
+
+```json
+{"name": "Rusty saws", "engine": "storm", "octave": 4,
+	"k": [0.5, 0.8, 0.6, 0.1, 0.0, 0.0, 0.2, 0.3], "env": [0.0, 0.4, 0.7, 0.2], "mot": [0.5, 0.0, 0.0, 0.0],
+	"fx": 5, "fxp": [0.2, 0.7, 0.5, 0.5], "fx2": 1, "fxp2": [0.5, 0.4, 0.4, 0.3], "arp": [0, 3, 1, 0.6], "trim": 1.0}
+```
+
+`k` are the knobs of SOUND and MORE in order, `env` and `mot` those of ENVELOPE and
+MOTION, all from 0 to 1. `fx` and `fx2` count through the list of effects (0 is off), `fxp`
+and `fxp2` are their knobs. `arp` is kind, speed, octaves, length. `trim` makes the sound
+as loud as its neighbors. `mono` 1 plays one note at a time. A drawn wave is `wave`, 64 numbers from -1 to 1.
+
+A kit is `{"name": "...", "kit": [[kind, tune, decay, tone, level], ...]}` with eight rows.
+The kinds are numbered as in `KINDS` in `core/sounds.gd`.
+
+---
+
+## 6. Going further
 
 The rest of the project is ordinary Godot, plus a sound engine in C. Good
 places to start reading:
 
 | File | What you can change there |
 |---|---|
-| `core/song.gd` | The eight factory sounds (`PRESETS`) and the list of ways to make a sound |
+| `core/song.gd` | The project, and the list of ways to make a sound |
+| `core/sounds.gd` | The 76 sounds, the kinds of drum and the kits |
+| `core/box.gd` | The words home-made controllers can say |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
 | `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |
 | `core/amo/` | David Amo's factory sounds, dice and rhythm makers |
 | `core/app.gd` | Keyboard layout (`PIANO_KEYS`), default colors, everything the buttons do |
 | `ui/main.gd` | Where every control sits (`arrange()`) |
-| `native/src/synth.c`, `drums.c`, `effects.c` | How each sound, drum and effect is made |
+| `native/src/synth.c`, `voices.c` | How each sound is made |
+| `native/src/drums.c`, `drumkinds.c`, `effects.c`, `rack2.c` | The drums, the effects of a sound, the second dozen FX pads |
+| `native/src/engine.c` | The conductor: patterns, song, mixer, tape, export |
 
 To change the sound itself, edit `native/src/` and run `native/build.sh linux`
 (or `mac`, `windows`, `android`; see the top of that file for what it needs).
@@ -375,9 +499,9 @@ ones for sound code: no waiting, no allocating memory and no printing in
 anything that runs per block.
 
 `core/audio/` still holds the original engine, entirely in GDScript. It is a
-readable version of the same synth, drums, effects and tape, and it is what
-plays when the compiled one can't be loaded. To hear it, start Sprocket with
-`-- --old-engine`.
+readable version of the first five ways to make a sound, the drums, four
+effects and the tape, and it is what plays when the compiled one can't be
+loaded. To hear it, start Sprocket with `-- --old-engine`.
 
 David Amo's files keep his license, the Mozilla Public License 2.0. If you
 pass on a changed version of any file in `native/amo/` or `core/amo/`, the

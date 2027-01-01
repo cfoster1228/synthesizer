@@ -1,0 +1,54 @@
+{
+	"id": "road_10_psy",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "Psytrance",
+	"minutes": 6,
+	"summary": "Three bass notes after every kick, and something strange every few bars.",
+	"steps": [
+		{
+			"say": "Psytrance, 140 to 148 beats a minute. Only the engine at first: kick, bass, bass, bass. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "psytrance", 1, "drums a"]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Every one of those bass notes is very short. Turn DECAY, the second knob, up and hear what happens if they aren't.",
+			"wait": {"knob": 1, "above": 0.45},
+			"do": [["mode", "synth"], ["note_track", "a"], ["page", "ENVELOPE"], ["play"]],
+			"controls": ["knob2"],
+			"after": "Mud. They run into each other and into the kick."
+		},
+		{
+			"say": "Bring it back down until every note stands alone.",
+			"wait": {"knob": 1, "below": 0.28},
+			"do": [["page", "ENVELOPE"], ["play"]],
+			"controls": ["knob2"],
+			"after": "Tight again."
+		},
+		{
+			"say": "Its scale has a half step right above home: E, then F. Play the glowing keys.",
+			"wait": {"seq": [40, 41, 40]},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["note_track", "a"],
+				["octave", 2],
+				["lock", false],
+				["chord", 0]
+			],
+			"after": "That small step makes it dark. The scale is called phrygian."
+		},
+		{
+			"say": "On top of the engine, something always bubbles. This is an acid line; you'll build one soon.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "psytrance", 1], ["play"]]
+		},
+		{
+			"say": "And every four to eight bars something new turns up, to keep eight minutes interesting. Let it run and count the surprises.",
+			"wait": {"song_at": 4},
+			"do": [["style", "psytrance"], ["go", 13], ["play"]],
+			"after": "It grew out of beach parties in Goa. The best years of Goa trance were about 1994 to 97."
+		}
+	]
+}

@@ -1,7 +1,11 @@
 extends "res://core/screen_mod.gd"
-## Mixer: a fader and a meter for each tape track, and the final output.
+## The stage: where every part stands. Left and right is its pan, how wide it
+## is drawn is its width, the front is dry and the back is deep in the Space.
+## The bigger, the louder. While the pump works, everybody ducks.
 
-var _meters := PackedFloat32Array([0, 0, 0, 0])
+const Chain = preload("res://core/chain.gd")
+const TINTS: PackedStringArray = ["c", "a", "d", "c", "b", "b", "c", "ink"]
+var _glow := PackedFloat32Array()
 var _out := 0.0
 
 
@@ -13,53 +17,78 @@ func kind() -> String:
 	return "mix"
 
 
+func start() -> void:
+	_glow.resize(12)
+
+
 func update(dt: float) -> void:
-	var peaks: PackedFloat32Array = app.engine.tape_peak
-	for t in 4:
-		_meters[t] = maxf(_meters[t] - dt * 1.5, minf(peaks[t], 1.2))
-		peaks[t] *= 0.8
 	_out = maxf(_out - dt * 1.5, level())
+	for i in 12:
+		_glow[i] = maxf(_glow[i] - dt * 3.0, 0.0)
+	# the faders below empty the meters; take what is there first
+	for i in 8:
+		_glow[i] = maxf(_glow[i], minf(sqrt(app.engine.part_peak[i]), 1.0))
+	for i in 4:
+		_glow[8 + i] = maxf(_glow[8 + i], minf(sqrt(app.engine.tape_peak[i]), 1.0))
 
 
 func draw(c: CanvasItem) -> void:
 	header(c, "MIXER", "%d bpm" % int(app.song["bpm"]))
-	var keys_c: PackedStringArray = ["a", "b", "c", "d"]
-	var top := 42.0
-	var bottom := h - 40.0
-	var travel := bottom - top
-	var sel := int(app.song["track"])
-	var step := (w - 104.0) / 4.0
+	var floor_y := h - 26.0
+	var back := 46.0
+	var room := w - 96.0
+	# the stage, seen from the hall
+	c.draw_colored_polygon(PackedVector2Array([Vector2(12, floor_y), Vector2(48, back + 14.0), Vector2(room - 36.0, back + 14.0), Vector2(room, floor_y)]), Color(col("dim"), 0.16))
+	for i in range(1, 4):
+		var t := i / 4.0
+		c.draw_line(Vector2(lerpf(12, 48, t), lerpf(floor_y, back + 14.0, t)), Vector2(lerpf(room, room - 36.0, t), lerpf(floor_y, back + 14.0, t)), Color(col("dim"), 0.2), 1.0)
+	c.draw_line(Vector2(room * 0.5 + 6.0, floor_y), Vector2(room * 0.5 + 6.0, back + 14.0), Color(col("dim"), 0.25), 1.0)
+	var pump: float = app.engine.pump_now
 	var names: Array = app.song.get("track_names", [])
-	for t in 4:
-		var x := 10.0 + (t + 0.5) * step
-		var colr := col(keys_c[t])
-		var lv := float(app.song["levels"][t])
-		var muted := int(app.song["mutes"][t]) != 0
-		if t == sel:
-			rounded(c, Rect2(x - 34, top - 12, 68, h - top + 8), 8.0, Color(col("ink"), 0.06))
-		c.draw_line(Vector2(x - 10, top), Vector2(x - 10, bottom), Color(col("dim"), 0.6), 3.0)
-		var fy := bottom - travel * lv
-		rounded(c, Rect2(x - 24, fy - 7, 28, 14), 4.0, Color(colr, 0.4) if muted else colr)
-		# meter
-		c.draw_rect(Rect2(x + 12, top, 8, travel), Color(col("dim"), 0.25))
-		var mh := travel * clampf(sqrt(_meters[t]), 0.0, 1.0)
-		c.draw_rect(Rect2(x + 12, bottom - mh, 8, mh), colr)
-		# pan: a dot on a short line
-		var pan := float(app.song["pans"][t])
-		c.draw_line(Vector2(x - 22, h - 27), Vector2(x + 22, h - 27), Color(col("dim"), 0.6), 2.0)
-		dot(c, Vector2(x + pan * 22.0, h - 27), 5.0, colr)
-		text(c, Vector2(x, h - 8), ("MUTED" if muted else String(names[t]) if t < names.size() else "TRACK %d" % (t + 1)), 10, col("ink") if t == sel else col("dim"), 1)
-	# the way out: level, volume, and the size of the room
-	var mx := w - 54.0
-	c.draw_line(Vector2(w - 92.0, top - 8.0), Vector2(w - 92.0, h - 10.0), Color(col("dim"), 0.4), 1.0)
-	c.draw_rect(Rect2(mx - 12, top, 24, travel - 4), Color(col("dim"), 0.25))
-	var oh := (travel - 4) * clampf(sqrt(_out), 0.0, 1.0)
-	c.draw_rect(Rect2(mx - 12, bottom - 4 - oh, 24, oh), col("ink") if _out < 0.8 else col("a"))
-	var vol := float(app.song["master"])
-	var vy := top + (travel - 4) * (1.0 - vol)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(mx + 16, vy), Vector2(mx + 26, vy - 6), Vector2(mx + 26, vy + 6)]), col("c"))
-	var sp := float(app.song["space"])
-	var sc := Vector2(mx, h - 27.0)
-	for i in 3:
-		c.draw_arc(sc, 3.0 + i * 3.4 * (0.4 + sp), 0.0, TAU, 24, Color(col("d"), (0.9 - i * 0.28) * (0.25 + sp * 0.75)), 1.5, true)
-	text(c, Vector2(mx, h - 8), "OUT, SPACE", 10, col("dim"), 1)
+	# those in the back first
+	var order := range(12)
+	order.sort_custom(func(a, b): return _send(a) > _send(b))
+	for i: int in order:
+		var part := i < 8
+		var p: Dictionary = app.song["parts"][Chain.PARTS[i]] if part else {}
+		var lv := float(p["level"]) if part else float(app.song["levels"][i - 8])
+		var mute: bool = int(p["mute"]) != 0 if part else int(app.song["mutes"][i - 8]) != 0
+		var used: bool = _glow[i] > 0.01 or (part and app.sel_part == i) or (not part and app.engine.tape_has(i - 8))
+		if not used:
+			continue
+		var pan := float(p["pan"]) if part else float(app.song["pans"][i - 8])
+		var depth := clampf(_send(i) * 0.5 * (0.4 + float(app.song["space"])), 0.0, 1.0)
+		var y := lerpf(floor_y - 12.0, back + 26.0, depth)
+		# parts with the same pan stand in a row, a step apart
+		var shift := ((i % 4) - 1.5) * 34.0 if absf(pan) < 0.05 else 0.0
+		var x := room * 0.5 + 6.0 + (pan * (room * 0.42) + shift) * (1.0 - depth * 0.18)
+		var size := (6.0 + 17.0 * lv) * (1.0 - depth * 0.25)
+		if part and int(p.get("pump", 0)) != 0:
+			size *= 0.55 + 0.45 * pump
+		var tint: Color = col(TINTS[i]) if part else col("dim").lightened(0.25)
+		if mute:
+			tint = Color(tint, 0.25)
+		var wide := float(p.get("width", 0.0)) * 46.0 if part else 0.0
+		if wide > 1.0:
+			c.draw_line(Vector2(x - wide - size, y), Vector2(x + wide + size, y), Color(tint, 0.35), size * 0.7, true)
+		if _glow[i] > 0.02 and not mute:
+			dot(c, Vector2(x, y), size * (1.0 + _glow[i] * 0.45), Color(tint, 0.3))
+		dot(c, Vector2(x, y), size, tint)
+		var label: String = Chain.PART_NAMES[i] if part else (String(names[i - 8]) if i - 8 < names.size() else "T%d" % (i - 7))
+		text(c, Vector2(x, y + 4.0), label.left(5), 9, col("bg"), 1)
+	text(c, Vector2(14, h - 8), "front: dry", 10, col("dim"))
+	text(c, Vector2(room, h - 8), "back: in the Space", 10, col("dim"), 2)
+	# the way out
+	var mx := w - 44.0
+	var top := 42.0
+	var travel := h - top - 34.0
+	c.draw_rect(Rect2(mx - 10, top, 20, travel), Color(col("dim"), 0.25))
+	var oh := travel * clampf(sqrt(_out), 0.0, 1.0)
+	c.draw_rect(Rect2(mx - 10, top + travel - oh, 20, oh), col("b") if _out < 0.95 else col("a"))
+	var vy := top + travel * (1.0 - float(app.song["master"]))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(mx + 14, vy), Vector2(mx + 23, vy - 6), Vector2(mx + 23, vy + 6)]), col("c"))
+	text(c, Vector2(mx, h - 8), "OUT", 10, col("dim"), 1)
+
+
+func _send(i: int) -> float:
+	return float(app.song["parts"][Chain.PARTS[i]]["send"]) if i < 8 else 0.6

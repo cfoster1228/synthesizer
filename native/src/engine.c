@@ -116,7 +116,7 @@ static int64_t tape_end(const tape_t *t)
     return (int64_t)last * CHUNK;
 }
 
-static int tape_read(tape_t *t, int64_t pos, float *l, float *r, int n)
+static int tape_read(tape_t *t, int64_t pos, float *l, float *r, int n, uint32_t solo)
 {
     int ci = (int)(pos / CHUNK), off = (int)(pos % CHUNK), k, i, any = 0;
     if (pos < 0 || ci >= TAPE_CHUNKS)
@@ -124,7 +124,7 @@ static int tape_read(tape_t *t, int64_t pos, float *l, float *r, int n)
     for (k = 0; k < TRACKS; k++) {
         const float *ch = t->chunk[k][ci];
         float lv, gl, gr, pk = 0.0f;
-        if (!ch || t->mute[k])
+        if (!ch || t->mute[k] || (solo && !((solo >> (8 + k)) & 1u)))
             continue;
         ch += off;
         lv = t->level[k] * t->level[k] * 1.5625f;
@@ -153,7 +153,8 @@ static void tape_write(tape_t *t, int track, int64_t pos, const float *src, int 
     ci = (int)(pos / CHUNK);
     off = (int)(pos % CHUNK);
     ch = t->chunk[track][ci];
-    if (t->take_open && !t->undo_has[ci]) {
+    /* (a track erased while the take runs has UNDO to itself) */
+    if (t->take_open && t->undo_track == track && !t->undo_all && !t->undo_has[ci]) {
         t->undo_has[ci] = 1;
         if (ch) {
             float *copy = tape_piece(t);
@@ -203,45 +204,91 @@ static void update_loop(engine_t *e);
 static void resync(engine_t *e);
 static void apply_fam_fx(engine_t *e);
 
+static void tell(engine_t *e, int what)
+{
+    if (e->nnotices < NOTICES)
+        e->notices[e->nnotices++] = what;
+}
+
+static void lane_init(lane_t *n)
+{
+    int i;
+    n->synth = calloc(1, sizeof *n->synth);
+    synth_init(n->synth);
+    memcpy(n->k, n->synth->k, sizeof n->k);
+    memcpy(n->envk, n->synth->envk, sizeof n->envk);
+    memcpy(n->mot, n->synth->mot, sizeof n->mot);
+    for (i = 0; i < 2; i++)
+        sfx_init(&n->fx[i]);
+    n->arp.octaves = 1;
+    n->arp.rate = 3;
+    n->arp.gate = 0.6f;
+    n->arp.dice = 0x1D872B41u;
+    n->step = -1;
+}
+
+static void lane_free(lane_t *n)
+{
+    int i;
+    free(n->synth);
+    for (i = 0; i < 2; i++)
+        free(n->fx[i].line);
+}
+
 engine_t *engine_new(void)
 {
+    static const float CRASH[4] = {0.5f, 0.55f, 0.5f, 0.75f};
     engine_t *e = calloc(1, sizeof *e);
     int i;
     tables_init();
     lock_init(&e->lock);
-    e->synth = calloc(1, sizeof *e->synth);
-    synth_init(e->synth);
+    lane_init(&e->live);
+    for (i = 0; i < LANES; i++)
+        lane_init(&e->lane[i]);
     drums_init(&e->drums);
-    for (i = 0; i < 2; i++) {
-        sfx_init(&e->fx[i]);
+    for (i = 0; i < 2; i++)
         sfx_init(&e->fam_fx[i]);
+    for (i = 0; i < PARTS; i++) {
+        e->part[i].level = 0.8f;
+        e->part[i].gain = 1.0f;
+        e->part[i].send = 1.0f;
+        e->part[i].pump = i != PT_DRUMS && i != PT_KICK;
     }
     e->reverb.size = 0.6f;
     e->fam = fam_new();
     e->rack = rack_new();
+    e->rack2 = rack2_new();
     e->tape.undo_track = -1;
     for (i = 0; i < TRACKS; i++)
         e->tape.level[i] = 0.8f;
-    e->fx_lane = calloc(TAPE_BLOCKS, sizeof(uint16_t));
-    e->fx_undo = calloc(TAPE_BLOCKS, sizeof(uint16_t));
+    e->fx_lane = calloc(TAPE_BLOCKS, sizeof *e->fx_lane);
+    e->fx_undo = calloc(TAPE_BLOCKS, sizeof *e->fx_undo);
     e->loop_on = e->metronome = 1;
     e->loop_bars = 4;
     e->count_in_beats = 4;
     e->bpm = 100.0;
-    e->cur_step = e->fam_step = e->kick_step = -1;
+    e->cur_step = e->pat_step = e->fam_step = e->kick_step = -1;
     e->queued = -1;
     e->take_left = -1;
     e->drum_on = e->seq_on = e->fam_on = e->kick_on = 1;
     e->master = 0.8f;
     e->space = 0.25f;
-    e->click_pos = -1;
+    e->click_pos = e->crash_pos = e->rising = e->section = -1;
+    e->sweep_now = 1.0;
+    e->cut_gain = e->pump_gain = 1.0f;
+    e->pump_time = 0.75f;
+    e->pump_pos = 1e9;
+    e->rise_rng = 0x7F4A7C15u;
     e->dice = 0x9E3779B9u;
     e->out_at = BLOCK;
     make_click(e->click_lo, 1100.0);
     make_click(e->click_hi, 1650.0);
     e->click = e->click_lo;
-    for (i = 0; i < PATTERNS; i++)
+    e->crash.buf = drum_make(25, CRASH, &e->crash.len);
+    for (i = 0; i < PATTERNS; i++) {
         default_fpat(&e->fpat[i]);
+        e->pat[i].bars = 1;
+    }
     update_loop(e);
     resync(e);
     engine_house(e);
@@ -250,7 +297,7 @@ engine_t *engine_new(void)
 
 void engine_free(engine_t *e)
 {
-    int i, k;
+    int i;
     if (!e)
         return;
     tape_clear(&e->tape);
@@ -261,14 +308,19 @@ void engine_free(engine_t *e)
         free(e->tape.pool[i]);
     for (i = 0; i < HIT_POOL; i++)
         free(e->drums.pool[i].buf);
-    for (k = 0; k < 2; k++) {
-        free(e->fx[k].line);
-        free(e->fam_fx[k].line);
+    free(e->crash.buf);
+    lane_free(&e->live);
+    for (i = 0; i < LANES; i++)
+        lane_free(&e->lane[i]);
+    for (i = 0; i < 2; i++)
+        free(e->fam_fx[i].line);
+    for (i = 0; i < SLOTS; i++) {
+        free(e->samples[i].data);
+        free(e->draws[i]);
     }
-    free(e->synth->sample);
-    free(e->synth);
     fam_free(e->fam);
     rack_free(e->rack);
+    rack2_free(e->rack2);
     free(e->fx_lane);
     free(e->fx_undo);
     lock_free(&e->lock);
@@ -307,12 +359,6 @@ void engine_house(engine_t *e)
     }
 }
 
-static void tell(engine_t *e, int what)
-{
-    if (e->nnotices < NOTICES)
-        e->notices[e->nnotices++] = what;
-}
-
 /* ================================================================ transport */
 
 static double step_len(const engine_t *e) { return SRATE * 15.0 / e->bpm; }
@@ -334,6 +380,57 @@ static void update_loop(engine_t *e)
         e->loop_b = e->loop_a + BLOCK * 8;
 }
 
+static int pat_steps(const pat_t *p) { return clampi(p->bars, 1, PBARS) * STEPS; }
+static int lane_steps(const pat_t *p, int lane) { return p->len[lane] > 0 ? clampi(p->len[lane], 1, PSTEPS) : pat_steps(p); }
+static int wrap(int64_t k, int n) { return (int)(((k % n) + n) % n); }
+
+/* the bar of the song a sixteenth belongs to; NULL when no song is running, or outside it */
+static const songbar_t *song_bar(const engine_t *e, int64_t k)
+{
+    int64_t bar = k < 0 ? 0 : k / STEPS;
+    return e->song_on && bar < e->song_bars ? &e->song[bar] : NULL;
+}
+
+static void arp_clear(arp_t *a)
+{
+    a->nheld = a->non = 0;
+    a->count = 0;
+}
+
+static void fam_from(engine_t *e, int64_t k)
+{
+    k -= e->origin;
+    e->fam_c[0] = e->fam_c[1] = (uint32_t)(k < 0 ? 0 : k);
+}
+
+/* Pick up where the song says we are: which pattern, counted from where, and who rests. */
+static void settle(engine_t *e, int64_t k)
+{
+    const songbar_t *b = song_bar(e, k);
+    int section = b ? b->section : -1, i;
+    uint32_t rest = b ? b->off : e->song_on ? ~0u : 0u;
+    if (b && b->pat != e->pattern) {
+        e->pattern = b->pat;
+        apply_fam_fx(e);
+        tell(e, N_PATTERN);
+        section = -2;
+    }
+    e->origin = b ? (k / STEPS - b->at) * STEPS : 0;
+    if (section == e->section && rest == e->resting)
+        return;
+    e->section = b ? b->section : -1;
+    e->resting = rest;
+    fam_from(e, k);
+    for (i = 0; i < LANES; i++)
+        if ((rest >> (PT_A + i)) & 1u) {
+            arp_clear(&e->lane[i].arp);
+            synth_all_off(e->lane[i].synth);
+        }
+    if ((rest >> PT_FAM) & 1u)
+        fam_voice_off(e->fam, 1, -1.0f);
+    tell(e, N_SECTION);
+}
+
 static void resync(engine_t *e)
 {
     double sps = step_len(e);
@@ -341,19 +438,58 @@ static void resync(engine_t *e)
     while (step_time(e, k, sps) < (double)e->pos)
         k++;
     e->next_k = k;
+    if (e->song_on)
+        settle(e, k);
+}
+
+/* back to the sound as it was set, without any step's own knobs */
+static void lane_base(lane_t *n)
+{
+    synth_t *y = n->synth;
+    memcpy(y->k, n->k, sizeof n->k);
+    memcpy(y->envk, n->envk, sizeof n->envk);
+    memcpy(y->mot, n->mot, sizeof n->mot);
+    if (n->locked)
+        synth_derive(y);
+    n->locked = 0;
 }
 
 static void pattern_silence(engine_t *e)
 {
-    synth_all_off(e->synth, 1);
+    int i;
+    for (i = 0; i < LANES; i++) {
+        arp_clear(&e->lane[i].arp);
+        synth_all_off(e->lane[i].synth);
+        e->lane[i].sliding = 0;
+        e->lane[i].step = -1;
+        lane_base(&e->lane[i]);
+    }
     fam_voice_off(e->fam, 1, -1.0f);
     e->noffs = 0;
     e->npend = 0;
+    e->cutting = 0;
+    e->rising = -1;
 }
 
-static void fam_lanes_from(engine_t *e)
+static void lanes_off(engine_t *e)
 {
-    e->fam_c[0] = e->fam_c[1] = (uint32_t)(e->next_k < 0 ? 0 : e->next_k);
+    int i;
+    for (i = 0; i < LANES; i++) {
+        arp_clear(&e->lane[i].arp);
+        synth_all_off(e->lane[i].synth);
+        e->lane[i].sliding = 0;
+    }
+    e->noffs = 0;
+}
+
+/* everything that counts its rounds begins again */
+static void from_the_top(engine_t *e)
+{
+    int i;
+    e->round = ~0u;
+    for (i = 0; i < LANES; i++)
+        e->lane[i].round = ~0u;
+    fam_from(e, e->next_k);
 }
 
 static void into_loop(engine_t *e)
@@ -370,7 +506,7 @@ static void begin_take(engine_t *e)
     e->recording = 1;
     e->take_left = e->loop_on ? e->loop_b - e->loop_a : -1;
     e->take_had_drum = e->take_had_seq = e->take_had_fam = 0;
-    memcpy(e->fx_undo, e->fx_lane, TAPE_BLOCKS * sizeof(uint16_t));
+    memcpy(e->fx_undo, e->fx_lane, TAPE_BLOCKS * sizeof *e->fx_lane);
     e->fx_undo_ok = 0;
 }
 
@@ -388,8 +524,7 @@ static void finish_take(engine_t *e, int lap_done)
     }
     if (e->take_had_seq && e->seq_on) {
         e->seq_on = 0;
-        synth_all_off(e->synth, 1);
-        e->noffs = 0;
+        lanes_off(e);
         tell(e, N_SEQ_PRINTED);
     }
     if (e->take_had_fam && (e->fam_on || e->kick_on)) {
@@ -402,31 +537,29 @@ static void finish_take(engine_t *e, int lap_done)
 
 static void start_rolling(engine_t *e)
 {
+    e->origin = 0;
     resync(e);
-    fam_lanes_from(e);
+    from_the_top(e);
     e->playing = 1;
 }
 
 /* ================================================================ sequencer */
 
-enum { EV_OFF, EV_NOTE, EV_DRUM, EV_KICK, EV_VOICE, EV_VOICE_OFF };
-typedef struct { int off, kind, a, accent; float vel, gate; } ev_t;
-typedef struct { ev_t e[192]; int n; } evs_t;
+typedef struct { int off, kind, a, step, flags; float vel, gate; } ev_t;
+#define EVENTS 512
+typedef struct { ev_t e[EVENTS]; int n; } evs_t;
 
-static void add_ev(evs_t *q, int off, int kind, int a, float vel, int accent, float gate)
+static ev_t *add_ev(evs_t *q, int off, int kind, int a, float vel)
 {
     int i;
-    ev_t x = {off, kind, a, accent, vel, gate};
-#ifdef SPROCKET_EXACT
-    x.off = 0;
-#else
-    x.off = clampi(off, 0, BLOCK - 1);
-#endif
-    if (q->n >= 192)
-        return;
+    ev_t x = {clampi(off, 0, BLOCK - 1), kind, a, 0, 0, vel, 0.0f};
+    static ev_t spare;
+    if (q->n >= EVENTS)
+        return &spare;
     for (i = q->n++; i > 0 && (q->e[i - 1].off > x.off || (q->e[i - 1].off == x.off && q->e[i - 1].kind > kind)); i--)
         q->e[i] = q->e[i - 1];
     q->e[i] = x;
+    return &q->e[i];
 }
 
 /* the odds and the "every so many times round" conditions, as on FAM: 1:1 1:2 2:2 1:3 2:3 3:3 1:4 2:4 3:4 4:4 50% */
@@ -440,7 +573,8 @@ static int cond_ok(engine_t *e, int cond, uint32_t pass)
     return pass % OF[cond] == (uint32_t)(WHICH[cond] - 1);
 }
 
-static void later(engine_t *e, double in_samples, int kind, int step, float vel, float gate)
+/* something a little later than this block; found again when its time has come */
+static void later(engine_t *e, double in_samples, int kind, int a, int step, float vel, float gate)
 {
     fpend_t *p;
     if (e->npend >= FPEND)
@@ -448,11 +582,13 @@ static void later(engine_t *e, double in_samples, int kind, int step, float vel,
     p = &e->pend[e->npend++];
     p->at = e->clock + (uint64_t)(in_samples > 0.0 ? in_samples : 0.0);
     p->kind = (uint8_t)kind;
+    p->a = (uint16_t)a;
     p->step = (uint8_t)step;
-    p->accent = 0;
     p->vel = vel;
     p->gate = gate;
 }
+
+static int rests(const engine_t *e, int part) { return (e->resting >> part) & 1u; }
 
 static void fam_lane_step(engine_t *e, evs_t *q, int lane, int off, double from_now, double dur)
 {
@@ -461,12 +597,13 @@ static void fam_lane_step(engine_t *e, evs_t *q, int lane, int off, double from_
     uint32_t c = e->fam_c[lane]++;
     const fstep_t *s;
     float vel, gate;
+    ev_t *v;
     i = (int)(c % (uint32_t)len);
     if (lane)
         e->kick_step = i;
     else
         e->fam_step = i;
-    if (!(lane ? e->kick_on : e->fam_on))
+    if (!(lane ? e->kick_on : e->fam_on) || rests(e, lane ? PT_KICK : PT_FAM))
         return;
     s = lane ? &p->k[i] : &p->v[i];
     if (!s->on || !cond_ok(e, s->cond, c / (uint32_t)len))
@@ -475,9 +612,110 @@ static void fam_lane_step(engine_t *e, evs_t *q, int lane, int off, double from_
     hits = 1 + (s->rat & 3);
     vel = s->vel;
     gate = s->gate <= 0.0f ? 0.0f : (float)(s->gate * dur / hits);
-    add_ev(q, off, lane ? EV_KICK : EV_VOICE, i, vel, s->on == 2, lane ? 0.0f : gate);
+    v = add_ev(q, off, lane ? EV_KICK : EV_VOICE, i, vel);
+    v->flags = s->on == 2;
+    v->gate = lane ? 0.0f : gate;
     for (r = 1; r < hits; r++)          /* repeats: a touch quieter, evenly spread over the step */
-        later(e, from_now + dur * r / hits, lane ? EV_KICK : EV_VOICE, i, vel * (lane ? 0.85f : 0.9f), lane ? 1.0f : gate);
+        later(e, from_now + dur * r / hits, lane ? EV_KICK : EV_VOICE, i, 0, vel * (lane ? 0.85f : 0.9f), lane ? 1.0f : gate);
+}
+
+static void drum_step(engine_t *e, evs_t *q, int step, uint32_t round, int off, double from_now, double dur)
+{
+    int d, r;
+    if (!e->drum_on || rests(e, PT_DRUMS))
+        return;
+    for (d = 0; d < DRUMS; d++) {
+        const dstep_t *s = &e->pat[e->pattern].drums[d][step];
+        int hits = 1 + (s->rat & 3);
+        float vel;
+        if (!s->hit || !cond_ok(e, s->cond, round))
+            continue;
+        vel = s->vel > 0.0f ? clampf(s->vel * (s->hit == 1 ? 1.0f : 1.35f), 0.0f, 1.0f) : s->hit == 1 ? 0.72f : 1.0f;
+        add_ev(q, off, EV_DRUM, d, vel);
+        for (r = 1; r < hits; r++)
+            later(e, from_now + dur * r / hits, EV_DRUM, d, 0, vel * 0.85f, 0.0f);
+        e->take_had_drum = 1;
+    }
+}
+
+static void note_off_at(engine_t *e, double at, int lane, int note)
+{
+    int j;
+    for (j = e->noffs - 1; j >= 0; j--)
+        if (e->offs[j].note == note && e->offs[j].lane == lane)
+            e->offs[j] = e->offs[--e->noffs];
+    if (e->noffs < 128) {
+        e->offs[e->noffs].at = at;
+        e->offs[e->noffs].lane = lane;
+        e->offs[e->noffs++].note = note;
+    }
+}
+
+/* one step of one note track */
+static void lane_step(engine_t *e, evs_t *q, int lane, int64_t rel, int off, double t, double dur)
+{
+    const pat_t *pat = &e->pat[e->pattern];
+    lane_t *n = &e->lane[lane];
+    int len = lane_steps(pat, lane), i = wrap(rel, len), j, r, hits, was;
+    const nstep_t *s = &pat->notes[lane][i];
+    double sps = step_len(e), held;
+    n->step = i;
+    if (i == 0 || n->round == ~0u)
+        n->round++;
+    was = n->sliding;
+    if (was > 0)
+        n->sliding = was - 1;
+    if (!e->seq_on || rests(e, PT_A + lane) || !s->n || !cond_ok(e, s->cond, e->song_on ? (uint32_t)(rel / len) : n->round))
+        return;
+    hits = n->arp.mode ? 1 : 1 + (s->rat & 3);
+    held = s->len * sps;
+    for (j = 0; j < s->n; j++) {
+        ev_t *v = add_ev(q, off, EV_NOTE, s->note[j] | lane << 8, s->vel);
+        v->step = i;
+        v->flags = (s->accent ? NOTE_ACCENT : 0) | (was == 1 && s->n == 1 ? NOTE_LEGATO : 0);
+        /* a note that slides lasts into the next one; repeats share the step's time */
+        note_off_at(e, hits > 1 ? t + dur * 0.8 / hits : s->slide ? t + held + 96.0 : t + held * 0.92, lane, s->note[j]);
+        for (r = 1; r < hits; r++)
+            later(e, t - (double)e->pos + dur * r / hits, EV_NOTE, s->note[j] | lane << 8, i, s->vel * 0.9f, (float)(dur * 0.8 / hits));
+    }
+    n->sliding = s->slide && hits == 1 && !n->arp.mode ? (int)(s->len + 0.5f) : 0;
+    e->take_had_seq = 1;
+}
+
+/* What the end of a section does: a fill, a roll that doubles and doubles, rising noise, a held breath. */
+static void endings(engine_t *e, evs_t *q, int64_t k, int step, int off, double from_now, double sps)
+{
+    const songbar_t *b = song_bar(e, k);
+    int left, total;
+    if (!b)
+        return;
+    left = b->of - b->at;
+    total = b->of * STEPS;
+    if (step == 0) {
+        e->cutting = 0;
+        if (b->at == 0) {
+            const songbar_t *was = song_bar(e, k - 1);
+            e->rising = -1;
+            if (k > 0 && was && (was->end & END_CRASH))
+                add_ev(q, off, EV_CRASH, 0, 1.0f);
+        }
+        if ((b->end & END_RISE) && (left == (b->of < 8 ? b->of : 8) || (e->rising < 0 && left <= 8))) {
+            e->rising = 0;
+            e->rise_len = (int64_t)(left * STEPS * sps);
+        }
+    }
+    if ((b->end & END_CUT) && left == 1 && step == 12)
+        e->cutting = 1;
+    if ((b->end & END_FILL) && left == 1 && step >= 8 && ((0xFD >> (step - 8)) & 1))
+        add_ev(q, off, EV_ROLL, 0, 0.5f + 0.07f * (float)(step - 8));
+    if (b->end & END_ROLL) {
+        int at = b->at * STEPS + step, every = at * 2 < total ? 4 : at * 4 < total * 3 ? 2 : 1;
+        float vel = 0.28f + 0.62f * (float)at / (float)total;
+        if (at % every == 0)
+            add_ev(q, off, EV_ROLL, 0, vel);
+        if (at * 8 >= total * 7)
+            later(e, from_now + sps * 0.5, EV_ROLL, 0, 0, vel * 0.9f, 0.0f);
+    }
 }
 
 /* Find everything that starts or stops inside this block. Returns the click to
@@ -485,71 +723,74 @@ static void fam_lane_step(engine_t *e, evs_t *q, int lane, int off, double from_
 static int sequence(engine_t *e, evs_t *q, int n)
 {
     double sps = step_len(e), end = (double)(e->pos + n);
-    int click = -1, i, j, d;
+    int click = -1, i;
     for (;;) {
-        int64_t k = e->next_k;
-        double t = step_time(e, k, sps), dur;
-        int step, off;
+        int64_t k = e->next_k, rel;
+        double t = step_time(e, k, sps), dur, from_now;
+        int step, off, steps;
         if (t >= end)
             break;
         off = (int)ceil(t - (double)e->pos);
         off = clampi(off, 0, n - 1);
-        step = (int)(((k % STEPS) + STEPS) % STEPS);
-        if (step == 0 && e->queued >= 0) {
-            if (e->pattern != e->queued)
-                e->fam_c[0] = e->fam_c[1] = 0;
-            e->pattern = e->queued;
-            e->queued = -1;
-            apply_fam_fx(e);
-            tell(e, N_PATTERN);
+        step = wrap(k, STEPS);
+        if (step == 0) {
+            if (e->song_on) {
+                if (k / STEPS >= e->song_bars && !e->loop_on) {
+                    e->song_over = 1;
+                    break;
+                }
+                settle(e, k);
+            } else if (e->queued >= 0) {        /* the next pattern begins at its first step */
+                if (e->pattern != e->queued) {
+                    e->pattern = e->queued;
+                    e->origin = k;
+                    e->next_k = k;
+                    from_the_top(e);
+                    apply_fam_fx(e);
+                }
+                e->queued = -1;
+                tell(e, N_PATTERN);
+            }
         }
+        rel = k - e->origin;
+        steps = pat_steps(&e->pat[e->pattern]);
         e->cur_step = step;
-        if ((k & 3) == 0)
+        e->pat_step = wrap(rel, steps);
+        if (e->pat_step == 0 || e->round == ~0u)
+            e->round++;
+        if ((k & 3) == 0) {
             click = step == 0 ? 1 : 0;
-        if (e->drum_on)
-            for (d = 0; d < DRUMS; d++) {
-                int v = e->pat[e->pattern].drums[d][step];
-                if (v) {
-                    add_ev(q, off, EV_DRUM, d, v == 1 ? 0.72f : 1.0f, 0, 0.0f);
-                    e->take_had_drum = 1;
-                }
-            }
-        if (e->seq_on) {
-            const nstep_t *st = &e->pat[e->pattern].notes[step];
-            double off_at = (double)e->pos + floor(st->len * sps * 0.92);
-#ifndef SPROCKET_EXACT
-            off_at = t + st->len * sps * 0.92;
-#endif
-            for (i = 0; i < st->n; i++) {
-                for (j = e->noffs - 1; j >= 0; j--)
-                    if (e->offs[j].note == st->note[i])
-                        e->offs[j] = e->offs[--e->noffs];
-                add_ev(q, off, EV_NOTE, st->note[i], st->vel, 0, 0.0f);
-                if (e->noffs < 64) {
-                    e->offs[e->noffs].at = off_at;
-                    e->offs[e->noffs++].note = st->note[i];
-                }
-                e->take_had_seq = 1;
-            }
+            add_ev(q, off, EV_BEAT, 0, 1.0f);
         }
         dur = step_time(e, k + 1, sps) - t;
-        fam_lane_step(e, q, 1, off, t - (double)e->pos, dur);
-        fam_lane_step(e, q, 0, off, t - (double)e->pos, dur);
+        from_now = t - (double)e->pos;
+        if (e->song_on)
+            endings(e, q, k, step, off, from_now, sps);
+        drum_step(e, q, e->pat_step, e->song_on ? (uint32_t)(rel / steps) : e->round, off, from_now, dur);
+        for (i = 0; i < LANES; i++)
+            lane_step(e, q, i, rel, off, t, dur);
+        fam_lane_step(e, q, 1, off, from_now, dur);
+        fam_lane_step(e, q, 0, off, from_now, dur);
         e->next_k = k + 1;
     }
     for (i = 0; i < e->noffs;) {
         if (e->offs[i].at < end) {
-            add_ev(q, (int)(e->offs[i].at - (double)e->pos), EV_OFF, e->offs[i].note, 0.0f, 0, 0.0f);
+            add_ev(q, (int)(e->offs[i].at - (double)e->pos), EV_OFF, e->offs[i].note | e->offs[i].lane << 8, 0.0f);
             e->offs[i] = e->offs[--e->noffs];
         } else {
             i++;
         }
     }
     for (i = 0; i < e->npend;) {
-        fpend_t *p = &e->pend[i];
-        if (p->at < e->clock + (uint64_t)n) {
-            add_ev(q, (int)(p->at > e->clock ? p->at - e->clock : 0), p->kind, p->step, p->vel, 0, p->gate);
+        fpend_t p = e->pend[i];
+        if (p.at < e->clock + (uint64_t)n) {
+            int off = (int)(p.at > e->clock ? p.at - e->clock : 0);
+            ev_t *v = add_ev(q, off, p.kind, p.a, p.vel);
+            v->step = p.step;
+            v->gate = p.gate;
             e->pend[i] = e->pend[--e->npend];
+            if (p.kind == EV_NOTE)
+                note_off_at(e, (double)e->pos + off + p.gate, p.a >> 8, p.a & 255);
         } else {
             i++;
         }
@@ -557,11 +798,179 @@ static int sequence(engine_t *e, evs_t *q, int n)
     return click;
 }
 
+/* -------------------------------------------------------------- arpeggios */
+
+/* how long one note of it lasts, in sixteenths: 1/4 1/8 1/8T 1/16 1/16T 1/32 */
+static const double ARP_STEPS[ARP_RATES] = {4.0, 2.0, 4.0 / 3.0, 1.0, 2.0 / 3.0, 0.5};
+
+static double arp_time(const engine_t *e, int rate, int64_t k, double sps)
+{
+    switch (rate) {
+    case 0: return step_time(e, k * 4, sps);
+    case 1: return step_time(e, k * 2, sps);
+    case 3: return step_time(e, k, sps);
+    default: return (double)k * ARP_STEPS[rate] * sps;
+    }
+}
+
+static void arp_add(engine_t *e, arp_t *a, int note, float vel, int by_hand)
+{
+    int i;
+    for (i = 0; i < a->nheld; i++)
+        if (a->held[i].note == note)
+            return;
+    if (a->nheld >= 24)
+        return;
+    if (a->nheld == 0) {
+        a->count = 0;
+        a->start = by_hand ? e->clock : 0;      /* a hand should hear its first note at once */
+        if (by_hand)
+            a->fired = 0;
+    }
+    a->held[a->nheld].note = (uint8_t)note;
+    a->held[a->nheld].vel = vel;
+    a->held[a->nheld++].stamp = a->stamp++;
+}
+
+static void arp_remove(arp_t *a, int note)
+{
+    int i;
+    for (i = 0; i < a->nheld; i++)
+        if (a->held[i].note == note) {
+            for (; i + 1 < a->nheld; i++)
+                a->held[i] = a->held[i + 1];
+            a->nheld--;
+            return;
+        }
+}
+
+static lane_t *lane_of(engine_t *e, int which) { return which == LANES ? &e->live : &e->lane[which]; }
+
+/* the moments of all arpeggios that fall into this block */
+static void arp_ticks(engine_t *e, evs_t *q, int n, int rolling)
+{
+    double sps = step_len(e);
+    int w;
+    for (w = 0; w <= LANES; w++) {
+        arp_t *a = &lane_of(e, w)->arp;
+        double unit = ARP_STEPS[a->rate] * sps, now;
+        int64_t k;
+        if (a->non && a->off_at < e->clock + (uint64_t)n)
+            add_ev(q, (int)(a->off_at > e->clock ? a->off_at - e->clock : 0), EV_ARP_OFF, w, 0.0f);
+        if (!a->mode)
+            continue;
+        if (w == LANES && a->nheld && !a->fired) {
+            add_ev(q, 0, EV_ARP, w, 0.0f);
+            continue;
+        }
+        if (rolling)
+            now = (double)e->pos;
+        else if (w == LANES && a->nheld)
+            now = (double)(e->clock - a->start);
+        else
+            continue;
+        k = (int64_t)floor(now / unit) - 2;
+        if (k < 0)
+            k = 0;
+        for (;; k++) {
+            double t = rolling ? arp_time(e, a->rate, k, sps) : (double)k * unit;
+            if (t >= now + n)
+                break;
+            if (t >= now)
+                add_ev(q, (int)ceil(t - now), EV_ARP, w, 0.0f);
+        }
+    }
+}
+
+static void arp_fire(engine_t *e, evs_t *q, int w, int off)
+{
+    lane_t *lane = lane_of(e, w);
+    arp_t *a = &lane->arp;
+    uint64_t now = e->clock + (uint64_t)off;
+    double unit = ARP_STEPS[a->rate] * step_len(e);
+    int order[24], n = a->nheld, i, j, many, at, oct, gate;
+    if (!n || !a->mode)
+        return;
+    if (a->fired && now - a->fired < (uint64_t)(unit * 0.45))   /* just played, before the beat got here */
+        return;
+    for (i = 0; i < n; i++)
+        order[i] = i;
+    if (a->mode != ARP_ORDER)
+        for (i = 1; i < n; i++)
+            for (j = i; j > 0 && a->held[order[j - 1]].note > a->held[order[j]].note; j--) {
+                int t = order[j];
+                order[j] = order[j - 1];
+                order[j - 1] = t;
+            }
+    many = n * clampi(a->octaves, 1, 4);
+    at = (int)(a->count % (uint32_t)many);
+    if (a->mode == ARP_DOWN)
+        at = many - 1 - at;
+    else if (a->mode == ARP_BOTH && many > 1) {
+        at = (int)(a->count % (uint32_t)(2 * many - 2));
+        if (at >= many)
+            at = 2 * many - 2 - at;
+    } else if (a->mode == ARP_DICE)
+        at = (int)(xr32(&a->dice) % (uint32_t)many);
+    for (i = 0; i < a->non; i++)
+        synth_note_off(lane->synth, a->on[i]);
+    a->non = 0;
+    oct = at / n;
+    if (a->mode == ARP_CHORD) {
+        for (i = 0; i < n; i++) {
+            synth_note_on(lane->synth, a->held[i].note, a->held[i].vel, 0);
+            a->on[a->non++] = a->held[i].note;
+        }
+    } else {
+        int note = a->held[order[at % n]].note + 12 * oct;
+        if (note <= 127) {
+            synth_note_on(lane->synth, note, a->held[order[at % n]].vel * (a->count % 4 == 0 ? 1.0f : 0.9f), 0);
+            a->on[a->non++] = (uint8_t)note;
+        }
+    }
+    a->count++;
+    a->fired = now ? now : 1;
+    gate = (int)(unit * clampf(a->gate, 0.05f, 1.0f) * 0.98);
+    a->off_at = now + (uint64_t)(gate > 32 ? gate : 32);
+    if (a->off_at < e->clock + BLOCK)
+        add_ev(q, (int)(a->off_at - e->clock), EV_ARP_OFF, w, 0.0f);
+}
+
+/* ---------------------------------------------------------------- playing */
+
 #ifdef SPROCKET_SPY
 void (*engine_spy)(int kind, int what, uint64_t when, float vel);     /* for the timing checks */
 #endif
 
-static void fire(engine_t *e, const ev_t *v)
+static void pump_hit(engine_t *e, int *hits, int *n, int off, int from_kick)
+{
+    if (e->pump_src == (from_kick ? 0 : 1) && *n < 16)
+        hits[(*n)++] = off;
+}
+
+/* a step may hold on to up to four knobs of its own */
+static void lane_locks(lane_t *n, const nstep_t *s)
+{
+    synth_t *y = n->synth;
+    int i;
+    if (!s->nlock && !n->locked)
+        return;
+    lane_base(n);
+    for (i = 0; i < s->nlock; i++) {
+        int id = s->lock_id[i];
+        if (id < 8)
+            y->k[id] = s->lock_val[i];
+        else if (id < 12)
+            y->envk[id - 8] = s->lock_val[i];
+        else if (id < 16)
+            y->mot[id - 12] = s->lock_val[i];
+    }
+    n->locked = s->nlock > 0;
+    if (n->locked)
+        synth_derive(y);
+}
+
+static void fire(engine_t *e, evs_t *q, const ev_t *v, int *hits, int *nhits)
 {
     const fpat_t *p = &e->fpat[e->pattern];
 #ifdef SPROCKET_SPY
@@ -569,26 +978,61 @@ static void fire(engine_t *e, const ev_t *v)
         engine_spy(v->kind, v->a, e->clock + (uint64_t)v->off, v->vel);
 #endif
     switch (v->kind) {
-    case EV_OFF:
-        synth_note_off(e->synth, v->a, 1);
+    case EV_OFF: {
+        lane_t *n = &e->lane[(v->a >> 8) & (LANES - 1)];
+        if (n->arp.mode)
+            arp_remove(&n->arp, v->a & 255);
+        else
+            synth_note_off(n->synth, v->a & 255);
         break;
-    case EV_NOTE:
-        synth_note_on(e->synth, v->a, v->vel, 1);
+    }
+    case EV_NOTE: {
+        int which = (v->a >> 8) & (LANES - 1);
+        lane_t *n = &e->lane[which];
+        lane_locks(n, &e->pat[e->pattern].notes[which][v->step]);
+        if (n->arp.mode)
+            arp_add(e, &n->arp, v->a & 255, clampf(v->vel * (v->flags & NOTE_ACCENT ? 1.2f : 1.0f), 0.0f, 1.0f), 0);
+        else
+            synth_note_on(n->synth, v->a & 255, v->vel, v->flags);
         break;
+    }
     case EV_DRUM:
         drums_trigger(&e->drums, v->a, v->vel, 1);
+        if (drum_is_kick(e->drums.kind[v->a]))
+            pump_hit(e, hits, nhits, v->off, 1);
+        break;
+    case EV_ROLL:
+        drums_trigger(&e->drums, 1, v->vel, 1);
+        break;
+    case EV_CRASH:
+        e->crash_pos = 0;
+        break;
+    case EV_BEAT:
+        pump_hit(e, hits, nhits, v->off, 0);
         break;
     case EV_KICK: {
         const fstep_t *s = &p->k[v->a];
         /* (a repeat is always a fresh hit, never a slide) */
-        fam_kick_on(e->fam, 1, p, s->note, 1.0f, v->vel, v->accent, v->gate > 0.0f ? s->flags & 2 : s->flags, s);
+        fam_kick_on(e->fam, 1, p, s->note, 1.0f, v->vel, v->flags, v->gate > 0.0f ? s->flags & 2 : s->flags, s);
+        pump_hit(e, hits, nhits, v->off, 1);
         break;
     }
     case EV_VOICE: {
         const fstep_t *s = &p->v[v->a];
-        fam_voice_on(e->fam, 1, p, s->note, s->seqp, v->vel, v->accent, v->gate, s);
+        fam_voice_on(e->fam, 1, p, s->note, s->seqp, v->vel, v->flags, v->gate, s);
         break;
     }
+    case EV_ARP_OFF: {
+        lane_t *n = lane_of(e, v->a);
+        int i;
+        for (i = 0; i < n->arp.non; i++)
+            synth_note_off(n->synth, n->arp.on[i]);
+        n->arp.non = 0;
+        break;
+    }
+    case EV_ARP:
+        arp_fire(e, q, v->a, v->off);
+        break;
     default:
         break;
     }
@@ -596,24 +1040,42 @@ static void fire(engine_t *e, const ev_t *v)
 
 /* =================================================================== render */
 
+/* the sweep of a section: a filter over everything melodic that opens (or closes) as the bars go by */
+static float sweep_low(float *ic, float x, float a1, float a2, float a3)
+{
+    float v3 = x - ic[1], v1 = a1 * ic[0] + a2 * v3, v2 = ic[1] + a2 * ic[0] + a3 * v3;
+    ic[0] = 2.0f * v1 - ic[0];
+    ic[1] = 2.0f * v2 - ic[1];
+    return v2;
+}
+
+/* a part's fader: three quarters up is as loud as the sound was made */
+static float part_gain(const engine_t *e, int p)
+{
+    const part_t *t = &e->part[p];
+    return t->mute || (e->solo && !((e->solo >> p) & 1u)) ? 0.0f : t->level * t->level * 1.5625f;
+}
+
 void engine_render_block(engine_t *e)
 {
     enum { N = BLOCK };
-    static float sp[N], ss[N], dp[N], ds[N], fp[N], fs[N], l[N], r[N], mono[N];
+    static float sp[N], ss[N], l[N], r[N], rv[N], tl[N], tr[N], pump[N];
+    static float played[PARTS][N], seq[PARTS][N], m[5][N];      /* m: the melodic parts: left, right, sequenced, played, send */
     evs_t q;
-    int click = -1, counting = e->count_in_left > 0, at = 0, i = 0, j, act, act_p, act_s, fam_act = 0, dact = 0;
-    int live, tape_on = 0, rolling = 0;
+    int click = -1, counting = e->count_in_left > 0, at = 0, i = 0, j, p, fam_act = 0, dact = 0, nhits = 0, hits[16];
+    int live, act_p = 0, act_s = 0, tape_on = 0, rolling = 0, act[PARTS] = {0}, acts[PARTS] = {0};
     uint32_t bits;
     float g, pk = 0.0f;
+    double music;
     q.n = 0;
     memset(sp, 0, sizeof sp);
     memset(ss, 0, sizeof ss);
-    memset(dp, 0, sizeof dp);
-    memset(ds, 0, sizeof ds);
-    memset(fp, 0, sizeof fp);
-    memset(fs, 0, sizeof fs);
     memset(l, 0, sizeof l);
     memset(r, 0, sizeof r);
+    memset(rv, 0, sizeof rv);
+    memset(played, 0, sizeof played);
+    memset(seq, 0, sizeof seq);
+    memset(m, 0, sizeof m);
 
     if (counting) {
         double spb = step_len(e) * 4.0;
@@ -630,36 +1092,177 @@ void engine_render_block(engine_t *e)
         rolling = 1;
         click = sequence(e, &q, N);
     }
+    arp_ticks(e, &q, N, rolling);
 
-    act = 0;
     while (at < N) {
         int to = at + SEG;
-        while (i < q.n && q.e[i].off <= at)
-            fire(e, &q.e[i++]);
+        while (i < q.n && q.e[i].off <= at) {
+            ev_t v = q.e[i++];
+            fire(e, &q, &v, hits, &nhits);
+        }
         if (to > N)
             to = N;
         if (i < q.n && q.e[i].off < to)
             to = q.e[i].off;
-        act |= synth_render(e->synth, sp + at, ss + at, to - at);
-        dact |= drums_render(&e->drums, dp + at, ds + at, to - at);
-        fam_act |= fam_render(e->fam, &e->fpat[e->pattern], fp + at, fs + at, dp + at, ds + at, to - at);
+        act[PT_KEYS] |= synth_render(e->live.synth, played[PT_KEYS] + at, to - at);
+        for (j = 0; j < LANES; j++)
+            acts[PT_A + j] |= synth_render(e->lane[j].synth, seq[PT_A + j] + at, to - at);
+        dact |= drums_render(&e->drums, played[PT_DRUMS] + at, seq[PT_DRUMS] + at, to - at);
+        fam_act |= fam_render(e->fam, &e->fpat[e->pattern], played[PT_FAM] + at, seq[PT_FAM] + at, played[PT_KICK] + at, seq[PT_KICK] + at, to - at);
         at = to;
     }
-    act_p = sfx_process(&e->fx[0], sp, N, (act & 1) != 0);
-    act_s = sfx_process(&e->fx[1], ss, N, (act & 2) != 0);
-    act_p |= sfx_process(&e->fam_fx[0], fp, N, (fam_act & 1) != 0);
-    act_s |= sfx_process(&e->fam_fx[1], fs, N, (fam_act & 2) != 0);
-    act_p |= (dact & 1) != 0 || (fam_act & 4) != 0;
-    act_s |= (dact & 2) != 0 || (fam_act & 8) != 0;
+
+    /* every sound's own effects */
+    music = e->playing ? (double)e->pos / step_len(e) : (double)e->clock / step_len(e);
+    for (j = 0; j <= LANES; j++) {
+        lane_t *n = lane_of(e, j);
+        float *buf = j == LANES ? played[PT_KEYS] : seq[PT_A + j];
+        int *a = j == LANES ? &act[PT_KEYS] : &acts[PT_A + j], k;
+        if (n->synth->vol != 1.0f && *a)
+            for (k = 0; k < N; k++)
+                buf[k] *= n->synth->vol;
+        for (k = 0; k < 2; k++) {
+            n->fx[k].at = music;
+            *a = sfx_process(&n->fx[k], buf, N, *a);
+        }
+    }
+    e->fam_fx[0].at = e->fam_fx[1].at = music;
+    act[PT_FAM] = sfx_process(&e->fam_fx[0], played[PT_FAM], N, (fam_act & 1) != 0);
+    acts[PT_FAM] = sfx_process(&e->fam_fx[1], seq[PT_FAM], N, (fam_act & 2) != 0);
+    act[PT_KICK] = (fam_act & 4) != 0;
+    acts[PT_KICK] = (fam_act & 8) != 0;
+    act[PT_DRUMS] = dact & 1;
+    acts[PT_DRUMS] = (dact & 2) != 0;
+
+    /* what the end of a section adds: a crash, rising noise */
+    if (e->crash_pos >= 0) {
+        int count = e->crash.len - e->crash_pos < N ? e->crash.len - e->crash_pos : N;
+        for (j = 0; j < count; j++)
+            seq[PT_DRUMS][j] += e->crash.buf[e->crash_pos + j] * 0.6f;
+        e->crash_pos = e->crash_pos + count < e->crash.len ? e->crash_pos + count : -1;
+        acts[PT_DRUMS] = 1;
+    }
+    if (e->rising >= 0) {
+        double u = clampd((double)e->rising / (double)e->rise_len, 0.0, 1.0), w = tan(PI * 260.0 * pow(34.0, u) / SRATE), a1 = 1.0 / (1.0 + w * (w + 0.5));
+        float loud = (float)(0.03 + 0.42 * u * u);
+        for (j = 0; j < N; j++) {
+            float v3 = noise1(&e->rise_rng) - e->rise_ic2, v1 = (float)(a1 * e->rise_ic1 + w * a1 * v3), v2 = (float)(e->rise_ic2 + w * a1 * e->rise_ic1 + w * w * a1 * v3);
+            e->rise_ic1 = 2.0f * v1 - e->rise_ic1;
+            e->rise_ic2 = 2.0f * v2 - e->rise_ic2;
+            seq[PT_DRUMS][j] += v1 * loud;
+        }
+        e->rising = e->rising + N < e->rise_len ? e->rising + N : -1;
+        acts[PT_DRUMS] = 1;
+    }
+
+    /* the pump */
+    if (e->pump_amt > 0.001f) {
+        double len = clampd(e->pump_time, 0.1, 2.0) * step_len(e) * 4.0;
+        int h = 0;
+        for (j = 0; j < N; j++) {
+            float want = 1.0f;
+            while (h < nhits && hits[h] <= j) {
+                e->pump_pos = 0.0;
+                h++;
+            }
+            if (e->pump_pos < len) {
+                float u = (float)(e->pump_pos / len);
+                want = 1.0f - e->pump_amt * (1.0f - u * u * (3.0f - 2.0f * u));
+                e->pump_pos += 1.0;
+            }
+            e->pump_gain += 0.02f * (want - e->pump_gain);
+            pump[j] = e->pump_gain;
+        }
+    } else {
+        for (j = 0; j < N; j++)
+            pump[j] = 1.0f;
+        e->pump_gain = 1.0f;
+    }
+
+    /* the mixer: every part through its fader into the drum bus or the melodic one */
+    for (p = 0; p < PARTS; p++) {
+        part_t *t = &e->part[p];
+        const float *a = played[p], *b = seq[p], *duck = t->pump ? pump : NULL;
+        int tuned = p != PT_DRUMS && p != PT_KICK;
+        float *bl = tuned ? m[0] : l, *br = tuned ? m[1] : r, *bs = tuned ? m[2] : ss, *bp = tuned ? m[3] : sp, *bv = tuned ? m[4] : rv;
+        float want = part_gain(e, p), now = t->gain, step = (want - now) / N;
+        float pl = t->pan > 0.0f ? 1.0f - t->pan : 1.0f, pr = t->pan < 0.0f ? 1.0f + t->pan : 1.0f, top = 0.0f, wide = t->width * 0.85f;
+        t->gain = want;
+        if (!act[p] && !acts[p] && wide <= 0.0f)
+            continue;
+        for (j = 0; j < N; j++) {
+            float x, y, z;
+            now += step;
+            x = b[j] * now;
+            y = a[j] * now;
+            if (duck) {
+                x *= duck[j];
+                y *= duck[j];
+            }
+            z = x + y;
+            bs[j] += x;
+            bp[j] += y;
+            bv[j] += z * t->send;
+            if (wide > 0.0f) {          /* the same sound a moment later, added on one side and taken away on the other */
+                float d = t->wd[(t->wi - 487) & 1023];
+                t->wd[t->wi & 1023] = z;
+                t->wi++;
+                t->wh += 0.045f * (d - t->wh);
+                d = (d - t->wh) * wide;
+                bl[j] += z * pl + d;
+                br[j] += z * pr - d;
+            } else {
+                bl[j] += z * pl;
+                br[j] += z * pr;
+            }
+            if (z > top)
+                top = z;
+        }
+        if (top > t->peak)
+            t->peak = top;
+        act_p |= act[p];
+        act_s |= acts[p];
+    }
+
+    /* the section's sweep goes over the melodic bus */
+    {
+        const songbar_t *b = rolling ? song_bar(e, e->next_k > 0 ? e->next_k - 1 : 0) : NULL;
+        double want = 1.0;
+        if (b && b->sweep) {
+            double bar = (double)e->pos / (step_len(e) * STEPS), u = clampd((b->at + bar - floor(bar)) / b->of, 0.0, 1.0);
+            want = b->sweep == SWEEP_OPEN ? u : 1.0 - u;
+        }
+        e->sweep_now += (want - e->sweep_now) * (want > e->sweep_now + 0.3 ? 0.4 : 0.06);
+        if (e->sweep_now < 0.985 && rolling) {
+            double w = tan(PI * 170.0 * pow(2.0, 6.7 * e->sweep_now) / SRATE), k = 1.05, a1 = 1.0 / (1.0 + w * (w + k));
+            float f1 = (float)a1, f2 = (float)(w * a1), f3 = (float)(w * w * a1);
+            for (p = 0; p < 5; p++)
+                for (j = 0; j < N; j++)
+                    m[p][j] = sweep_low(&e->sw[2 * p], m[p][j], f1, f2, f3);
+        } else if (e->sweep_now > 0.985) {
+            memset(e->sw, 0, sizeof e->sw);
+        }
+    }
     for (j = 0; j < N; j++) {
-        sp[j] += dp[j] + fp[j];
-        ss[j] += ds[j] + fs[j];
+        l[j] += m[0][j];
+        r[j] += m[1][j];
+        ss[j] += m[2][j];
+        sp[j] += m[3][j];
+        rv[j] += m[4][j];
     }
 
     bits = e->fx_held;
     if (rolling) {
         int64_t block = e->pos / N;
-        tape_on = tape_read(&e->tape, e->pos, l, r, N);
+        memset(tl, 0, sizeof tl);
+        memset(tr, 0, sizeof tr);
+        tape_on = tape_read(&e->tape, e->pos, tl, tr, N, e->solo);
+        if (tape_on)
+            for (j = 0; j < N; j++) {
+                l[j] += tl[j];
+                r[j] += tr[j];
+                rv[j] += (tl[j] + tr[j]) * 0.5f;
+            }
         if (block < TAPE_BLOCKS)
             bits |= e->fx_lane[block];
         if (e->recording) {
@@ -671,7 +1274,7 @@ void engine_render_block(engine_t *e)
             if (act_p)
                 tape_write(&e->tape, e->rec_track, wp, sp, N);
             if (e->fx_held && wp >= 0 && wp / N < TAPE_BLOCKS) {
-                e->fx_lane[wp / N] |= (uint16_t)e->fx_held;
+                e->fx_lane[wp / N] |= e->fx_held;
                 e->fx_undo_ok = 1;
                 e->fx_lane_used = 1;
                 e->fx_version++;
@@ -685,6 +1288,13 @@ void engine_render_block(engine_t *e)
         }
     }
     e->fx_now = bits;
+    if (e->cutting || e->cut_gain < 0.999f)        /* a held breath before the next section */
+        for (j = 0; j < N; j++) {
+            e->cut_gain += 0.006f * ((e->cutting ? 0.0f : 1.0f) - e->cut_gain);
+            l[j] *= e->cut_gain;
+            r[j] *= e->cut_gain;
+            rv[j] *= e->cut_gain;
+        }
 
     live = act_p || act_s;
     if (click >= 0 && (e->metronome || counting)) {
@@ -692,15 +1302,7 @@ void engine_render_block(engine_t *e)
         e->click_pos = 0;
     }
 
-    /* the mix: live sound, tape, room, FX rack, click, volume, limiter */
-    if (live)
-        for (j = 0; j < N; j++) {
-            float m = sp[j] + ss[j];
-            l[j] += m;
-            r[j] += m;
-        }
-    for (j = 0; j < N; j++)
-        mono[j] = (l[j] + r[j]) * 0.5f;
+    /* the way out: room, FX racks, click, volume, limiter */
     if (live || tape_on || e->click_pos >= 0)
         e->idle_blocks = 0;
     else
@@ -710,16 +1312,20 @@ void engine_render_block(engine_t *e)
         e->out_peak *= 0.9f;
         for (j = 0; j < N; j++)
             e->scope[(e->scope_w++) & (SCOPE - 1)] = 0.0f;
+        if (bits >> RACK_LIVE)          /* RISER and BOOM make sound out of nothing */
+            e->idle_blocks = 1300;
     } else {
-        double beats = e->playing ? (double)e->pos / (step_len(e) * 4.0) : (double)e->clock / (step_len(e) * 4.0);
-        int64_t sixteenth = (int64_t)floor(beats * 4.0);
-        reverb_process(&e->reverb, mono, l, r, N, powf(e->space, 1.5f), live || tape_on);
+        double beats = music * 0.25;
+        int64_t sixteenth = (int64_t)floor(music);
+        reverb_process(&e->reverb, rv, l, r, N, powf(e->space, 1.5f), live || tape_on);
         if (sixteenth != e->fx_16th) {
             e->fx_16th = sixteenth;
             rack_step(e->rack, (uint32_t)sixteenth);
         }
         /* echoes and the hall ring on after a pad is let go: stay awake for them */
-        if (rack_process(e->rack, bits, e->fx_final, l, r, N, e->bpm, fmod(beats, 4096.0) * 960.0) > 1 && e->idle_blocks > 1300)
+        if (rack_process(e->rack, bits & ((1u << RACK_LIVE) - 1u), e->fx_final, l, r, N, e->bpm, fmod(beats, 4096.0) * 960.0) > 1 && e->idle_blocks > 1300)
+            e->idle_blocks = 1300;
+        if (rack2_process(e->rack2, bits >> RACK_LIVE, l, r, N, e->bpm, fmod(music, 65536.0)) > 1 && e->idle_blocks > 1300)
             e->idle_blocks = 1300;
         for (j = 0; j < N; j++)
             e->scope[(e->scope_w++) & (SCOPE - 1)] = (l[j] + r[j]) * 0.5f;
@@ -753,7 +1359,16 @@ void engine_render_block(engine_t *e)
     e->clock += N;
     if (rolling && e->playing) {
         e->pos += N;
-        if (e->loop_on) {
+        if (e->song_over) {
+            if (e->recording)
+                finish_take(e, 0);
+            e->song_over = 0;
+            e->playing = 0;
+            pattern_silence(e);
+            e->pos = 0;
+            e->section = -1;
+            tell(e, N_SONG_END);
+        } else if (e->loop_on) {
             if (e->pos >= e->loop_b) {
                 e->pos = e->loop_a;
                 for (j = 0; j < e->noffs; j++)
@@ -801,8 +1416,62 @@ void engine_pull(engine_t *e, float *stereo, int frames)
 
 /* =================================================================== export */
 
+static void hush(engine_t *e)               /* everything stops at once, echoes included */
+{
+    int i, j;
+    for (i = 0; i <= LANES; i++) {
+        lane_t *n = lane_of(e, i);
+        synth_panic(n->synth);
+        arp_clear(&n->arp);
+        n->sliding = 0;
+        for (j = 0; j < 2; j++)
+            sfx_hush(&n->fx[j]);
+    }
+    for (i = 0; i < 2; i++)
+        sfx_hush(&e->fam_fx[i]);
+    drums_panic(&e->drums);
+    fam_panic(e->fam);
+    e->noffs = e->npend = 0;
+    e->crash_pos = e->rising = -1;
+    e->cutting = 0;
+}
+
+/* Chance, slow waves and echoes begin the same way for every export: a song
+ * comes out the same each time, and its parts add up to the whole. */
+static void same_start(engine_t *e)
+{
+    int i;
+    hush(e);
+    for (i = 0; i <= LANES; i++) {
+        lane_t *n = lane_of(e, i);
+        synth_t *s = n->synth;
+        pcg_seed(&s->rng, 12345u + (uint64_t)i);
+        s->nrng = 0x2545F491u;
+        s->lfo_ph = s->lfo = s->last_freq = 0.0;
+        memset(s->v, 0, sizeof s->v);
+        s->nheld = 0;
+        n->arp.dice = 0x1D872B41u;
+        n->arp.count = 0;
+    }
+    e->dice = 0x9E3779B9u;
+    e->rise_rng = 0x7F4A7C15u;
+    fam_fresh(e->fam);
+    rack_hush(e->rack);
+    rack2_hush(e->rack2);
+    memset(e->reverb.d, 0, sizeof e->reverb.d);
+    memset(e->reverb.a1, 0, sizeof e->reverb.a1);
+    memset(e->reverb.a2, 0, sizeof e->reverb.a2);
+    memset(e->reverb.l, 0, sizeof e->reverb.l);
+    memset(e->sw, 0, sizeof e->sw);
+    for (i = 0; i < PARTS; i++) {
+        memset(e->part[i].wd, 0, sizeof e->part[i].wd);
+        e->part[i].wh = 0.0f;
+    }
+}
+
 static void export_begin(engine_t *e, int64_t from, int use_loop)
 {
+    int i;
     e->offline = 1;
     e->saved.playing = e->playing;
     e->saved.pos = e->pos;
@@ -812,16 +1481,18 @@ static void export_begin(engine_t *e, int64_t from, int use_loop)
     e->saved.seq_on = e->seq_on;
     e->saved.fam_on = e->fam_on | e->kick_on << 1;
     e->saved.fx_held = e->fx_held;
+    e->saved.pattern = e->pattern;
+    e->saved.song_on = e->song_on;
     if (e->recording)
         finish_take(e, 0);
-    synth_panic(e->synth);
-    drums_panic(&e->drums);
-    fam_panic(e->fam);
-    e->noffs = e->npend = 0;
+    same_start(e);
     e->count_in_left = 0;
     e->metronome = 0;
     e->fx_held = 0;
     e->loop_on = use_loop;
+    e->pump_pos = 1e9;
+    for (i = 0; i < PARTS; i++)
+        e->part[i].gain = part_gain(e, i);
     e->pos = floor_block((double)from);
     start_rolling(e);
     e->idle_blocks = 0;
@@ -829,11 +1500,8 @@ static void export_begin(engine_t *e, int64_t from, int use_loop)
 
 static void export_end(engine_t *e)
 {
-    synth_panic(e->synth);
-    drums_panic(&e->drums);
-    fam_panic(e->fam);
-    e->noffs = e->npend = 0;
-    e->playing = e->recording = 0;
+    hush(e);
+    e->playing = e->recording = e->song_over = 0;
     e->pos = e->saved.pos;
     e->loop_on = e->saved.loop_on;
     e->metronome = e->saved.metronome;
@@ -842,8 +1510,15 @@ static void export_end(engine_t *e)
     e->fam_on = e->saved.fam_on & 1;
     e->kick_on = e->saved.fam_on >> 1;
     e->fx_held = e->saved.fx_held;
-    e->cur_step = e->fam_step = e->kick_step = -1;
+    e->song_on = e->saved.song_on;
+    if (e->pattern != e->saved.pattern) {
+        e->pattern = e->saved.pattern;
+        apply_fam_fx(e);
+    }
+    e->solo = 0;
+    e->cur_step = e->pat_step = e->fam_step = e->kick_step = -1;
     resync(e);
+    e->nnotices = 0;                    /* what happened during the export is not news */
     e->offline = 0;
 }
 
@@ -869,6 +1544,14 @@ static void apply_fam_fx(engine_t *e)
     }
 }
 
+static void set_pattern(engine_t *e, int pattern)
+{
+    if (e->pattern == pattern)
+        return;
+    e->pattern = pattern;
+    apply_fam_fx(e);
+}
+
 static void set_field(engine_t *e, int f, double v)
 {
     int on = v != 0.0;
@@ -876,18 +1559,13 @@ static void set_field(engine_t *e, int f, double v)
     case F_METRONOME: e->metronome = on; break;
     case F_COUNT_IN: e->count_in_beats = clampi((int)v, 0, 16); break;
     case F_REC_TRACK: e->rec_track = clampi((int)v, 0, TRACKS - 1); break;
-    case F_PATTERN:
-        if (e->pattern != clampi((int)v, 0, PATTERNS - 1)) {
-            e->pattern = clampi((int)v, 0, PATTERNS - 1);
-            apply_fam_fx(e);
-        }
-        break;
+    case F_PATTERN: set_pattern(e, clampi((int)v, 0, PATTERNS - 1)); break;
     case F_QUEUED: e->queued = clampi((int)v, -1, PATTERNS - 1); break;
     case F_DRUM_ON: e->drum_on = on; break;
     case F_SEQ_ON:
         e->seq_on = on;
         if (!on)
-            synth_all_off(e->synth, 1);
+            lanes_off(e);
         break;
     case F_FAM_ON:
         e->fam_on = on;
@@ -899,10 +1577,15 @@ static void set_field(engine_t *e, int f, double v)
     case F_SPACE: e->space = clampf((float)v, 0.0f, 1.0f); break;
     case F_ROOM: e->reverb.size = clampf((float)v, 0.0f, 1.0f); break;
     case F_COMP: e->comp = floor_block(clampd(v, 0.0, SRATE)); break;
+    case F_SOLO: e->solo = (uint32_t)v; break;
     case F_PLAYING:                     /* export: the song is over, let the echoes ring */
         if (!on) {
+            int i;
             e->playing = 0;
-            synth_all_off(e->synth, -1);
+            for (i = 0; i <= LANES; i++) {
+                arp_clear(&lane_of(e, i)->arp);
+                synth_all_off(lane_of(e, i)->synth);
+            }
             fam_voice_off(e->fam, 1, -1.0f);
             e->noffs = e->npend = 0;
         }
@@ -934,6 +1617,7 @@ static double get_field(engine_t *e, int f)
     case F_LOOP_B: return (double)e->loop_b;
     case F_COUNT_LEFT: return (double)e->count_in_left;
     case F_STEP: return e->cur_step;
+    case F_PSTEP: return e->pat_step;
     case F_FAM_STEP: return e->fam_step;
     case F_KICK_STEP: return e->kick_step;
     case F_PEAK: return e->out_peak;
@@ -943,6 +1627,12 @@ static double get_field(engine_t *e, int f)
     case F_FX_VERSION: return e->fx_version;
     case F_CLOCK: return (double)e->clock;
     case F_LOOP_ON: return e->loop_on;
+    case F_SOLO: return e->solo;
+    case F_SECTION: return e->section;
+    case F_SONG_BARS: return e->song_bars;
+    case F_SONG_ON: return e->song_on;
+    case F_SWEEP: return e->sweep_now;
+    case F_PUMP_NOW: return e->pump_gain;
     default: return 0.0;
     }
 }
@@ -974,35 +1664,50 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         return (double)tape_end(&e->tape);
     engine_lock(e);
     switch (op) {
-    case OP_NOTE_ON: synth_note_on(e->synth, clampi((int)a, 0, 127), (float)b, 0); break;
-    case OP_NOTE_OFF: synth_note_off(e->synth, (int)a, 0); break;
-    case OP_DRUM_HIT: drums_trigger(&e->drums, (int)a, (float)b, 0); break;
+    case OP_NOTE_ON:                    /* note, loudness, flags */
+        i = clampi((int)a, 0, 127);
+        if (e->live.arp.mode)
+            arp_add(e, &e->live.arp, i, (float)b, 1);
+        else
+            synth_note_on(e->live.synth, i, (float)b, (int)c);
+        break;
+    case OP_NOTE_OFF:
+        if (e->live.arp.mode)
+            arp_remove(&e->live.arp, (int)a);
+        else
+            synth_note_off(e->live.synth, (int)a);
+        break;
+    case OP_DRUM_HIT:
+        i = clampi((int)a, 0, DRUMS - 1);
+        drums_trigger(&e->drums, i, (float)b, 0);
+        if (e->pump_src == 0 && drum_is_kick(e->drums.kind[i]))
+            e->pump_pos = 0.0;
+        break;
     case OP_PANIC:
-        synth_panic(e->synth);
-        drums_panic(&e->drums);
-        fam_panic(e->fam);
-        e->noffs = e->npend = 0;
+        hush(e);
         e->fx_held = 0;
         break;
-    case OP_ALL_OFF:
-        synth_all_off(e->synth, (int)a);
-        break;
-    case OP_ENGINE: synth_set_engine(e->synth, (int)a); break;
-    case OP_SYNTH_FX:
-        for (i = 0; i < 2; i++)
-            sfx_set_type(&e->fx[i], (int)a);
+    case OP_ALL_OFF:                    /* 0: the keys, 1: the pattern, -1: both */
+        if (a <= 0.0) {
+            arp_clear(&e->live.arp);
+            synth_all_off(e->live.synth);
+        }
+        if (a != 0.0)
+            lanes_off(e);
         break;
     case OP_TEMPO:
         e->bpm = clampd(a, 40.0, 240.0);
+        for (i = 0; i < 2 * (LANES + 1); i++)
+            lane_of(e, i >> 1)->fx[i & 1].bpm = e->bpm;
         for (i = 0; i < 2; i++)
-            e->fx[i].bpm = e->fam_fx[i].bpm = e->bpm;
+            e->fam_fx[i].bpm = e->bpm;
         update_loop(e);
         resync(e);
         break;
     case OP_LOOP:
         e->loop_on = a != 0.0;
         e->loop_start = (int)b > 0 ? (int)b : 0;
-        e->loop_bars = clampi((int)c, 1, 64);
+        e->loop_bars = clampi((int)c, 1, SONG_BARS);
         update_loop(e);
         if (e->loop_on && (e->pos < e->loop_a || e->pos >= e->loop_b)) {
             e->pos = e->loop_a;
@@ -1032,14 +1737,16 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         e->playing = 0;
         e->count_in_left = 0;
         pattern_silence(e);
-        e->cur_step = e->fam_step = e->kick_step = -1;
+        e->cur_step = e->pat_step = e->fam_step = e->kick_step = -1;
+        e->section = -1;
         break;
     case OP_SEEK: {
         int64_t top = floor_block(TAPE_MAX) - BLOCK, p = floor_block(a);
         e->pos = p < 0 ? 0 : p > top ? top : p;
         pattern_silence(e);
+        e->origin = 0;
         resync(e);
-        fam_lanes_from(e);
+        from_the_top(e);
         break;
     }
     case OP_RECORD:
@@ -1060,17 +1767,48 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
             }
         }
         break;
+    case OP_SONG_ON:
+        if (e->song_on == (a != 0.0))
+            break;
+        e->song_on = a != 0.0;
+        e->origin = 0;
+        e->resting = 0;
+        e->section = -1;
+        e->queued = -1;
+        e->cutting = 0;
+        e->rising = -1;
+        resync(e);
+        from_the_top(e);
+        break;
     case OP_MIX:
         i = clampi((int)a, 0, TRACKS - 1);
         e->tape.level[i] = (float)b;
         e->tape.pan[i] = (float)c;
         e->tape.mute[i] = d != 0.0;
         break;
+    case OP_PART: {                     /* part, which setting, value */
+        part_t *p = &e->part[clampi((int)a, 0, PARTS - 1)];
+        switch ((int)b) {
+        case PF_LEVEL: p->level = clampf((float)c, 0.0f, 1.0f); break;
+        case PF_PAN: p->pan = clampf((float)c, -1.0f, 1.0f); break;
+        case PF_WIDTH: p->width = clampf((float)c, 0.0f, 1.0f); break;
+        case PF_SEND: p->send = clampf((float)c, 0.0f, 2.0f); break;
+        case PF_PUMP: p->pump = c != 0.0; break;
+        case PF_MUTE: p->mute = c != 0.0; break;
+        default: break;
+        }
+        break;
+    }
+    case OP_PUMP:                       /* how deep, how long (beats), 0 kick or 1 every beat */
+        e->pump_amt = clampf((float)a, 0.0f, 1.0f);
+        e->pump_time = clampf((float)b, 0.1f, 2.0f);
+        e->pump_src = c != 0.0;
+        break;
     case OP_CAN_UNDO: out = tape_can_undo(&e->tape) || e->fx_undo_ok; break;
     case OP_UNDO:
         out = tape_undo(&e->tape);
         if (e->fx_undo_ok) {
-            uint16_t *t = e->fx_lane;
+            uint32_t *t = e->fx_lane;
             e->fx_lane = e->fx_undo;
             e->fx_undo = t;
             e->fx_undo_ok = 0;
@@ -1085,17 +1823,17 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         tape_erase(&e->tape, clampi((int)a, 0, TRACKS - 1));
         e->fx_undo_ok = 0;
         break;
-    case OP_CLEAR_FX:                   /* a: from, b: to (samples); undo brings it back */
-        memcpy(e->fx_undo, e->fx_lane, TAPE_BLOCKS * sizeof(uint16_t));
+    case OP_CLEAR_FX:                   /* undo brings it back */
+        memcpy(e->fx_undo, e->fx_lane, TAPE_BLOCKS * sizeof *e->fx_lane);
         tape_forget_undo(&e->tape);
         e->fx_undo_ok = 1;
-        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof(uint16_t));
+        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof *e->fx_lane);
         e->fx_lane_used = 0;
         e->fx_version++;
         break;
     case OP_CLEAR_TAPE:
         tape_clear(&e->tape);
-        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof(uint16_t));
+        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof *e->fx_lane);
         e->fx_lane_used = e->fx_undo_ok = 0;
         e->fx_version++;
         break;
@@ -1103,8 +1841,12 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
     case OP_EXPORT_END: export_end(e); break;
     case OP_FAM_ON: fam_voice_on(e->fam, 0, &e->fpat[e->pattern], (float)a, (float)c, (float)b, d != 0.0, 0.0f, NULL); break;
     case OP_FAM_OFF: fam_voice_off(e->fam, 0, (float)a); break;
-    case OP_FAM_KICK: fam_kick_on(e->fam, 0, &e->fpat[e->pattern], (float)b, 1.0f, (float)a, c != 0.0, 0, NULL); break;
-    case OP_FX_HELD: e->fx_held = (uint32_t)a & 0xFFFu; break;
+    case OP_FAM_KICK:
+        fam_kick_on(e->fam, 0, &e->fpat[e->pattern], (float)b, 1.0f, (float)a, c != 0.0, 0, NULL);
+        if (e->pump_src == 0)
+            e->pump_pos = 0.0;
+        break;
+    case OP_FX_HELD: e->fx_held = (uint32_t)a & ((1u << (RACK_LIVE + RACK2_N)) - 1u); break;
     case OP_FX_FINAL: e->fx_final = (uint32_t)a & 0x1Fu; break;
     case OP_SET: set_field(e, (int)a, b); break;
     default: break;
@@ -1140,27 +1882,147 @@ static void read_steps(fstep_t *s, const float *f)
     }
 }
 
+/* the sound slot a lane plays decides which sample and which drawn wave it uses */
+static void use_slot(engine_t *e, lane_t *n, int slot)
+{
+    synth_t *s = n->synth;
+    int i;
+    n->slot = clampi(slot, 0, SLOTS - 1);
+    if (s->sample != e->samples[n->slot].data) {
+        if (s->engine == E_SAMPLER || s->engine == E_CHOPPER)
+            for (i = 0; i < VOICES; i++)
+                s->v[i].active = 0;
+        s->sample = e->samples[n->slot].data;
+    }
+    s->sample_len = e->samples[n->slot].len;
+    s->draw = e->draws[n->slot];
+}
+
+static void put_patch(engine_t *e, lane_t *n, const float *f)
+{
+    synth_t *s = n->synth;
+    int i, j, mode;
+    synth_set_engine(s, (int)f[0]);
+    use_slot(e, n, (int)f[1]);
+    s->vol = clampf(f[2], 0.0f, 4.0f);
+    f += 3;
+    memcpy(n->k, f, sizeof n->k);
+    memcpy(n->envk, f + 8, sizeof n->envk);
+    memcpy(n->mot, f + 12, sizeof n->mot);
+    if (!n->locked) {                   /* (a step's own knobs stay until the next step) */
+        memcpy(s->k, n->k, sizeof n->k);
+        memcpy(s->envk, n->envk, sizeof n->envk);
+        memcpy(s->mot, n->mot, sizeof n->mot);
+        synth_derive(s);
+    }
+    f += 16;
+    mode = clampi((int)f[0], 0, ARP_CHORD);
+    if (!mode != !n->arp.mode) {
+        arp_clear(&n->arp);
+        synth_all_off(s);
+    }
+    n->arp.mode = mode;
+    n->arp.rate = clampi((int)f[1], 0, ARP_RATES - 1);
+    n->arp.octaves = clampi((int)f[2], 1, 4);
+    n->arp.gate = clampf(f[3], 0.05f, 1.0f);
+    f += 4;
+    for (i = 0; i < 2; i++, f += 5) {
+        sfx_set_type(&n->fx[i], (int)f[0]);
+        for (j = 0; j < 4; j++)
+            n->fx[i].p[j] = clampf(f[1 + j], 0.0f, 1.0f);
+    }
+    synth_set_mono(s, f[0] > 0.5f);
+}
+
+/* the steps of one note track that have notes, each: step, how many, loudness, length, 1 slide + 2 accent,
+ * repeats, condition, how many locks, the notes, the locks (knob, value) */
+static void read_lane(nstep_t *steps, const float *f, int n)
+{
+    int at = 0, j;
+    memset(steps, 0, PSTEPS * sizeof *steps);
+    while (at + 8 <= n) {
+        nstep_t t;
+        int step = (int)f[at], count = (int)f[at + 1], locks = (int)f[at + 7];
+        if (step < 0 || step >= PSTEPS || count < 0 || locks < 0 || at + 8 + count + 2 * locks > n)
+            break;
+        memset(&t, 0, sizeof t);
+        t.vel = clampf(f[at + 2], 0.0f, 1.0f);
+        t.len = clampf(f[at + 3], 0.05f, (float)PSTEPS);
+        t.slide = ((int)f[at + 4] & 1) != 0;
+        t.accent = ((int)f[at + 4] & 2) != 0;
+        t.rat = (uint8_t)clampf(f[at + 5], 0.0f, 3.0f);
+        t.cond = (uint8_t)clampf(f[at + 6], 0.0f, 10.0f);
+        at += 8;
+        for (j = 0; j < count; j++)
+            if (t.n < MAX_CHORD)
+                t.note[t.n++] = (uint8_t)clampf(f[at + j], 0.0f, 127.0f);
+        at += count;
+        for (j = 0; j < locks; j++)
+            if (t.nlock < LOCKS) {
+                t.lock_id[t.nlock] = (uint8_t)clampf(f[at + 2 * j], 0.0f, 15.0f);
+                t.lock_val[t.nlock++] = clampf(f[at + 2 * j + 1], -1.0f, 1.0f);
+            }
+        at += 2 * locks;
+        steps[step] = t;
+    }
+}
+
 int engine_put(engine_t *e, int op, int index, const float *f, int n)
 {
     int i, j;
-    if (op == PUT_DRUM && n >= 4) {
-        int len;
-        float *b = drum_make(clampi(index, 0, DRUMS - 1), f, &len);
+    if (op == PUT_DRUM && n >= 5) {     /* kind, tune, decay, tone, level */
+        int len, kind = clampi((int)f[0], 0, DRUM_KINDS - 1);
+        float *b = drum_make(kind, f + 1, &len);
         engine_lock(e);
-        drums_swap(&e->drums, clampi(index, 0, DRUMS - 1), f, b, len);
+        drums_swap(&e->drums, clampi(index, 0, DRUMS - 1), kind, f + 1, b, len);
         engine_unlock(e);
         return 1;
     }
-    if (op == PUT_SAMPLE) {
-        float *b = calloc((size_t)n + 2, sizeof(float)), *old;
-        memcpy(b, f, (size_t)n * sizeof(float));
-        engine_lock(e);
-        old = e->synth->sample;
-        if (e->synth->engine == E_SAMPLER)
-            for (i = 0; i < VOICES; i++)
-                e->synth->v[i].active = 0;
-        e->synth->sample = b;
-        e->synth->sample_len = n;
+    if (op == PUT_SLOT_BEAT) {          /* length in samples; then each hit: kind, tune, decay, tone, loudness, when */
+        int len = clampi(n > 0 ? (int)f[0] : 0, 256, SRATE * 12);
+        float *b = calloc((size_t)len, sizeof(float));
+        double pk = 0.001;
+        for (i = 1; b && i + 6 <= n; i += 6) {
+            int hl, at = (int)f[i + 5];
+            float p[4] = {f[i + 1], f[i + 2], f[i + 3], 0.8f}, *h = drum_make(clampi((int)f[i], 0, DRUM_KINDS - 1), p, &hl);
+            for (j = 0; j < hl; j++)    /* what rings past the end comes round to the front */
+                if (at + j >= 0)
+                    b[(at + j) % len] += h[j] * f[i + 4];
+            free(h);
+        }
+        if (!b)
+            return 0;
+        for (i = 0; i < len; i++) {     /* pressed a little, as if it came off a record */
+            b[i] = tanhf(b[i] * 1.8f);
+            pk = fmax(pk, fabs(b[i]));
+        }
+        for (i = 0; i < len; i++)
+            b[i] *= (float)(0.8 / pk);
+        engine_put(e, PUT_SLOT_SAMPLE, index, b, len);
+        free(b);
+        return 1;
+    }
+    if (op == PUT_SLOT_SAMPLE || op == PUT_WAVE) {
+        int slot = clampi(index, 0, SLOTS - 1);
+        void *old;
+        if (op == PUT_SLOT_SAMPLE) {
+            float *b = n > 0 ? calloc((size_t)n + 2, sizeof(float)) : NULL;
+            if (b)
+                memcpy(b, f, (size_t)n * sizeof(float));
+            engine_lock(e);
+            old = e->samples[slot].data;
+            e->samples[slot].data = b;
+            e->samples[slot].len = b ? n : 0;
+        } else {
+            table_t *t = n > 1 ? calloc(BANDS, sizeof(table_t)) : NULL;
+            if (t)
+                draw_tables(t, f, n);
+            engine_lock(e);
+            old = e->draws[slot];
+            e->draws[slot] = t;
+        }
+        for (i = 0; i <= LANES; i++)
+            use_slot(e, lane_of(e, i), lane_of(e, i)->slot);
         engine_unlock(e);
         free(old);
         return 1;
@@ -1193,42 +2055,58 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
             free(next[i]);
         return 1;
     }
+    if (op == PUT_LANE) {               /* index: pattern * 4 + track */
+        static nstep_t steps[PSTEPS];
+        i = clampi(index, 0, PATTERNS * LANES - 1);
+        read_lane(steps, f, n);
+        engine_lock(e);
+        memcpy(e->pat[i / LANES].notes[i % LANES], steps, sizeof steps);
+        engine_unlock(e);
+        return 1;
+    }
     engine_lock(e);
+    if (op == PUT_PATCH) {
+        if (n >= PATCH_NUMS)
+            put_patch(e, index <= 0 ? &e->live : &e->lane[clampi(index, 1, LANES) - 1], f);
+        engine_unlock(e);
+        return n >= PATCH_NUMS;
+    }
     index = clampi(index, 0, PATTERNS - 1);
     switch (op) {
-    case PUT_SOUND:
-        for (i = 0; i < 8 && i < n; i++)
-            e->synth->k[i] = f[i];
-        synth_derive(e->synth);
-        break;
-    case PUT_ENV:
-        for (i = 0; i < 4 && i < n; i++)
-            e->synth->envk[i] = f[i];
-        synth_derive(e->synth);
-        break;
-    case PUT_MOTION:
-        for (i = 0; i < 4 && i < n; i++)
-            e->synth->mot[i] = f[i];
-        synth_derive(e->synth);
-        break;
-    case PUT_SFX:
-        for (i = 0; i < 4 && i < n; i++)
-            e->fx[0].p[i] = e->fx[1].p[i] = f[i];
-        break;
-    case PUT_DRUM_ROWS:
-        for (i = 0; i < DRUMS * STEPS && i < n; i++)
-            e->pat[index].drums[i / STEPS][i % STEPS] = (uint8_t)f[i];
-        break;
-    case PUT_NOTES:                     /* per step: how many, loudness, length, then the notes */
-        for (i = 0; i < STEPS && (i + 1) * (3 + MAX_CHORD) <= n; i++) {
-            const float *s = f + i * (3 + MAX_CHORD);
-            nstep_t *st = &e->pat[index].notes[i];
-            st->n = (uint8_t)clampf(s[0], 0.0f, MAX_CHORD);
-            st->vel = s[1];
-            st->len = s[2];
-            for (j = 0; j < st->n; j++)
-                st->note[j] = (uint8_t)clampf(s[3 + j], 0.0f, 127.0f);
+    case PUT_DRUMS:                     /* the hits: drum, step, 1 or 2 for an accent, repeats, condition, loudness */
+        memset(e->pat[index].drums, 0, sizeof e->pat[index].drums);
+        for (i = 0; i + 6 <= n; i += 6) {
+            dstep_t *s;
+            if (f[i] < 0.0f || f[i] >= DRUMS || f[i + 1] < 0.0f || f[i + 1] >= PSTEPS)
+                continue;
+            s = &e->pat[index].drums[(int)f[i]][(int)f[i + 1]];
+            s->hit = (uint8_t)clampf(f[i + 2], 0.0f, 2.0f);
+            s->rat = (uint8_t)clampf(f[i + 3], 0.0f, 3.0f);
+            s->cond = (uint8_t)clampf(f[i + 4], 0.0f, 10.0f);
+            s->vel = clampf(f[i + 5], 0.0f, 1.0f);
         }
+        break;
+    case PUT_SHAPE:                     /* bars, then the length of each note track in steps (0 = as long as the pattern) */
+        if (n >= 1 + LANES) {
+            e->pat[index].bars = clampi((int)f[0], 1, PBARS);
+            for (i = 0; i < LANES; i++)
+                e->pat[index].len[i] = clampi((int)f[1 + i], 0, PSTEPS);
+        }
+        break;
+    case PUT_SONG:                      /* bar by bar: pattern, sweep, ending, who rests, bar of the section, of how many, section */
+        e->song_bars = 0;
+        for (i = 0; i + 7 <= n && e->song_bars < SONG_BARS; i += 7) {
+            songbar_t *b = &e->song[e->song_bars++];
+            b->pat = (uint8_t)clampf(f[i], 0.0f, PATTERNS - 1);
+            b->sweep = (uint8_t)clampf(f[i + 1], 0.0f, SWEEP_CLOSE);
+            b->end = (uint8_t)clampf(f[i + 2], 0.0f, 31.0f);
+            b->off = (uint16_t)clampf(f[i + 3], 0.0f, 65535.0f);
+            b->at = (uint16_t)clampf(f[i + 4], 0.0f, SONG_BARS);
+            b->of = (uint16_t)clampf(f[i + 5], 1.0f, SONG_BARS);
+            b->section = (uint16_t)clampf(f[i + 6], 0.0f, SONG_BARS);
+        }
+        if (e->song_on)
+            settle(e, e->next_k > 0 ? e->next_k - 1 : 0);
         break;
     case PUT_FAM_STEPS:                 /* two lengths, voice steps, kick steps */
         if (n >= 2 + 2 * STEPS * STEP_NUMS) {
@@ -1257,7 +2135,8 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
             p->vlevel = clampf(f[0], 0.0f, 2.0f);
             p->klevel = clampf(f[1], 0.0f, 2.0f);
             p->fx = clampi((int)f[2], 0, SFX_COUNT - 1);
-            memcpy(p->fxp, f + 3, 4 * sizeof(float));
+            for (i = 0; i < 4; i++)
+                p->fxp[i] = clampf(f[3 + i], 0.0f, 1.0f);
             if (index == e->pattern) {
                 fam_live_knobs(e->fam, p);
                 apply_fam_fx(e);
@@ -1268,13 +2147,18 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
         if (n >= RACK_N * 4)
             rack_set(e->rack, f);
         break;
+    case PUT_RACK2:
+        if (n >= RACK2_N * 4)
+            rack2_set(e->rack2, f);
+        break;
     case PUT_FX_LANE:                   /* pairs: how many blocks, which pads */
-        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof(uint16_t));
+        memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof *e->fx_lane);
         e->fx_lane_used = e->fx_undo_ok = 0;
         for (i = 0, j = 0; i + 1 < n; i += 2) {
-            int count = (int)f[i], bits = (int)f[i + 1];
+            int count = (int)f[i];
+            uint32_t bits = (uint32_t)clampf(f[i + 1], 0.0f, 16777215.0f);
             for (; count > 0 && j < TAPE_BLOCKS; count--)
-                e->fx_lane[j++] = (uint16_t)bits;
+                e->fx_lane[j++] = bits;
             if (bits)
                 e->fx_lane_used = 1;
         }
@@ -1284,6 +2168,50 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
     }
     engine_unlock(e);
     return 1;
+}
+
+/* How loud is a sound? Plays one note of the lane's sound in a synth of its own, effects left out, and
+ * gives the highest peak, the loudest 100 ms, the first half second, and how far it leans off center. */
+static void measure_patch(engine_t *e, const lane_t *n, int note, float *out)
+{
+    enum { LONG = SRATE * 3 / 2, WINDOW = SRATE / 10 };
+    static float buf[LONG + BLOCK];
+    synth_t *s = calloc(1, sizeof *s);
+    double sum = 0.0, best = 0.0, half = 0.0, lean = 0.0, pk = 0.0;
+    int i;
+    if (!s)
+        return;
+    synth_init(s);
+    memcpy(s->k, n->k, sizeof n->k);
+    memcpy(s->envk, n->envk, sizeof n->envk);
+    memcpy(s->mot, n->mot, sizeof n->mot);
+    synth_set_engine(s, n->synth->engine);
+    s->sample = e->samples[n->slot].data;
+    s->sample_len = e->samples[n->slot].len;
+    s->draw = e->draws[n->slot];
+    memset(buf, 0, sizeof buf);
+    synth_note_on(s, note, 0.8f, 0);
+    for (i = 0; i < LONG; i += SEG) {
+        if (i >= SRATE && i < SRATE + SEG)
+            synth_note_off(s, note);
+        synth_render(s, buf + i, SEG);
+    }
+    for (i = 0; i < LONG; i++) {
+        double x = buf[i];
+        pk = fmax(pk, fabs(x));
+        lean += x;
+        sum += x * x;
+        if (i >= WINDOW)
+            sum -= (double)buf[i - WINDOW] * buf[i - WINDOW];
+        best = fmax(best, sum);
+        if (i < SRATE / 2)
+            half += x * x;
+    }
+    out[0] = (float)pk;
+    out[1] = (float)sqrt(best / WINDOW);
+    out[2] = (float)sqrt(half / (SRATE / 2));
+    out[3] = (float)(lean / LONG);
+    free(s);
 }
 
 int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
@@ -1297,10 +2225,11 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
                 out[i] = e->scope[(w + (uint32_t)i) & (SCOPE - 1)];
         return SCOPE;
     }
-    case GET_SAMPLE:                    /* (only the main thread ever replaces the sample) */
-        if (out && e->synth->sample)
-            memcpy(out, e->synth->sample, (size_t)e->synth->sample_len * sizeof(float));
-        return e->synth->sample_len;
+    case GET_SLOT_SAMPLE:               /* (only the main thread ever replaces a sample) */
+        a = clampi(a, 0, SLOTS - 1);
+        if (out && e->samples[a].data)
+            memcpy(out, e->samples[a].data, (size_t)e->samples[a].len * sizeof(float));
+        return e->samples[a].len;
     case GET_TRACK: {
         int last = 0;
         a = clampi(a, 0, TRACKS - 1);
@@ -1345,7 +2274,7 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
         return TSIZE;
     case GET_PIPES:
         if (out)
-            memcpy(out, e->synth->pipes[e->synth->pipes_cur], TSIZE * sizeof(float));
+            memcpy(out, e->live.synth->pipes[e->live.synth->pipes_cur], TSIZE * sizeof(float));
         return TSIZE;
     case GET_NOTICES: {
         int n;
@@ -1406,6 +2335,35 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
             out[i] = (float)bits;
         }
         return c;
+    }
+    case GET_STEPS:                     /* what is playing: the pattern's step, the four note tracks', FAM's, its kick's */
+        if (out) {
+            out[0] = (float)e->pat_step;
+            for (i = 0; i < LANES; i++)
+                out[1 + i] = e->playing ? (float)e->lane[i].step : -1.0f;
+            out[1 + LANES] = (float)e->fam_step;
+            out[2 + LANES] = (float)e->kick_step;
+        }
+        return 3 + LANES;
+    case GET_PART_PEAKS:                /* the loudest in each part since last asked */
+        if (out)
+            for (i = 0; i < PARTS; i++) {
+                out[i] = e->part[i].peak;
+                e->part[i].peak = 0.0f;
+            }
+        return PARTS;
+    case GET_PATCH_LOUDNESS:            /* 0 the keys, 1-4 the note tracks; note */
+        if (out)
+            measure_patch(e, a <= 0 ? &e->live : &e->lane[clampi(a, 1, LANES) - 1], clampi(b, 0, 127), out);
+        return 4;
+    case GET_DRUM_KIND: {               /* kind, then tune, decay and tone in thousandths: how it sounds */
+        float p[4] = {b / 1000.0f, c / 1000.0f, d / 1000.0f, 0.8f}, *h;
+        int len;
+        h = drum_make(clampi(a, 0, DRUM_KINDS - 1), p, &len);
+        if (out)
+            memcpy(out, h, (size_t)len * sizeof(float));
+        free(h);
+        return len;
     }
     case GET_FAM_WAVE:                  /* type, points: one cycle of a FAM oscillator */
         if (out)

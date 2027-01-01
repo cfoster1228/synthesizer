@@ -1,0 +1,47 @@
+{
+	"id": "road_19_big_room",
+	"course": "road",
+	"unit": "E · Big rooms",
+	"title": "Big room",
+	"minutes": 6,
+	"summary": "A field, fifty thousand people, one enormous build, and then almost nothing.",
+	"steps": [
+		{
+			"say": "Around 2010 dance music moved from the cellar to the stadium. Everything got simpler and much bigger. These are the last bars before a drop. PLAY.",
+			"wait": {"song_at": 3},
+			"do": [["stop"], ["style", "big_room"], ["go", 21]],
+			"controls": ["play"],
+			"after": "A minute of climbing, for one line and a kick."
+		},
+		{
+			"say": "Look at what's in that drop: a kick, a clap, a hat, one short melody. That's nearly all.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "big_room", 1], ["play"]]
+		},
+		{
+			"say": "You can make a drop by hand. Hold RISER for a bar or two.",
+			"wait": {"pads_tried": [12]},
+			"do": [["mode", "fx"], ["bank", 2], ["style", "big_room", 3], ["play"]],
+			"fx": [0]
+		},
+		{
+			"say": "And right before the \"one\": CUT. The loudest thing in a drop is the silence in front of it.",
+			"wait": {"pads_tried": [23]},
+			"do": [["mode", "fx"], ["bank", 2], ["play"]],
+			"fx": [11]
+		},
+		{
+			"say": "Then BOOM. Try all three in a row: RISER, CUT, BOOM.",
+			"wait": {"pads_tried": [12, 23, 13]},
+			"do": [["mode", "fx"], ["bank", 2], ["style", "big_room", 1], ["play"]],
+			"fx": [0, 11, 1],
+			"after": "Fifty thousand people, one thumb."
+		},
+		{
+			"say": "The usual plan: 16 bars in, 16 to build, 32 to drop. A break, another build, another drop, out. SONG can do all of that; the ENDING knob has \"Build\" ready.",
+			"wait": "next",
+			"do": [["style", "big_room"], ["section", 2]],
+			"controls": ["song_strip"]
+		}
+	]
+}

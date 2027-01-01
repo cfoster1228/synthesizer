@@ -1,0 +1,59 @@
+{
+	"id": "road_14_two_step",
+	"course": "road",
+	"unit": "C · House and acid",
+	"title": "Two-step",
+	"minutes": 6,
+	"summary": "UK garage: house that lost two kicks and learned to skip.",
+	"steps": [
+		{
+			"say": "House again, a bit faster, 132. In London this was played in the second room at jungle parties. It didn't stay house for long. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "garage", 2]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Take the kick off beat 2 and off beat 4: tap those two steps until they're dark.",
+			"wait": {"no_drum_steps": {"0": [4, 12]}},
+			"do": [
+				["mode", "drum"],
+				["style", "garage", 2, "drums a"],
+				["bars", 1],
+				["select_drum", 0],
+				["play"]
+			],
+			"steps": [4, 12],
+			"after": "A hole where your foot wants to go."
+		},
+		{
+			"say": "Now the third kick. Take it off step 9, the \"3\", and put it a little later: two steps on.",
+			"wait": {"drum_steps": {"0": [0, 10]}, "no_drum_steps": {"0": [4, 8, 12]}},
+			"do": [["play"]],
+			"steps": [8, 10],
+			"after": "That's the two-step. Two kicks in a bar, and the second one is never where you expect it."
+		},
+		{
+			"say": "Garage swings harder than house. Turn SWING past the middle.",
+			"wait": {"knob": 0, "above": 0.52},
+			"do": [["page", "GROOVE"], ["swing", 0.0], ["play"]],
+			"controls": ["knob1"],
+			"after": "Now it skips."
+		},
+		{
+			"say": "With everything on top: a bass that slides about and speaks in short words, and a voice chopped into bits.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "garage", 1], ["play"]]
+		},
+		{
+			"say": "Which one is the two-step?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Garage", "do": [["style", "garage", 1, "drums"], ["play"]]},
+				{"name": "House", "do": [["style", "house", 1, "drums"], ["play"]]}
+			],
+			"wrong": "Count the kicks. Four in a bar: that's house.",
+			"after": "Its children, a few years later: grime and dubstep."
+		}
+	]
+}

@@ -1,0 +1,61 @@
+{
+	"id": "road_04_kick",
+	"course": "road",
+	"unit": "A · Out of the jungle",
+	"title": "When the kick is the tune",
+	"minutes": 6,
+	"summary": "Gabber and hardstyle: what happens if you never stop turning up the kick.",
+	"steps": [
+		{
+			"say": "Gabber, from Rotterdam, anywhere from 140 to 190 beats a minute. It has one idea: push the kick until it breaks. PLAY (not too loud).",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "gabber", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Make your own. This kick is still clean. TONE is how hard it is driven. Turn the third knob up while it runs.",
+			"wait": {"knob": 2, "above": 0.65},
+			"do": [
+				["mode", "drum"],
+				["style", "gabber", 1, "drums"],
+				["select_drum", 0],
+				["page", "DRUM"],
+				["knob", 1, 0.2],
+				["knob", 2, 0.05],
+				["play"]
+			],
+			"controls": ["knob3"],
+			"after": "Distortion adds overtones: suddenly you can hear a kick on a small speaker too."
+		},
+		{
+			"say": "DECAY is how long it rings. Turn the second knob up until the kicks touch each other.",
+			"wait": {"knob": 1, "above": 0.45},
+			"controls": ["knob2"],
+			"after": "Now it has a tail, and a tail has a pitch."
+		},
+		{
+			"say": "So you can play it. Turn TUNE slowly, up and down.",
+			"wait": {"knob": 0},
+			"controls": ["knob1"],
+			"after": "In hardstyle, the tail of the kick often plays the bass line."
+		},
+		{
+			"say": "Hardstyle came around the year 2000: slower, about 150, with a melody to shout. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "hardstyle", 3]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Only kick and bass. Between the kicks something swells up, as if it were played backwards. That's the reverse bass, borrowed from hard trance.",
+			"wait": "next",
+			"do": [["style", "hardstyle", 3, "drums a"], ["play"]]
+		},
+		{
+			"say": "The secret is a slow start. This knob is ATTACK. Turn it all the way down.",
+			"wait": {"knob": 0, "below": 0.06},
+			"do": [["mode", "synth"], ["note_track", "a"], ["page", "ENVELOPE"], ["play"]],
+			"controls": ["knob1"],
+			"after": "Without the swell it's an ordinary off-beat bass. Turn it back up if you miss it."
+		}
+	]
+}

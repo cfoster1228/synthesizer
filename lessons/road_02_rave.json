@@ -1,0 +1,59 @@
+{
+	"id": "road_02_rave",
+	"course": "road",
+	"unit": "A · Out of the jungle",
+	"title": "Breakbeat hardcore",
+	"minutes": 6,
+	"summary": "Jungle's parent: breaks, pianos and a vacuum cleaner.",
+	"steps": [
+		{
+			"say": "Breakbeat hardcore, Britain, 1990 to 92. A kick on every beat, a break on top, and whatever was loud and bright. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "hardcore_rave", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Take it apart. Leave only track C on, and see what makes everybody raise their arms.",
+			"wait": {"hear": "c", "silent": "drums a b"},
+			"do": [["style", "hardcore_rave", 1], ["play"]],
+			"controls": ["part_drums", "part_a", "part_b"],
+			"after": "Pianos, hit hard and off the beat. They came over from house music."
+		},
+		{
+			"say": "Only track A now: hardly a sound, more a pressure. This sub bass came from reggae and hip hop. (On a phone's own speaker there's nothing here. Headphones.)",
+			"wait": "next",
+			"do": [["style", "hardcore_rave", 1, "a"], ["play"]]
+		},
+		{
+			"say": "And this is a \"hoover\". It's named after the vacuum cleaner. Press a low key and hold it: the pitch swoops up into place.",
+			"wait": {"notes": 4},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["style", "hardcore_rave", 2],
+				["note_track", "d"],
+				["octave", 3],
+				["page", "SOUND"]
+			],
+			"controls": ["keys"]
+		},
+		{
+			"say": "SWOOP is how far it dives. Turn the second knob well up and play a few more.",
+			"wait": {"knob": 1, "above": 0.75},
+			"do": [["page", "SOUND"]],
+			"controls": ["knob2"],
+			"after": "Too much is just right."
+		},
+		{
+			"say": "Which of these two is jungle?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Jungle", "do": [["style", "jungle", 2], ["play"]]},
+				{"name": "Hardcore", "do": [["style", "hardcore_rave", 2], ["play"]]}
+			],
+			"wrong": "That one has a kick on every beat. Jungle threw it out.",
+			"after": "By late 1992 hardcore had split into jungle, dark hardcore and happy hardcore. You know the first. The last is next."
+		}
+	]
+}

@@ -6,18 +6,32 @@ extends RefCounted
 const Cfg = preload("res://core/config.gd")
 const SR := float(Cfg.SR)
 
-enum { OFF, ECHO, CHORUS, CRUSH, SWEEP }
-const NAMES: PackedStringArray = ["Off", "Echo", "Chorus", "Crush", "Sweep"]
+## The original engine knows the first five; the others are in native/src/effects.c.
+enum { OFF, ECHO, CHORUS, CRUSH, SWEEP, PHASER, FUZZ, GATE, RING, TALK }
+const NAMES: PackedStringArray = ["Off", "Echo", "Chorus", "Crush", "Sweep", "Phaser", "Fuzz", "Gate", "Ring", "Talk"]
+const ABOUT: PackedStringArray = [
+	"The sound as it is", "Repeats in time with the music", "Several copies, slightly out of tune", "Fewer, coarser numbers",
+	"A filter that wanders by itself", "A swirl that moves through the sound", "From warm to broken", "Chops held notes into a rhythm",
+	"Multiplied by a tone: bells and robots", "Two filters shaped like a mouth",
+]
+## How many rhythms the gate has.
+const GATES := 12
 const KNOBS := [
 	["-", "-", "-", "-"],
 	["Time", "Repeats", "Tone", "Mix"],
 	["Speed", "Depth", "Delay", "Mix"],
 	["Bits", "Rate", "Drive", "Mix"],
 	["Speed", "Depth", "Center", "Mix"],
+	["Speed", "Depth", "Feedback", "Mix"],
+	["Drive", "Tone", "Shape", "Mix"],
+	["Pattern", "Depth", "Length", "Smooth"],
+	["Pitch", "Wobble", "Tone", "Mix"],
+	["Vowel", "Motion", "Speed", "Mix"],
 ]
 const DEFAULTS := [
 	[0.0, 0.0, 0.0, 0.0], [0.5, 0.45, 0.5, 0.35], [0.3, 0.5, 0.4, 0.5],
 	[0.6, 0.5, 0.2, 1.0], [0.3, 0.6, 0.5, 0.8],
+	[0.3, 0.6, 0.45, 0.8], [0.45, 0.55, 0.3, 0.75], [0.04, 1.0, 0.5, 0.15], [0.45, 0.1, 0.6, 0.6], [0.3, 0.7, 0.35, 0.9],
 ]
 ## Echo times as fractions of a beat: sixteenth, eighth, dotted eighth, quarter, half.
 const ECHO_DIVS: PackedFloat32Array = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0]

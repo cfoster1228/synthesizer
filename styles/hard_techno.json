@@ -1,0 +1,63 @@
+{
+	"name": "Hard techno",
+	"family": "Techno",
+	"order": 330,
+	"bpm": 148,
+	"key": "F",
+	"scale": "phrygian",
+	"space": 0.3,
+	"room": 0.8,
+	"about": "A kick with a storm in the cellar. Almost nothing else is needed.",
+	"kit": "Basement",
+	"drums": {"kick": {"kind": "Stomp Kick", "tune": 0.48, "decay": 0.6, "tone": 0.8, "level": 0.98}},
+	"tracks": {
+		"A": {"sound": "Rumble", "level": 0.78},
+		"B": {"sound": "Rave Stab", "level": 0.62, "width": 0.5},
+		"C": {"sound": "Siren", "level": 0.34, "width": 0.6},
+		"D": {"sound": "Machine Room", "level": 0.8, "width": 0.6}
+	},
+	"pump": [0.85, 0.5, "kick"],
+	"patterns": [
+		{
+			"name": "Cellar",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"hat":   "..x...x...x...x.",
+				"bell":  "x.x.x.x.x.x.x.x.",
+				"clap":  ["............x...", "............x.x."],
+				"extra": "...o..o....o..o."
+			},
+			"A": ["F1:16", "F1:12 Gb1:4"],
+			"D": [".:16", ".:8 F2:3 .:5"]
+		},
+		{
+			"name": "Stab",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"hat":   "..x...x...x...x.",
+				"bell":  "x.x.x.x.x.x.x.x.",
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"A": ["F1:16", "F1:12 Gb1:4"],
+			"B": ["F3+Ab3+C4! .:2 F3+Ab3+C4 .:6 Gb3+Bb3+Db4 .:5", "F3+Ab3+C4! .:2 F3+Ab3+C4 .:3 F3+Ab3+C4 .:3 Gb3+Bb3+Db4 .:4"]
+		},
+		{
+			"name": "Alarm",
+			"bars": 2,
+			"drums": {
+				"clap":  ["x...x...x...x...", "x.x.x.x.xxxxxxxx"]
+			},
+			"C": ["F4:16", "Gb4:16"],
+			"D": ["F2:3 .:13", "F2:3 .:5 F2:3 .:5"]
+		}
+	],
+	"chain": [
+		["Cellar", 1, 16, {"end": "Fill"}],
+		["Stab", 2, 16, {"end": "Cut"}],
+		["Alarm", 3, 4, {"filter": "opens", "end": "Rise"}],
+		["Stab", 2, 16]
+	]
+}

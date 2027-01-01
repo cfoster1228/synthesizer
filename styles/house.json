@@ -1,0 +1,72 @@
+{
+	"name": "House",
+	"family": "House and acid",
+	"order": 200,
+	"bpm": 122,
+	"key": "C",
+	"scale": "minor",
+	"swing": 0.16,
+	"space": 0.28,
+	"about": "Chicago: a kick on every beat, a clap on two and four, and an organ that wants company.",
+	"kit": "House Party",
+	"tracks": {
+		"A": {"sound": "Organ Bass", "level": 0.84},
+		"B": {"sound": "House Organ", "level": 0.66, "width": 0.4},
+		"C": {"sound": "Warm Strings", "level": 0.5, "width": 0.8},
+		"D": {"sound": "Diva Stab", "level": 0.78, "width": 0.3}
+	},
+	"pump": [0.3, 0.5, "kick"],
+	"patterns": [
+		{
+			"name": "Groove",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"extra": "xoxoxoxoxoxoxoxo",
+				"tom":   ["..........x..x..", "..........x.x..."]
+			},
+			"A": ["C2 . . C2 . . Bb1 . C2 . . Eb2 . . F2 .", "Ab1 . . Ab1 . . G1 . Bb1 . . Bb1 . D2 . ."],
+			"B": [
+				". . G3+C4+Eb4 - . G3+C4+Eb4 - . . . G3+C4+Eb4 - . . . .",
+				". . G3+Bb3+D4+F4 - . G3+Bb3+D4+F4 - . . . G3+Bb3+D4+F4 - . G3+Bb3+D4+F4 - ."
+			],
+			"C": ["G4+C5+Eb5:16", "F4+Bb4+D5:16"]
+		},
+		{
+			"name": "Voices",
+			"bars": 2,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "x.xxx.xxx.xxx.xx",
+				"extra": "xoxoxoxoxoxoxoxo"
+			},
+			"A": ["C2 . . C2 . . Bb1 . C2 . . Eb2 . . F2 .", "Ab1 . . Ab1 . . G1 . Bb1 . . Bb1 . D2 . ."],
+			"B": [
+				". . G3+C4+Eb4 - . G3+C4+Eb4 - . . . G3+C4+Eb4 - . . . .",
+				". . G3+Bb3+D4+F4 - . G3+Bb3+D4+F4 - . . . G3+Bb3+D4+F4 - . G3+Bb3+D4+F4 - ."
+			],
+			"D": [".:3 G4 . G4 . . Bb4:2 .:6", ".:3 G4 . G4 . . F4:2 . Eb4:2 .:3"]
+		},
+		{
+			"name": "Beat",
+			"bars": 1,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"open":  "..x...x...x...x."
+			}
+		}
+	],
+	"chain": [
+		["Beat", 3, 8, {"end": "Fill"}],
+		["Bass", 1, 8, {"off": "b c"}],
+		["Groove", 1, 8, {"end": "Fill"}],
+		["Voices", 2, 8, {"end": "Crash"}],
+		["Strings", 1, 8, {"off": "drums", "filter": "opens", "end": "Rise"}],
+		["Home", 2, 16]
+	]
+}

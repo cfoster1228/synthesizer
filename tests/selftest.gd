@@ -24,6 +24,8 @@ func _check() -> void:
 	RenderingServer.render_loop_enabled = false
 	await _sound()
 	await check_input()
+	await check_studio()
+	await check_monkey(20.0)
 	await _file_tests()
 	await _mod_tests()
 	await _speed()
@@ -39,6 +41,7 @@ func _check() -> void:
 
 func _shot_live(picture: String) -> void:
 	await wait(0.35)
+	main.queue_redraw()         # a phone draws nothing while nothing changes, and this would wait forever
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, picture])
 
@@ -88,12 +91,31 @@ func _pictures() -> void:
 		await _shot_live("fam_" + s)
 	App.set_surface("steps")
 	App.set_mode("synth")
-	for p in ["learn", "setup", "mods"]:
+	for p in ["learn", "setup", "mods", "sound", "kit", "styles", "export"]:
 		main.panels.open(p)
 		await _shot_live("panel_" + p)
 	main.panels.close()
-	main.lessons.start("01_hello")
+	await main.lessons.start("01_hello")
 	await _shot_live("lesson")
+	main.lessons.stop()
+	App.library.apply_style(App.library.find_style("storm"))
+	App.set_mode("drum")
+	main._set_big(true)
+	await _shot_live("grid_drum")
+	App.set_mode("seq")
+	App.set_note_track(1)
+	main._set_big(true)
+	await _shot_live("grid_seq")
+	main._set_big(false)
+	for m in ["song", "mix"]:
+		App.set_mode(m)
+		App.toggle_play()
+		await wait(1.0)
+		await _shot_live("storm_" + m)
+		App.stop()
+	await main.lessons.start("road_12_acid")
+	main.lessons._enter(1)
+	await _shot_live("lesson_acid")
 	main.lessons.stop()
 
 

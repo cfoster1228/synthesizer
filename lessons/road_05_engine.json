@@ -1,0 +1,70 @@
+{
+	"id": "road_05_engine",
+	"course": "road",
+	"unit": "B · Trance",
+	"title": "The engine room",
+	"minutes": 7,
+	"summary": "Build the beat and the bass that every trance record runs on.",
+	"steps": [
+		{
+			"say": "Under every trance record runs the same machine. Let's build it. First the kick, on 1, 2, 3 and 4.",
+			"wait": {"drum_steps": {"0": [0, 4, 8, 12]}},
+			"do": [
+				["stop"],
+				["mode", "drum"],
+				["style", "trance", 2],
+				["bars", 1],
+				["clear"],
+				["select_drum", 0]
+			],
+			"steps": [0, 4, 8, 12]
+		},
+		{
+			"say": "Now the bigger view: tap GRID. All eight drums at once, sixteen steps across.",
+			"wait": {"grid": true},
+			"controls": ["grid_open"]
+		},
+		{
+			"say": "The open hat goes between the kicks: the four blinking squares.",
+			"wait": {"drum_steps": {"3": [2, 6, 10, 14]}},
+			"do": [["grid", true]],
+			"cells": [[3, 2], [3, 6], [3, 10], [3, 14]],
+			"after": "Boom, tss, boom, tss."
+		},
+		{
+			"say": "In the grid you can paint. Put a finger on the first square of Crisp Hat and drag it all the way to the right.",
+			"wait": {"drum_steps": {"2": [0, 2, 4, 6, 8, 10, 12, 14]}},
+			"do": [["grid", true]],
+			"cells": [[2, 0], [2, 15]],
+			"after": "The small hats are the oil in the machine."
+		},
+		{
+			"say": "Now the bass, in the same places as the open hat. These rows are notes. Put an A1 on each blinking square.",
+			"wait": {"note_steps": [2, 6, 10, 14], "of": [9]},
+			"do": [["mode", "seq"], ["note_track", "a"], ["octave", 1], ["grid", true]],
+			"cells": [[33, 2], [33, 6], [33, 10], [33, 14]]
+		},
+		{
+			"say": "Press PLAY and let it run for a while.",
+			"wait": {"playing": true},
+			"do": [["grid", false], ["parts", ""]],
+			"controls": ["play"],
+			"after": "That's the engine room. Everything else in trance stands on top of it."
+		},
+		{
+			"say": "Why not put kick and bass together? Compare.",
+			"wait": {"both": true},
+			"do": [["play"]],
+			"ab": [
+				{"name": "Between", "do": [["notes", "a", ". . A1 . . . A1 . . . A1 . . . A1 ."], ["play"]]},
+				{"name": "Together", "do": [["notes", "a", "A1 . . . A1 . . . A1 . . . A1 . . ."], ["play"]]}
+			],
+			"after": "Together they fight for the same place and both get smaller. Between the kicks, the bass has it to itself."
+		},
+		{
+			"say": "One more version: three bass notes after each kick. It rolls. Harder trance and psytrance use this one.",
+			"wait": "next",
+			"do": [["notes", "a", ". A1 A1 A1 . A1 A1 A1 . A1 A1 A1 . A1 A1 A1"], ["play"]]
+		}
+	]
+}

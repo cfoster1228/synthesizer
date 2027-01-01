@@ -6,7 +6,7 @@
 	"summary": "Balance the four tracks, add some room, and save the result as an audio file.",
 	"steps": [
 		{
-			"say": "Mixing means balancing the layers so each can be heard. This is MIX mode: a fader and a meter for each track. Press PLAY.",
+			"say": "Mixing means balancing the layers so each can be heard. This is MIX mode: a fader for everything that plays, with your four TAPE tracks on the right. Press PLAY.",
 			"wait": {"playing": true},
 			"do": [
 				["stop"],
@@ -42,7 +42,7 @@
 			"wait": "next"
 		},
 		{
-			"say": "With LOOP on, export plays the loop as many times as you like. For a full-length song, switch LOOP off and record along the tape for as long as you want; export then covers everything you recorded.",
+			"say": "With LOOP on, export plays the loop as many times as you like. For a whole song, switch LOOP off and record along the tape for as long as you want. The other way, patterns in a row, is SONG: the course Jungle to trance is about that.",
 			"wait": "next"
 		}
 	]

@@ -1,0 +1,77 @@
+{
+	"id": "road_12_acid",
+	"course": "road",
+	"unit": "C · House and acid",
+	"title": "Acid",
+	"minutes": 8,
+	"summary": "A little silver box, three knobs, and an accident that became a style.",
+	"steps": [
+		{
+			"say": "In 1987 a group called Phuture, in Chicago, let one little bass machine run for twelve minutes and turned its knobs. They called the record \"Acid Tracks\". PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "acid_house", 1, "drums a"]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Do what they did. CUTOFF is the first knob: turn it up slowly while the line runs.",
+			"wait": {"knob": 0, "above": 0.6},
+			"do": [
+				["mode", "synth"],
+				["style", "acid_house", 1, "drums a"],
+				["note_track", "a"],
+				["turn", 0, 0.15],
+				["turn", 1, 0.35],
+				["page", "SOUND"],
+				["play"]
+			],
+			"controls": ["knob1"],
+			"after": "The notes stay the same. The color does the talking."
+		},
+		{
+			"say": "RESO makes it squelch. Turn the second knob up, then move CUTOFF again.",
+			"wait": {"knob": 1, "above": 0.72},
+			"do": [["page", "SOUND"], ["play"]],
+			"controls": ["knob2"],
+			"after": "That's the acid. It's nothing but a filter, whistling at its own edge."
+		},
+		{
+			"say": "DECAY is how long each note says \"wow\". Try it short and long.",
+			"wait": {"knob": 3},
+			"do": [["page", "SOUND"], ["play"]],
+			"controls": ["knob4"]
+		},
+		{
+			"say": "Two rows in the grid make the line come alive. First ACCENT: tap three squares in that row, below notes you like.",
+			"wait": {"note_accents": 3},
+			"do": [
+				["mode", "seq"],
+				["notes", "a", "A1 A1 . A2 A1 . C2 . A1 . G1 A1 A2 . E2 G2"],
+				["octave", 1],
+				["grid", true],
+				["play"]
+			],
+			"controls": ["grid"],
+			"after": "Accented notes are louder, and they open the filter further."
+		},
+		{
+			"say": "Then SLIDE: the note runs into the next one instead of starting it anew. Tap two of those.",
+			"wait": {"slides": 2},
+			"do": [["grid", true], ["play"]],
+			"controls": ["grid"],
+			"after": "Now it sounds like rubber."
+		},
+		{
+			"say": "Your own line. Don't think, just tap: ten squares or more, a few accents, a few slides. Listen while you do it, and throw out what bores you.",
+			"wait": {"steps_filled": 10, "note_accents": 2, "slides": 1},
+			"do": [["grid", true], ["notes", "a", "A1 . . . . . . . . . . . . . . ."], ["play"]],
+			"controls": ["grid"],
+			"after": "You just programmed an acid line."
+		},
+		{
+			"say": "And now the part that takes a lifetime: play it with the knobs.",
+			"wait": "next",
+			"do": [["grid", false], ["mode", "synth"], ["page", "SOUND"], ["play"]],
+			"controls": ["knob1", "knob2"]
+		}
+	]
+}

@@ -1,20 +1,21 @@
-extends "res://tests/hands.gd"
+extends "res://tests/studio.gd"
 ## Drives the running instrument through everything it can do, checks what
 ## happens, and saves pictures.
 ##   godot --path . -- --tour=/tmp/shots                     everything
 ##   godot --path . -- --tour=/tmp/shots:shots               only the pictures
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
-##                                       (input, sound, strip, exercise, files, speed, shots)
+##                                       (input, studio, sound, strip, pointers, exercise, files, speed, shots,
+##                                       monkey: a minute of taps without a plan,
+##                                       rooms: the pictures of version 0.3, road: every step of that course)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
-const Song = preload("res://core/song.gd")
 const Theory = preload("res://core/music/theory.gd")
 const Phone = preload("res://core/phone.gd")
 const Draw = preload("res://ui/draw.gd")
 
 var arg := ""
 var dir := "/tmp/sprocket_shots"
-var parts: PackedStringArray = ["input", "sound", "strip", "exercise", "files", "shots"]
+var parts: PackedStringArray = ["input", "studio", "sound", "strip", "pointers", "exercise", "files", "shots"]
 
 
 func _ready() -> void:
@@ -36,11 +37,21 @@ func _run() -> void:
 	if parts.has("input"):
 		App.new_project()
 		await check_input()
+	if parts.has("studio"):
+		await check_studio()
+	if parts.has("hardware"):
+		await check_hardware()
+	if parts.has("monkey"):
+		await check_monkey()
 	if parts.has("sound"):
 		await check_two_versions()
 		await check_maps()
 	if parts.has("strip"):
 		await check_strip()
+	if parts.has("pointers"):
+		await check_pointers()
+	if parts.has("road"):
+		await _road_shots()
 	if parts.has("exercise"):
 		await _exercise()
 	if parts.has("files"):
@@ -49,6 +60,8 @@ func _run() -> void:
 	if parts.has("speed"):
 		await _speed()
 	RenderingServer.render_loop_enabled = true
+	if parts.has("rooms"):
+		await _studio_shots()
 	if parts.has("maps"):
 		await _genre_shots()
 	if parts.has("shots"):
@@ -75,9 +88,9 @@ func _exercise() -> void:
 	print("exercising every control")
 	App.set_mode("synth")
 	App.set_slot(2)
-	for e in Song.ENGINES:
+	for e in NewSong.ENGINES:
 		App.set_engine(String(e["id"]))
-		for fx in 5:
+		for fx in App.Fx.NAMES.size():
 			App.set_fx(fx)
 			await _every_knob([36, 60, 96])
 	App.reset_slot(2)
@@ -261,8 +274,28 @@ func _speed() -> void:
 	App.dice = App.Dice.new(5)
 	App.roll("groove")
 	App.toggle_play()
-	for m in App.MODES:
-		App.set_mode(m)
+	var stops: Array = App.MODES.duplicate()
+	if App.engine.FULL:
+		stops.append_array(["grid drum", "grid seq", "storm", "acid", "swarm", "choir", "draw", "chopper", "duo", "song storm", "mix storm"])
+	for m: String in stops:
+		if App.MODES.has(m):
+			App.set_mode(m)
+		elif m.begins_with("grid"):
+			if m.ends_with("drum"):
+				App.stop()
+				App.library.apply_style(App.library.find_style("storm"))
+				App.toggle_play()
+			App.set_mode(m.get_slice(" ", 1))
+			App.set_note_track(1)
+			main._set_big(true)
+		elif m.ends_with(" storm"):
+			App.set_mode(m.get_slice(" ", 0))
+		else:
+			main._set_big(false)
+			App.set_mode("synth")
+			App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[m])
+			for i in 3:
+				App.press("speed%d" % i, 55 + 4 * i)
 		await wait(0.3)
 		# nothing is drawn now, so frames follow each other as fast as the scripts allow
 		var n := 0
@@ -281,7 +314,8 @@ func _speed() -> void:
 			await RenderingServer.frame_post_draw
 		var calls := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 		RenderingServer.render_loop_enabled = false
-		print("  %-6s %.2f ms of scripts per picture, at worst %.1f ms, %d draw calls" % [m, (last - from) / 1000.0 / n, worst / 1000.0, calls])
+		print("  %-10s %.2f ms of scripts per picture, at worst %.1f ms, %d draw calls" % [m, (last - from) / 1000.0 / n, worst / 1000.0, calls])
+		App.release_all()
 	App.stop()
 
 
@@ -543,3 +577,117 @@ func _lesson_shots() -> void:
 		await _shot("20_lesson_%02d" % (i + 1))
 		main.lessons.stop()
 	App.set_mode("synth")
+
+
+## A picture of every step of the course from jungle to trance.
+func _road_shots() -> void:
+	var lp: Node = main.lessons
+	for id in App.mods.ROAD_LESSONS:
+		await lp.start(id)
+		for i in (lp.current["steps"] as Array).size():
+			if i > 0:
+				lp._enter(i)
+			await wait(0.5)
+			await _shot("road_%s_%d" % [String(id).substr(5, 2), i + 1])
+		App.stop()
+		lp.stop()
+
+
+## Pictures of what came with version 0.3: tracks, songs, new sounds, the big
+## grid, the mixer and the panels that go with them.
+func _studio_shots() -> void:
+	App.new_project()
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
+	App.set_mode("fam")
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(1.0)
+	await _shot("fam")
+	App.stop()
+	App.library.apply_style(App.library.find_style("storm"))
+	App.set_mode("song")
+	App.toggle_play()
+	App.engine.seek(int(24 * 16 * App.engine.samples_per_step()))
+	await wait(1.3)
+	await _shot("song")
+	App.set_mode("mix")
+	await wait(0.7)
+	await _shot("mix")
+	App.set_page(3)
+	App.select_part(2)
+	await wait(0.4)
+	await _shot("mix_part")
+	App.set_mode("fx")
+	App.set_fx_bank(1)
+	App.fx_pad("t", 0)
+	await wait(0.6)
+	await _shot("fx2")
+	App.fx_release("t")
+	App.set_fx_bank(0)
+	App.set_mode("seq")
+	App.set_note_track(1)
+	await wait(0.4)
+	await _shot("seq")
+	main._set_big(true)
+	await wait(0.4)
+	await _shot("seq_grid")
+	App.set_note_track(2)
+	main._find_octave()
+	await wait(0.3)
+	await _shot("seq_grid_pad")
+	App.set_mode("drum")
+	await wait(0.4)
+	await _shot("drum")
+	main._set_big(true)
+	await wait(0.4)
+	await _shot("drum_grid")
+	main._set_big(false)
+	App.stop()
+	for id in ["storm", "acid", "swarm", "choir", "draw", "chopper", "duo"]:
+		App.set_mode("synth")
+		App.set_note_track(0)
+		App.library.use_sound({"storm": "Super Saw", "acid": "Acid Line", "swarm": "Hoover", "choir": "Choir Aah", "draw": "Fairground", "chopper": "Break Chopper", "duo": "Storm Lead"}[id])
+		if id == "acid":
+			var acid := []
+			for word in ["A2", "", "A2", "C3", "", "E3", "", "A2", "G2", "", "A2", "A3", "", "E3", "D3", ""]:
+				acid.append(word)
+			for s in 16:
+				if acid[s] != "":
+					App.set_step(s, [App.library.Styles.note(acid[s])])
+			App.toggle_mark(3, "accent")
+			App.toggle_mark(3, "slide")
+			App.toggle_mark(11, "accent")
+		App.press("t", 60 if id != "chopper" else 53, 0.9)
+		App.press("u", 64 if id != "chopper" else 55, 0.9)
+		await wait(0.35)
+		await _shot("synth_" + id)
+		App.release("t")
+		App.release("u")
+	App.set_page(App.pages().size() - 1)
+	App.set_knob(0, 0.2)
+	await _shot("synth_arp")
+	App.library.apply_style(App.library.find_style("trance"))
+	App.set_mode("song")
+	for id in ["vis_warehouse", "vis_robot"]:
+		App.settings["visual"] = id
+		main.screen.set_visual(true)
+		App.stop()
+		App.engine.seek(int(16 * 16 * App.engine.samples_per_step()))
+		App.toggle_play()
+		await wait(1.25)
+		await _shot(id + "_1")
+		await wait(0.37)
+		await _shot(id + "_2")
+		App.engine.seek(int(33 * 16 * App.engine.samples_per_step()))      # the breakdown: no kick
+		await wait(4.0)
+		await _shot(id + "_3")
+	App.stop()
+	main.screen.set_visual(false)
+	App.settings["visual"] = ""
+	for which in ["sound", "effect", "kit", "pattern", "section", "styles", "export", "setup", "sampler", "mods", "learn"]:
+		App.set_mode("drum" if which == "kit" else ("song" if which == "section" else "synth"))
+		main.panels.open(which)
+		await wait(0.25)
+		await _shot("panel_" + which)
+		main.panels.close()

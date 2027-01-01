@@ -18,7 +18,8 @@ Four things were asked for and shaped everything else:
 
 Version 0.2 added a fifth: bring in the instruments of
 [David Amo](https://github.com/davidamomusic), and make all of it work well
-on an Android phone.
+on an Android phone. Version 0.3 a sixth: look at what larger setups have, and
+fit in what fits, with lessons that lead from jungle to trance, acid and techno.
 
 ## Where the ideas come from
 
@@ -26,10 +27,34 @@ on an Android phone.
 |---|---|---|
 | A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble |
 | A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
-| Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen, shared by drums, notes and FAM |
+| Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen at a time, shared by drums, notes and FAM |
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
-| Sampling as just another sound source | Samplers and sampling workstations | The Sampler is one of five ways to make a sound |
-| User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, themes and lessons, with an editor on the device |
+| Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of twelve ways to make a sound |
+| User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, colors, lessons, sounds, kits and whole pieces, with an editor on the device |
+
+### What larger setups have
+
+For version 0.3 the current grooveboxes and a small studio were the yardstick.
+What they had and Sprocket lacked, and what became of it:
+
+| | In Sprocket |
+|---|---|
+| Several tracks with their own sounds | Four note tracks beside the drums and FAM, each with its own length |
+| Patterns longer than a bar, chained into songs | One, two or four bars, sixteen patterns, SONG with sections that rest, open and build |
+| A step that plays twice, sometimes, or with its own setting | Repeats, chance, slides, accents and a filter of its own for every step |
+| Playing into the pattern | CATCH |
+| A mixer with sidechain | A fader, pan, width and Space for each part, and the PUMP |
+| Genre staples: supersaw, acid box, hoover, vocal synth, chopped breaks | Six new ways to make a sound: Storm, Acid, Swarm, Choir, Draw, Chopper |
+| An arpeggiator, a second effect | Both, for every sound |
+| Drum kits by style | 14 kits, 40 kinds of drum, all synthesized |
+| Effects for transitions | A second dozen FX pads |
+| A piano roll | The big grid |
+| Stems and MIDI out | Every part as its own WAV, the notes as a MIDI file |
+| Knobs and keys to touch | MIDI on computers, home-made controllers over Wi-Fi |
+
+Left out on purpose: compressors and equalizers for every part (the
+styles are balanced already, and beginners would have three more pages of
+knobs), modulation matrices (FAM's cables give a taste), and plug-ins.
 
 ### What comes from David Amo
 
@@ -58,14 +83,14 @@ the time.
 ## How it is built
 
 ```
-keys, pads ──► synth ─► effect ──┐
-               drums ────────────┤
-               FAM ─► effect ────┼─► live sound ──► tape (when recording)
-sequencer ───► the same again ───┘        │
-                                          ▼
-                  tape tracks ──► mix ──► Space ──► FX pads ──► finishers ──► limiter ──► out
-                                                       ▲
-                                    pads on the tape ──┘
+keys ────────► synth ─► 2 effects ─┐
+4 tracks ────► synth ─► 2 effects ─┤ level, pan, width, pump
+drums ─────────────────────────────┼─► live sound ──► tape (when recording)
+FAM ─────────► effect ─────────────┘       │
+                                           ▼
+                   tape tracks ──► mix ──► Space ──► sweep ──► FX pads ──► finishers ──► limiter ──► out
+                                                        ▲
+                                     pads on the tape ──┘
 ```
 
 - **Everything you see is GDScript**: controls, screens, lessons, songs.
@@ -74,7 +99,9 @@ sequencer ───► the same again ───┘        │
 - **The sequencer lives inside the sound engine**, so every step lands on the
   exact sample, no matter what the screen is doing.
 - **Exporting uses the same code** as live playback, run as fast as it will
-  go, so a file is exactly what you heard.
+  go. Every export starts from the same clean slate, chance and slow waves
+  included, so the same song gives the same file twice, and the parts exported
+  one by one add up to the whole.
 
 ### The two sound engines
 
@@ -86,7 +113,8 @@ side by side, the two differ by less than one part in 300,000.
 
 Compiled versions are included for Android (64-bit), Windows and Linux (Intel;
 Linux also ARM) and macOS (both). Where none fits, the original engine takes
-over by itself, without FAM and the FX pads.
+over by itself. It knows what version 0.1 knew: no FAM, no FX pads, no SONG, and
+one note track.
 
 ### Sound on a phone
 
@@ -153,6 +181,31 @@ whole number of the engine's blocks, which keeps loops exact. The maps of the
 fifteen real tracks come from measuring them and carry no sound. What was
 measured, read or guessed is told apart in [GENRES.md](GENRES.md).
 
+**A song is a list, not a timeline.** Sections play a pattern, and say who rests,
+whether a filter opens and how they end. That is less than a timeline can do and
+much quicker with a thumb, and it is how dance music is put together anyway: the
+same eight bars, with things taken away and given back.
+
+**Styles are text.** The 23 pieces behind the fourth course are not projects
+but short text files in a small notation (`x...x...`, `E2 . E2~ G2`). They are
+easy to read, to change by hand and to check by machine, and any project can be
+written down that way.
+
+**Kick first.** The drums of a style sit about where dance records have them, and
+the pump makes room for the kick. All sounds in the list are matched in loudness,
+so exchanging one doesn't upset the balance.
+
+**A small door to the outside.** Home-made controllers talk to one UDP port with
+plain words. It is closed until somebody opens it in Set-up, there are no words
+for files, projects or settings, and long, broken or nonsensical messages are
+dropped. On Android this is the only reason the app asks for network access.
+
+**A fourth course with hands on.** "Jungle to trance" doesn't explain a style, it
+hands over a half-finished one with something missing: the clap, the filter, the
+second acid box. Each step waits until that is done and leaves the music running.
+The last three lessons let go of the hand: seven pairs to tell apart, one piece
+moved from jungle to trance, and an empty instrument.
+
 **OpenGL, not Vulkan.** Sprocket only draws flat shapes, and OpenGL is the
 well-worn path on phones. (There is an open
 [report](https://github.com/godotengine/godot/issues/126777) of Godot's Vulkan
@@ -166,15 +219,20 @@ Everything here was run with Godot 4.8, automatically.
 |---|---|---|
 | The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
+| The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 12 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
-| Speed | Twelve held notes, all drums, FAM and seventeen effects at once | 2.5% of one server core |
-| Loudness | All factory sounds, and 40 rolled grooves | Rolled grooves average the same as the plain drum pattern (-15 dB); voice and kick stay within a few decibels of each other |
-| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All 67 checks pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, patching a cable, holding two effects, tapping and painting a map |
+| Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
+| Loudness | All 76 sounds, 14 kits, 23 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave and a beat, patching a cable, two faders at once, playing into the pattern |
+| No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
+| Styles | Every one read, written down again and read once more | The same music |
+| Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
-| Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV export | Tape comes back bit for bit; damaged files are refused |
-| Every lesson can be completed | A script does what each step asks | All 422 steps of the 53 lessons, wrong answers included |
+| Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
+| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 583 steps of the 76 lessons, wrong answers included |
+| Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
 | Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
-| On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
+| On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, everything new in version 0.3, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
 | On Windows and macOS | GitHub's machines, without a screen or speakers | The compiled engine loads and plays; every control, knob and file check passes (last run just before the final touches to the lesson strip and messages) |
 
 Not tested, because it needs real hardware:
@@ -200,8 +258,23 @@ native/build.sh check-memory
 godot --path . -- --tour=/tmp/shots
 godot --path . -- --tour=/tmp/shots --phone=2424x1080@420,130     # as a Pixel 10
 
-# play through every lesson
+# play through every lesson; --lazy also finds tasks that solve themselves
 godot --headless --path . -- --solve
+godot --headless --path . -- --solve=road --lazy
+
+# a minute of random taps (in a copy of the project, to be safe)
+godot --path . -- --tour=/tmp/shots:monkey
+
+# the ESP32 sketches on a pretend board
+hardware/test/run.sh
+
+# render, check and measure all sounds and styles
+godot --headless --path . --script res://tools/render_styles.gd -- /tmp/sty
+python3 tools/hear_styles.py /tmp/sty
+
+# one sound against a recording of the real one (how to: see the top of the second file)
+godot --headless --path . --script res://tools/play_sound.gd -- "Storm Lead" 40 136 /tmp/ours.wav
+python3 tools/against_a_clip.py /tmp/clip.wav /tmp/ours.wav 136
 
 # four seconds of live sound
 godot --headless --path . --script res://tests/live_test.gd
@@ -218,24 +291,19 @@ Roughly in the order they seem most worth doing.
 
 **Soon**
 
-- A hardware port: listen for simple network messages (`note 60 1`,
-  `knob 2 0.5`) so a home-made controller built on an ESP32 or similar can
-  play notes and turn knobs. Godot can do this with no add-ons.
-- USB MIDI keyboards (Godot reads them on desktop).
-- Export the patterns as a MIDI file.
-- Record pad and key hits straight into a pattern while it plays.
-- A "Draw" engine whose wave is a function in a mod file. The synth already
-  has the playback side (`E_DRAW` in `core/audio/synth.gd`).
+- Listening. The sounds, kits and styles were balanced by numbers; a pair of
+  ears will want to change some.
+- Tape tricks: half speed, reverse, bouncing tracks together.
+- Moving knobs recorded into a pattern, not only one per step.
+- A visual for songs, to look at while they play.
 
 **Later**
 
-- Chain patterns into a song.
-- Tape tricks: half speed, reverse, bouncing tracks together.
-- Knobs of their own for steps in SEQ and DRUM, as FAM has.
-- More lessons: reading rhythms.
+- MIDI on Android (Godot has no way to hear it yet; it needs a small add-on).
+- More lessons: reading rhythms, writing a melody over the road's styles.
 - A portrait layout for phones.
 - Sound-engine mods as drop-in files, like screens are now.
-- Export individual tracks, and compressed formats.
+- Compressed formats for export.
 - A build for iPhones (it needs a Mac and an Apple developer account).
 
 ## Names

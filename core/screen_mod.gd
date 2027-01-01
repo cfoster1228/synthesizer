@@ -29,8 +29,9 @@ func title() -> String:
 
 ## "visual" screens appear in the visuals list. Any other value replaces a
 ## built-in screen: "synth:sawmill", "synth:glass", "synth:string",
-## "synth:pipes", "synth:sampler", "drum", "fam", "seq", "tape", "fx", "mix",
-## "map".
+## "synth:pipes", "synth:sampler", "synth:draw", "synth:storm", "synth:acid",
+## "synth:swarm", "synth:choir", "synth:chopper", "synth:duo", "drum", "fam", "seq", "song",
+## "tape", "fx", "mix", "map".
 func kind() -> String:
 	return "visual"
 
@@ -84,6 +85,17 @@ func touch(_pos: Vector2, _pressed: bool) -> void:
 	pass
 
 
+## Say true to keep a touch for yourself. Otherwise a tap flips between the
+## working screen and the visual.
+func catches(_pos: Vector2) -> bool:
+	return false
+
+
+## The finger moved. Only sent for touches that you caught.
+func drag(_pos: Vector2) -> void:
+	pass
+
+
 # ------------------------------------------------------------------ helpers
 
 ## A color from the current theme: "ink", "dim", "bg", "a", "b", "c", "d".
@@ -122,11 +134,11 @@ func bpm() -> float:
 	return app.engine.bpm
 
 
-## Which FX pads are sounding right now, as a list of numbers from 0 to 11.
+## Which FX pads are sounding right now, as a list of numbers from 0 to 23.
 func pads_held() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	var bits: int = app.engine.fx_now()
-	for i in 12:
+	for i in 24:
 		if (bits >> i) & 1 == 1:
 			out.append(i)
 	return out

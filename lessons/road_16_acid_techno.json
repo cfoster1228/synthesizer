@@ -1,0 +1,65 @@
+{
+	"id": "road_16_acid_techno",
+	"course": "road",
+	"unit": "D · Techno",
+	"title": "Acid techno",
+	"minutes": 7,
+	"summary": "Two silver boxes, one hard kick, and a warehouse at three in the morning.",
+	"steps": [
+		{
+			"say": "Take the acid line from Chicago and put it over the hardest kick you have. London's free parties did that in the early nineties. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "acid_techno", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "One line is a monologue. Two are an argument. Bring in B, the second machine.",
+			"wait": {"hear": "b"},
+			"do": [["mode", "mix"], ["style", "acid_techno", 2, "drums a c"], ["play"]],
+			"controls": ["part_b"],
+			"after": "One stays low and steady, the other one shouts."
+		},
+		{
+			"say": "You're the second machine now. Ride its CUTOFF, up and down.",
+			"wait": {"knob": 0, "above": 0.68},
+			"do": [
+				["mode", "synth"],
+				["style", "acid_techno", 2],
+				["note_track", "b"],
+				["turn", 0, 0.25],
+				["page", "SOUND"],
+				["play"]
+			],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "It shouts because it goes through a fuzz pedal. Page EFFECT, first knob: more drive.",
+			"wait": {"page": "EFFECT", "knob": 0, "above": 0.6},
+			"do": [["play"]],
+			"controls": ["page_EFFECT", "knob1"]
+		},
+		{
+			"say": "For the end of a phrase there's a second dozen of pads. Tap PADS 1 to see them.",
+			"wait": {"bank": 2},
+			"do": [["mode", "fx"], ["bank", 1], ["play"]],
+			"controls": ["fx_bank"]
+		},
+		{
+			"say": "Hold ROLL for a bar: it grabs the last moment and repeats it, faster and faster. Then let go on the \"one\".",
+			"wait": {"pads_tried": [21]},
+			"do": [["mode", "fx"], ["bank", 2], ["play"]],
+			"fx": [9]
+		},
+		{
+			"say": "Which one is acid house, the older one?",
+			"wait": {"pick": 0},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Acid house", "do": [["style", "acid_house", 2], ["play"]]},
+				{"name": "Acid techno", "do": [["style", "acid_techno", 2], ["play"]]}
+			],
+			"wrong": "Too fast and too angry. The older one strolls.",
+			"after": "Same machine, twenty beats a minute apart, and another mood entirely."
+		}
+	]
+}

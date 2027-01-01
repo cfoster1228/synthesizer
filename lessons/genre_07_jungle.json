@@ -66,7 +66,7 @@
 				["play"]
 			],
 			"controls": ["map"],
-			"wrong": "The first DROP is the second box.",
+			"wrong": "DROP is the second box.",
 			"after": "It lands after 32 bars, 47 seconds. By then yours is in the middle of its first drum section."
 		},
 		{

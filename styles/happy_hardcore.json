@@ -1,0 +1,70 @@
+{
+	"name": "Happy hardcore",
+	"family": "Out of the jungle",
+	"order": 30,
+	"bpm": 170,
+	"key": "D",
+	"scale": "major",
+	"space": 0.3,
+	"about": "As fast as jungle, a kick on every beat, and a piano that cannot stop smiling.",
+	"kit": "Hard",
+	"drums": {"kick": {"kind": "Punch Kick", "tune": 0.55, "decay": 0.35, "tone": 0.8, "level": 0.95}},
+	"tracks": {
+		"A": {"sound": "Organ Bass", "level": 0.8, "env": {"1": 0.36}},
+		"B": {"sound": "Rave Piano", "level": 0.7, "width": 0.4},
+		"C": {"sound": "Rave Lead", "level": 0.66, "width": 0.5},
+		"D": {"sound": "Super Saw", "level": 0.5, "width": 0.7}
+	},
+	"pump": [0.5, 0.45, "kick"],
+	"patterns": [
+		{
+			"name": "Stomp",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"snare": "....x.......x...",
+				"open":  "..x...x...x...x.",
+				"hat":   "x.x.x.x.x.x.x.x."
+			},
+			"A": [
+				".:2 D2:2 .:2 D2:2 .:2 D2:2 .:2 D2:2",
+				".:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 C#2:2",
+				".:2 B1:2 .:2 B1:2 .:2 B1:2 .:2 B1:2",
+				".:2 G1:2 .:2 G1:2 .:2 A1:2 .:2 A1:2"
+			],
+			"B": [
+				"D4+F#4+A4!:2 . D4+F#4+A4:2 . D4+F#4+A4:2 .:2 D4+F#4+A4 . D4+F#4+A4:2 E4 .",
+				"C#4+E4+A4!:2 . C#4+E4+A4:2 . C#4+E4+A4:2 .:2 C#4+E4+A4 . C#4+E4+A4:2 .:2",
+				"D4+F#4+B4!:2 . D4+F#4+B4:2 . D4+F#4+B4:2 .:2 D4+F#4+B4 . D4+F#4+B4:2 .:2",
+				"D4+G4+B4!:2 . D4+G4+B4:2 . D4+G4+B4:2 .:2 C#4+E4+A4 . C#4+E4+A4:2 .:2"
+			],
+			"C": [
+				"F#5:2 A5:2 D5:2 F#5:2 E5:2 D5:2 F#5:2 A5:2",
+				"E5:2 A5:2 C#5:2 E5:2 E5:3 .:1 F#5:2 E5:2",
+				"D5:2 F#5:2 B4:2 D5:2 F#5:2 E5:2 D5:2 F#5:2",
+				"G5:2 F#5:2 E5:2 D5:2 E5:4 C#5:2 E5:2"
+			]
+		},
+		{
+			"name": "Sing",
+			"bars": 4,
+			"drums": {
+				"clap":  ["................", "................", "................", "x...x...x.x.xxxx"]
+			},
+			"B": [
+				"D4+F#4+A4:6 D4+F#4+A4:4 D4+F#4+A4:6",
+				"C#4+E4+A4:6 C#4+E4+A4:4 C#4+E4+A4:6",
+				"D4+F#4+B4:6 D4+F#4+B4:4 D4+F#4+B4:6",
+				"D4+G4+B4:6 D4+G4+B4:2 C#4+E4+A4:8"
+			],
+			"C": ["F#5:4 E5:2 D5:4 A4:2 D5:4", "E5:4 C#5:2 A4:4 .:6", "F#5:4 E5:2 D5:4 B4:2 D5:4", "G5:4 F#5:4 E5:8"],
+			"D": ["D4+F#4+A4:16", "C#4+E4+A4:16", "B3+D4+F#4:16", "B3+D4+G4:8 C#4+E4+A4:8"]
+		}
+	],
+	"chain": [
+		["Sing", 2, 8, {"filter": "opens", "end": "Build"}],
+		["Stomp", 1, 16, {"end": "Fill, crash"}],
+		["Sing again", 2, 8, {"end": "Build"}],
+		["Stomp 2", 1, 16]
+	]
+}

@@ -4,7 +4,7 @@ name: Android app
 
 on:
   push:
-    branches: [fam-and-android]
+    branches: [fam-and-android, big-setup]
   workflow_dispatch:
 
 permissions:
@@ -101,3 +101,5 @@ jobs:
           cd out && git init -q -b build-output && git add -A
           git -c user.name="build" -c user.email="build@users.noreply.github.com" commit -qm "Results for ${GITHUB_SHA::8}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output
+      - name: Did the self-test pass?
+        run: cat out/verdict.txt && test "$(cat out/verdict.txt)" = passed

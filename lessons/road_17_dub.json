@@ -1,0 +1,65 @@
+{
+	"id": "road_17_dub",
+	"course": "road",
+	"unit": "D · Techno",
+	"title": "One chord, lots of room",
+	"minutes": 7,
+	"summary": "Dub techno: drop a chord into an echo and listen to it sink.",
+	"steps": [
+		{
+			"say": "Berlin, 1993. One minor chord, dropped into an echo. That's all, and it lasts the whole night. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "dub_techno", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Only the chord. Follow one of them until you can't hear it any more.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "dub_techno", 1, "b"], ["play"]]
+		},
+		{
+			"say": "REPEATS feeds the echo back into itself. It's almost off now. Turn the second knob up until the chords pile up.",
+			"wait": {"knob": 1, "above": 0.6},
+			"do": [
+				["mode", "synth"],
+				["style", "dub_techno", 1, "b drums"],
+				["note_track", "b"],
+				["shape", "fxp2", 1, 0.15],
+				["page", "EFFECT 2"],
+				["play"]
+			],
+			"controls": ["knob2"]
+		},
+		{
+			"say": "TONE: each repeat comes back a little darker. Turn the third knob down.",
+			"wait": {"knob": 2, "below": 0.3},
+			"do": [["page", "EFFECT 2"], ["play"]],
+			"controls": ["knob3"],
+			"after": "Now they sink instead of piling up."
+		},
+		{
+			"say": "Next, how far away it stands. In MIX, SPACE pushes a part to the back of the hall. Watch the stage and turn the fourth knob.",
+			"wait": {"knob": 3, "above": 0.75},
+			"do": [["mode", "mix"], ["page", "PART"], ["select_part", "b"], ["play"]],
+			"controls": ["knob4"]
+		},
+		{
+			"say": "In dub, the mixing desk is the instrument. Mute the DRUMS, let the echo hang, bring them back. As often as you like.",
+			"wait": {"silent": "drums"},
+			"do": [["mode", "mix"], ["style", "dub_techno", 2], ["play"]],
+			"controls": ["part_drums"],
+			"after": "The idea came from Jamaica, twenty years before."
+		},
+		{
+			"say": "Which one is dub techno?",
+			"wait": {"pick": 1},
+			"do": [["mode", "mix"]],
+			"ab": [
+				{"name": "Detroit", "do": [["style", "techno", 1], ["play"]]},
+				{"name": "Dub", "do": [["style", "dub_techno", 2], ["play"]]}
+			],
+			"wrong": "This one is busy. Look for the one with the empty space.",
+			"after": "The empty space is the point."
+		}
+	]
+}

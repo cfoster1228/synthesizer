@@ -1,0 +1,63 @@
+{
+	"id": "road_20_future",
+	"course": "road",
+	"unit": "E · Big rooms",
+	"title": "Future bass",
+	"minutes": 6,
+	"summary": "Trance's saws, dubstep's slow drums, and chords that swim.",
+	"steps": [
+		{
+			"say": "Two streets you know meet here: seven saws from trance, and drums at half speed, with one snare in the middle of the bar, from dubstep. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "future_bass", 1]],
+			"controls": ["play"]
+		},
+		{
+			"say": "The chords wobble. WOBBLE moves the filter up and down by itself. I turned it off; turn the third knob back up.",
+			"wait": {"knob": 2, "above": 0.45},
+			"do": [
+				["mode", "synth"],
+				["style", "future_bass", 1],
+				["note_track", "b"],
+				["shape", "mot", 2, 0.0],
+				["page", "MOTION"],
+				["play"]
+			],
+			"controls": ["knob3"]
+		},
+		{
+			"say": "SPEED decides whether it purrs or gargles. Try the first knob.",
+			"wait": {"knob": 0},
+			"do": [["page", "MOTION"], ["play"]],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "Three notes in each chord, or four. Which one sounds softer and more tender?",
+			"wait": {"pick": 1},
+			"do": [["mode", "mix"], ["style", "future_bass", 1], ["play"]],
+			"ab": [
+				{"name": "Three", "do": [["notes", "b", "Ab3+C4+Eb4:6 Ab3+C4+Eb4:6 Ab3+C4+Eb4:4 Bb3+D4+F4:6 Bb3+D4+F4:6 Bb3+D4+F4:4 G3+Bb3+D4:6 G3+Bb3+D4:6 G3+Bb3+D4:4 C4+Eb4+G4:6 C4+Eb4+G4:4 Bb3+D4+F4:6"], ["play"]]},
+				{"name": "Four", "do": [["notes", "b", "Ab3+C4+Eb4+G4:6 Ab3+C4+Eb4+G4:6 Ab3+C4+Eb4+G4:4 Bb3+D4+F4+Ab4:6 Bb3+D4+F4+Ab4:6 Bb3+D4+F4+Ab4:4 G3+Bb3+D4+F4:6 G3+Bb3+D4+F4:6 G3+Bb3+D4+F4:4 C4+Eb4+G4+Bb4:6 C4+Eb4+G4+Bb4:4 Bb3+D4+F4:6"], ["play"]]}
+			],
+			"wrong": "That one is plain and clear. Listen for the one with a sigh in it.",
+			"after": "The fourth note is a seventh. A bit of longing in every chord."
+		},
+		{
+			"say": "And without the pump it wouldn't swim at all. Turn it off, then back up.",
+			"wait": {"knob": 0, "above": 0.6},
+			"do": [
+				["mode", "mix"],
+				["page", "PUMP"],
+				["style", "future_bass", 1],
+				["pump", 0.15, 0.9],
+				["play"]
+			],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "Quiet, build, drop: that shape you know as well. Let it run into the drop.",
+			"wait": {"song_at": 3},
+			"do": [["style", "future_bass"], ["go", 13], ["play"]]
+		}
+	]
+}

@@ -22,6 +22,7 @@ var _pick: W.Btn
 var _pattern: W.Selector
 var _run: W.Btn
 var _clear: W.Btn
+var _catch: W.Btn
 var _last_sig := ""
 var _words_end := 0.0           # a lesson's words stay left of this, clear of the buttons
 
@@ -43,12 +44,17 @@ func _ready() -> void:
 	_next.hit.connect(func(): lessons.next())
 	_close.hit.connect(func(): lessons.stop())
 	_pattern = W.Selector.new("PATTERN", "pattern")
+	_pattern.opens = true
+	_pattern.open.connect(func(): get_parent().panels.open("pattern"))
 	_pattern.step.connect(func(dir: int): App.set_pattern(posmod(int(App.song["pattern"]) + dir, Cfg.PATTERNS)))
 	add_child(_pattern)
 	_run = _make("RUN", "run", "")
 	_run.hit.connect(func(): App.set_pattern_run(_which_run(), not bool(App.song[_which_run()])))
 	_clear = _make("CLEAR", "clear", "")
 	_clear.hit.connect(_on_clear)
+	_catch = _make("CATCH", "catch", "")
+	_catch.accent = "rec"
+	_catch.hit.connect(func(): App.set_catch(not App.catching))
 	App.toast.connect(show_toast)
 	# a message steps aside once it has been up for a moment and someone plays
 	App.note_played.connect(func(_n: int, _v: float):
@@ -107,8 +113,10 @@ func _tools_width() -> float:
 
 
 func refresh_tools() -> void:
-	_pattern.set_text(str(int(App.song["pattern"]) + 1))
+	var bars := int(App.cur_pattern().get("bars", 1))
+	_pattern.set_text("%d%s" % [int(App.song["pattern"]) + 1, "" if bars == 1 else "  x%d" % bars])
 	_run.set_lit(bool(App.song[_which_run()]))
+	_catch.set_lit(App.catching)
 	_clear.set_text("ERASE STEP" if App.mode == "seq" and App.sel_step >= 0 else "CLEAR")
 
 
@@ -146,13 +154,17 @@ func _layout() -> void:
 	_pattern.visible = tools
 	_run.visible = tools
 	_clear.visible = tools
+	_catch.visible = tools and App.mode != "fam" and App.engine.FULL
 	if tools:
 		var h := size.y if _slim() else size.y - 14.0
 		var top := (size.y - h) * 0.5
-		var widths := [104.0, 52.0, 76.0] if _slim() else [130.0, 74.0, 104.0]
+		var widths := [112.0, 60.0, 50.0, 70.0] if _slim() else [140.0, 84.0, 74.0, 104.0]
 		x = size.x - (0.0 if _slim() else 8.0)
-		var i := 2
-		for c: Control in [_clear, _run, _pattern]:
+		var i := 3
+		for c: Control in [_clear, _run, _catch, _pattern]:
+			if not c.visible:
+				i -= 1
+				continue
 			x -= widths[i]
 			c.position = Vector2(x, top)
 			c.size = Vector2(widths[i], h)
@@ -346,7 +358,7 @@ func _draw_lesson() -> void:
 	elif plan["remark"]:                           # no line to spare: above the buttons then
 		var text := String(plan["note"])
 		var wide := size.x - 8.0 - _words_end
-		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > wide:
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > wide and text.contains(". "):
 			text = text.get_slice(". ", 0) + "."
 		Draw.fit(self, Vector2(_words_end, size.y - (42.0 if size.y < 74.0 else 44.0)), text, 12, plan["note_color"], wide, 0)
 	# one dot for every step

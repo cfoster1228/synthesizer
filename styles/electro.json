@@ -1,0 +1,54 @@
+{
+	"name": "Electro",
+	"family": "Techno",
+	"order": 340,
+	"bpm": 126,
+	"key": "C",
+	"scale": "minor",
+	"space": 0.22,
+	"about": "Robots who learned to dance from funk records. The kick is never where you expect it.",
+	"kit": "Robots",
+	"tracks": {
+		"A": {"sound": "Robot Bass", "level": 0.8},
+		"B": {"sound": "Robot Voice", "level": 0.6, "width": 0.3},
+		"C": {"sound": "Square Lead", "level": 0.7, "width": 0.4},
+		"D": {"sound": "Warm Strings", "level": 0.5, "width": 0.8}
+	},
+	"patterns": [
+		{
+			"name": "Robots",
+			"bars": 2,
+			"drums": {
+				"kick":  ["x.....x...x..x..", "x.....x....x...."],
+				"snare": "....x.......x...",
+				"hat":   "x.x.x.x.x.x.x.xx",
+				"bell":  ["..x..x....x..x..", "..x..x....x....."],
+				"extra": ["................", "..............xx"],
+				"tom":   ["................", "..........x....."]
+			},
+			"A": ["C2 . C2 C2 . . Eb2 . C2 . . G1 Bb1 . C2 .", "C2 . C2 C2 . . F2 . Eb2 . . C2 Bb1 . G1 ."],
+			"B": [".:16", ".:8 C3:2 Eb3:2 G3:3 .:1"]
+		},
+		{
+			"name": "Melody",
+			"bars": 2,
+			"drums": {
+				"kick":  ["x.....x...x..x..", "x.....x....x...."],
+				"snare": "....x.......x...",
+				"clap":  "....x.......x...",
+				"hat":   "x.x.x.x.x.x.x.xx",
+				"open":  "......x.......x."
+			},
+			"A": ["C2 . C2 C2 . . Eb2 . C2 . . G1 Bb1 . C2 .", "Ab1 . Ab1 Ab1 . . C2 . Bb1 . . Bb1 D2 . Bb1 ."],
+			"C": ["G5:3 . Eb5:2 F5:2 G5:3 . C5:4", "C6:3 . Bb5:2 Ab5:2 G5:2 F5:2 D5:4"],
+			"D": ["G3+C4+Eb4:16", "Ab3+C4+Eb4:8 Bb3+D4+F4:8"]
+		}
+	],
+	"chain": [
+		["Robots", 1, 8, {"off": "b", "end": "Fill"}],
+		["Hello", 1, 8, {"end": "Fill"}],
+		["Melody", 2, 16, {"end": "Cut"}],
+		["Robots 2", 1, 8, {"off": "drums", "filter": "opens", "end": "Fill"}],
+		["Melody 2", 2, 16]
+	]
+}

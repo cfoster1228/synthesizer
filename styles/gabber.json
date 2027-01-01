@@ -1,0 +1,57 @@
+{
+	"name": "Gabber",
+	"family": "Out of the jungle",
+	"order": 40,
+	"bpm": 180,
+	"key": "E",
+	"scale": "minor",
+	"space": 0.2,
+	"about": "Rotterdam: a kick so distorted that it is the melody, the bass and the drums.",
+	"kit": "Hard",
+	"drums": {"kick": {"kind": "Hard Kick", "tune": 0.5, "decay": 0.45, "tone": 0.8, "level": 0.98}},
+	"tracks": {
+		"A": {"sound": "Hoover", "level": 0.8, "width": 0.3},
+		"B": {"sound": "Rave Stab", "level": 0.6, "width": 0.4},
+		"C": {"sound": "Siren", "level": 0.4, "width": 0.4}
+	},
+	"patterns": [
+		{
+			"name": "Kick",
+			"bars": 2,
+			"drums": {
+				"kick":  ["x...x...x...x...", "x...x...x...x.x."],
+				"hat":   "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"A": ["E3:3 .:1 E3 . G3:2 .:2 F#3:2 D3:2 .:2", "E3:3 .:1 B3:2 A3:2 .:2 G3:2 F#3:2 D3:2"]
+		},
+		{
+			"name": "Stab",
+			"bars": 2,
+			"drums": {
+				"kick":  ["x...x...x...x...", "x...x...xxx.xxxx"],
+				"open":  "..x...x...x...x.",
+				"clap":  "....x.......x..."
+			},
+			"B": [
+				"E3+G3+B3!:2 .:4 E3+G3+B3:2 .:2 E3+G3+B3:2 .:4",
+				"D3+F#3+A3!:2 .:4 D3+F#3+A3:2 .:2 G3+B3+D4:2 A3+C4+E4:2 .:2"
+			]
+		},
+		{
+			"name": "Warning",
+			"bars": 2,
+			"drums": {
+				"tom":   "x..............."
+			},
+			"C": ["E5:16", "B4:16"]
+		}
+	],
+	"chain": [
+		["Warning", 3, 4, {"end": "Build"}],
+		["Kick", 1, 8],
+		["Stab", 2, 8, {"end": "Fill, crash"}],
+		["Warning", 3, 2, {"end": "Build"}],
+		["Both", 1, 8, {}]
+	]
+}

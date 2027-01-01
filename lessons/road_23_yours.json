@@ -1,0 +1,72 @@
+{
+	"id": "road_23_yours",
+	"course": "road",
+	"unit": "F · Putting it to use",
+	"title": "Your own track",
+	"minutes": 12,
+	"summary": "Empty instrument to finished file: kit, beat, bass, tune, song, export.",
+	"ending": "That was the whole road. MENU, Project gives your track a name; MENU, Styles has all 23 pieces from these lessons to take apart.",
+	"steps": [
+		{
+			"say": "An empty instrument. First the speed: drag the tempo. 122 for house, 136 for trance, 142 for acid techno, 165 for jungle.",
+			"wait": {"tempo_above": 112},
+			"do": [["stop"], ["fresh"], ["mode", "drum"], ["parts", ""]],
+			"controls": ["tempo"]
+		},
+		{
+			"say": "Choose your drums: tap KIT.",
+			"wait": {"kit_changed": "Sprocket"},
+			"do": [["mode", "drum"]],
+			"controls": ["kit"]
+		},
+		{
+			"say": "A beat, at least eight hits. You know the straight kick, the off-beat hat, the clap on two and four, and how to break all of it. PLAY while you build.",
+			"wait": {"hits": 8},
+			"do": [["grid", true]],
+			"controls": ["grid"]
+		},
+		{
+			"say": "A bass. Tap SOUND, then Bass, and take one you like.",
+			"wait": {"sound_changed": "Warm Keys"},
+			"do": [["grid", false], ["mode", "synth"], ["note_track", "a"], ["lock", true]],
+			"controls": ["sound"]
+		},
+		{
+			"say": "Four bass notes or more. Try between the kicks first.",
+			"wait": {"steps_filled": 4},
+			"do": [["mode", "seq"], ["note_track", "a"], ["octave", 1], ["grid", true]],
+			"controls": ["grid"]
+		},
+		{
+			"say": "Track B is for a tune or for chords. Its sound is behind the SOUND button, as before. Then tap B and at least four squares here.",
+			"wait": {"note_track": "b", "steps_filled": 4},
+			"do": [["mode", "seq"], ["octave", 4], ["grid", true]],
+			"controls": ["lane_b", "grid"]
+		},
+		{
+			"say": "Now a song from it. In SONG, ADD puts another section behind this one. Make four of them.",
+			"wait": {"mode": "song", "sections": 4},
+			"do": [["grid", false]],
+			"controls": ["mode_song", "section_add"]
+		},
+		{
+			"say": "All four play the same. So let parts rest: tap a section, then switch off drums or bass. And give the section before the loudest one an ENDING.",
+			"wait": {"arranged": true},
+			"do": [["mode", "song"], ["page", "SECTION"]],
+			"controls": ["rest_drums", "rest_a", "knob4"]
+		},
+		{
+			"say": "PLAY, from the first bar to the last. Change what bothers you while it runs.",
+			"wait": {"any_song_at": true},
+			"do": [["mode", "song"], ["section", 1]],
+			"controls": ["play"],
+			"after": "That's a track. A short one, and all yours."
+		},
+		{
+			"say": "Take it with you: MENU, Export, Export WAV.",
+			"wait": {"export": true},
+			"do": [["stop"]],
+			"controls": ["menu"]
+		}
+	]
+}

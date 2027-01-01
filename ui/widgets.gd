@@ -191,6 +191,9 @@ class Btn extends Widget:
 			"seq":
 				for i in 4:
 					draw_rect(Rect2(c + Vector2(-11 + i * 6, [3, -3, 0, -7][i]), Vector2(4.5, 4.5)), fg)
+			"song":
+				for b: Array in [[-11, -8, 8], [-1, -8, 12], [-11, -2, 15], [6, -2, 5], [-5, 4, 16]]:
+					draw_rect(Rect2(c + Vector2(b[0], b[1]), Vector2(b[2], 4)), fg)
 			"tape":
 				draw_circle(c + Vector2(-6, 0), 5.5, fg, false, 2.0, true)
 				draw_circle(c + Vector2(6, 0), 5.5, fg, false, 2.0, true)
@@ -224,6 +227,11 @@ class Selector extends Widget:
 	func set_text(t: String) -> void:
 		if text != t:
 			text = t
+			queue_redraw()
+
+	func set_caption(t: String) -> void:
+		if caption != t:
+			caption = t
 			queue_redraw()
 
 	func _pointer(_id: int, pos: Vector2, phase: int) -> void:
@@ -268,6 +276,7 @@ class Knob extends Widget:
 	var value := 0.0
 	var title := ""
 	var readout := ""
+	var steps := 0
 	var off := false
 	var selected := false
 	## A step is held: this knob now changes only that step.
@@ -286,6 +295,7 @@ class Knob extends Widget:
 		value = float(info.get("value", 0.0))
 		title = String(info.get("label", ""))
 		readout = String(info.get("text", ""))
+		steps = int(info.get("steps", 0))
 		off = bool(info.get("off", false))
 		holding = bool(info.get("holding", false))
 		locked = bool(info.get("locked", false))
@@ -301,6 +311,8 @@ class Knob extends Widget:
 			_drag_value = value
 		elif phase == MOVE and id == _drag_id:
 			var fine := 0.25 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+			if steps > 24:               # many positions: a longer way, so that a finger can stop on each
+				fine *= 0.4
 			var delta := ((_drag_from.y - pos.y) + (pos.x - _drag_from.x) * 0.5) / 150.0 * fine
 			turned.emit(clampf(_drag_value + delta, 0.0, 1.0))
 		elif phase == UP and id == _drag_id:
@@ -308,7 +320,7 @@ class Knob extends Widget:
 
 	func _wheel(dir: int) -> void:
 		if not off:
-			turned.emit(clampf(value + dir * 0.02, 0.0, 1.0))
+			turned.emit(clampf(value + dir * (1.0 / (steps - 1) if steps > 1 else 0.02), 0.0, 1.0))
 
 	func _draw() -> void:
 		var c := Vector2(size.x * 0.5, size.y * 0.5)
@@ -544,7 +556,7 @@ class Pads extends Widget:
 			var base := App.color("button").lerp(accent, 0.12 + 0.75 * _glow[d])
 			Draw.box(self, r.grow(1.0), App.color("panel_lo"), 14.0)
 			Draw.box(self, Rect2(r.position, r.size - Vector2(0, 3)), base, 13.0, 3.0 if d == App.sel_drum else 0.0, accent)
-			Draw.label(self, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.5 + 4.0), Drums.NAMES[d].to_upper(), 16, App.color("label"), 1)
+			Draw.fit(self, r.position + Vector2(r.size.x * 0.5, r.size.y * 0.5 + 4.0), App.drum_name(d).to_upper(), 16, App.color("label"), r.size.x - 12.0)
 			if bool(App.settings.get("key_labels", true)) and not Phone.on_phone():
 				Draw.label(self, r.position + Vector2(14, 22), KEY_LABELS[d], 12, App.color("label_dim"))
 			if hints.has(d):
@@ -1061,7 +1073,7 @@ class Cables extends Widget:
 ## Dice: every one rolls a different part of FAM.
 class DiceBox extends Widget:
 	const ROLLS := [
-		["groove", "GROOVE", "everything new"], ["spread", "SPREAD", "even rhythms"], ["answer", "ANSWER", "question, answer"],
+		["groove", "GROOVE", "everything new"], ["spread", "SPREAD", "even rhythms"], ["answer", "ANSWER", "ask, answer"],
 		["melody", "MELODY", "a tune"], ["undo", "UNDO", "take it back"],
 		["drums", "DRUMMY", "voice as a drum"], ["voice", "VOICE", "only its sound"], ["kick", "KICK", "only its sound"],
 		["cables", "CABLES", "rewire it"], ["clear", "CLEAR", "empty steps"],
@@ -1183,7 +1195,7 @@ class FxPads extends Widget:
 		var now: int = App.engine.fx_now()
 		var dirty := hinted() or not (App.hint.get("fx", []) as Array).is_empty()
 		for i in Rack.LIVE:
-			var on := (now >> i) & 1 == 1
+			var on := (now >> (i + App.fx_bank * Rack.LIVE)) & 1 == 1
 			var g := 1.0 if on else _glow[i] * 0.84
 			if absf(g - _glow[i]) > 0.004:
 				dirty = true
@@ -1196,11 +1208,12 @@ class FxPads extends Widget:
 		var hints: Array = App.hint.get("fx", [])
 		for i in Rack.LIVE:
 			var r := _rect(i)
-			var tint := App.color(KNOB_KEYS[i % 4])
+			var number: int = i if App.fx_bank == 0 else Rack.NAMES.size() + i
+			var tint := App.color(KNOB_KEYS[(i + App.fx_bank * 2) % 4])
 			var base := App.color("button").lerp(tint, 0.14 + 0.78 * _glow[i])
 			Draw.box(self, r.grow(1.0), App.color("panel_lo"), 13.0)
-			Draw.box(self, Rect2(r.position, r.size - Vector2(0, 3)), base, 12.0, 3.0 if i == App.sel_fx else 0.0, tint)
-			Draw.fit(self, r.get_center() + Vector2(0, 5), Rack.NAMES[i].to_upper(), 15, App.color("label").lerp(App.color("button_text_on"), _glow[i]), r.size.x - 8.0)
+			Draw.box(self, Rect2(r.position, r.size - Vector2(0, 3)), base, 12.0, 3.0 if number == App.sel_fx else 0.0, tint)
+			Draw.fit(self, r.get_center() + Vector2(0, 5), App.fx_name(number).to_upper(), 15, App.color("label").lerp(App.color("button_text_on"), _glow[i]), r.size.x - 8.0)
 			if bool(App.settings.get("key_labels", true)) and not Phone.on_phone():
 				Draw.label(self, r.position + Vector2(10, 18), KEY_LABELS[i], 11, App.color("label_dim"))
 			if hints.has(i):

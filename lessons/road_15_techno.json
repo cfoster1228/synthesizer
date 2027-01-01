@@ -1,0 +1,67 @@
+{
+	"id": "road_15_techno",
+	"course": "road",
+	"unit": "D · Techno",
+	"title": "Techno",
+	"minutes": 8,
+	"summary": "Detroit: a machine, a mixer, and time.",
+	"steps": [
+		{
+			"say": "Techno, Detroit, the eighties. Three school friends, a few drum machines, and a love of the future. Only the beat at first. PLAY.",
+			"wait": {"playing": true},
+			"do": [["stop"], ["mode", "mix"], ["style", "techno", 1, "drums"]],
+			"controls": ["play"]
+		},
+		{
+			"say": "Techno doesn't tell a story. It's a machine that runs, and you stand at the mixer and let things in. Let in A.",
+			"wait": {"hear": "a"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_a"]
+		},
+		{
+			"say": "Wait. Don't hurry; eight bars are nothing here. Then D, the low one, and after that B, the chords.",
+			"wait": {"hear": "a b d"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_d", "part_b"],
+			"after": "The same chord shape, only moved up or down. That's the Detroit stab."
+		},
+		{
+			"say": "Now take the DRUMS away. Listen to what is left without them.",
+			"wait": {"silent": "drums"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_drums"]
+		},
+		{
+			"say": "... and give them back.",
+			"wait": {"hear": "drums"},
+			"do": [["mode", "mix"], ["play"]],
+			"controls": ["part_drums"],
+			"after": "Nothing new came in. It still felt like the best moment so far."
+		},
+		{
+			"say": "The machines may play by themselves, too. ARP takes the keys you hold and plays them one after the other. Turn the first knob to \"Up\".",
+			"wait": {"arp_on": true},
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["style", "techno", 1],
+				["sound", "Sequencer"],
+				["octave", 3],
+				["page", "ARP"]
+			],
+			"controls": ["knob1"]
+		},
+		{
+			"say": "Hold three or four keys at once.",
+			"wait": {"held": 3},
+			"do": [["page", "ARP"]],
+			"controls": ["keys"],
+			"after": "One hand, sixteen notes a bar. Try SPEED and OCTAVES too."
+		},
+		{
+			"say": "And this is why they say techno has a soul: under all the machines, strings that look at the stars.",
+			"wait": "next",
+			"do": [["mode", "mix"], ["style", "techno", 2], ["play"]]
+		}
+	]
+}
