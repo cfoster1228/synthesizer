@@ -15,7 +15,7 @@ const Notation = preload("res://core/music/notation.gd")
 const Pictures = preload("res://ui/pictures.gd")
 ## Clefs, heads, rests and accidentals. It is a font, but not named like one:
 ## Godot would want to import it first, and this way there is nothing to import.
-const SIGNS_FILE := "res://ui/notes.font"
+const SIGNS_FILE := "res://ui/notes.signs"
 
 # where things are in the font
 const TREBLE := 0xE050

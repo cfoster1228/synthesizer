@@ -127,6 +127,6 @@ Sprocket is not made or endorsed by either of them.
 The clefs, notes and rests of the sheet music are a selection from
 [Leland](https://github.com/MuseScoreFonts/Leland), the music font of MuseScore,
 under the [SIL Open Font License 1.1](ui/notes.license.txt). The selection,
-`ui/notes.font`, has a name of its own because that license asks for one.
+`ui/notes.signs`, has a name of its own because that license asks for one.
 
 Made with [Godot](https://godotengine.org/license), under the MIT license.

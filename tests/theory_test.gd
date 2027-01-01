@@ -26,6 +26,7 @@ func same(what: String, got, want) -> void:
 
 func _initialize() -> void:
 	await process_frame
+	_signs()
 	_names()
 	_chords()
 	_paper()
@@ -35,6 +36,18 @@ func _initialize() -> void:
 	print("%d things checked" % tried)
 	print("THEORY OK" if wrong == 0 else "THEORY WRONG (%d)" % wrong)
 	quit(0 if wrong == 0 else 1)
+
+
+## The font of the signs has to reach the phone as it is. Files with these
+## endings are converted by Godot on the way, and the original stays behind.
+func _signs() -> void:
+	var file: String = load("res://ui/score.gd").SIGNS_FILE
+	var font := FontFile.new()
+	font.data = FileAccess.get_file_as_bytes(file)
+	same("the signs are there", font.has_char(0xE050) and font.has_char(0xE0A4), true)
+	same("their file is left alone on the way to the phone", file.get_extension() in ["font", "fnt", "ttf", "ttc", "otf", "otc", "woff", "woff2", "pfb", "pfm"], false)
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	same("and every app takes it along", presets.count("*." + file.get_extension() + ","), presets.count("include_filter="))
 
 
 func _names() -> void:
