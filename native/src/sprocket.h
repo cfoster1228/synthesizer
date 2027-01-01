@@ -323,10 +323,22 @@ typedef struct {
     float vel, len, lock_val[LOCKS];    /* locks: 0-7 the sound's knobs, 8-11 envelope, 12-15 motion */
 } nstep_t;
 typedef struct { uint8_t hit, rat, cond; float vel; } dstep_t;     /* hit: 0 off, 1 on, 2 accent; vel 0 = as usual */
+
+/* knobs that move by themselves while a pattern plays: some for each note track, as a line through points */
+#define MOVES 8
+#define MOVE_RES 4              /* points for each sixteenth */
+#define MOVE_POINTS (PSTEPS * MOVE_RES)
+enum { MV_SOUND = 0, MV_ENV = 8, MV_MOTION = 12, MV_FX = 16, MV_FX2 = 20, MV_PART = 24, MV_COUNT = 28 };
+typedef struct {
+    int id;                     /* which knob, see above; those of the part: level, pan, width, space */
+    float v[MOVE_POINTS];       /* 0 to 1, or less than 0: the knob stays where it is */
+} move_t;
 typedef struct {
     int bars, len[LANES];               /* a lane may be shorter than the pattern and drift against it */
     dstep_t drums[DRUMS][PSTEPS];
     nstep_t notes[LANES][PSTEPS];
+    int nmoves[LANES];
+    move_t moves[LANES][MOVES];
 } pat_t;
 
 /* everything that has a fader of its own */
@@ -335,6 +347,8 @@ typedef struct {
     float level, pan, width, send;      /* send: how much of it reaches the Space */
     int mute, pump;                     /* pump: gives way to the kick */
     float peak, gain;                   /* gain: what is applied right now; it never jumps */
+    uint32_t moving;                    /* bit i: this one of level, pan, width, send is moved by the pattern ... */
+    float mv[4];                        /* ... to here */
     float wd[1024];                     /* a short delay that makes one sound two sides wide */
     int wi;
     float wh;
@@ -360,7 +374,12 @@ typedef struct {
     arp_t arp;
     int slot;                           /* which of the project's sounds it plays */
     float k[8], envk[4], mot[4];        /* the sound as it is without a step's own knobs */
+    float fxp[2][4];                    /* its effects, as they are set */
     int locked, step;                   /* step: what is playing, for the display */
+    uint32_t lockmask;                  /* bit i: this knob belongs to the step right now */
+    uint32_t moving, grabbed;           /* bit i: the pattern moves this knob; a finger is on it, and the movement waits */
+    float now[MV_COUNT];                /* where the movements have brought the knobs */
+    int pipes_wait;                     /* blocks until the pipes may be tuned again */
     int sliding;                        /* the last step runs into the next one */
     uint32_t round;                     /* how often it has been through its steps */
 } lane_t;
@@ -507,7 +526,7 @@ enum {
     OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
     OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
     OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
-    OP_PART, OP_PUMP, OP_SONG_ON,
+    OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB,
 };
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE };
 enum {
@@ -518,12 +537,12 @@ enum {
 };
 enum {
     PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
-    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT,
+    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES,
 };
 enum {
     GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
     GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
+    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING,
 };
 /* PUT_PATCH: index 0 the keys, 1-4 the lanes; numbers: engine, slot, volume, 8 knobs, 4 envelope, 4 motion, 4 arp,
  * effect 1 and its 4 knobs, effect 2 and its 4 knobs, many notes or one (see mono) */

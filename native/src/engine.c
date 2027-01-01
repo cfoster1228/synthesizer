@@ -203,6 +203,7 @@ static void default_fpat(fpat_t *p)
 static void update_loop(engine_t *e);
 static void resync(engine_t *e);
 static void apply_fam_fx(engine_t *e);
+static int rests(const engine_t *e, int part);
 
 static void tell(engine_t *e, int what)
 {
@@ -442,16 +443,125 @@ static void resync(engine_t *e)
         settle(e, k);
 }
 
-/* back to the sound as it was set, without any step's own knobs */
-static void lane_base(lane_t *n)
+/* ---- knobs that move by themselves */
+
+/* where a knob of a track is set, and where its value goes */
+static float knob_set(const engine_t *e, int lane, int id)
+{
+    const lane_t *n = &e->lane[lane];
+    const part_t *p = &e->part[PT_A + lane];
+    switch (id) {
+    case MV_PART: return p->level;
+    case MV_PART + 1: return p->pan * 0.5f + 0.5f;
+    case MV_PART + 2: return p->width;
+    case MV_PART + 3: return p->send * 0.5f;
+    default: break;
+    }
+    return id < MV_ENV ? n->k[id] : id < MV_MOTION ? n->envk[id - MV_ENV] : id < MV_FX ? n->mot[id - MV_MOTION] : n->fxp[(id - MV_FX) / 4][(id - MV_FX) % 4];
+}
+
+static void synth_knob(synth_t *y, int id, float v)
+{
+    if (id < MV_ENV)
+        y->k[id] = v;
+    else if (id < MV_MOTION)
+        y->envk[id - MV_ENV] = v;
+    else
+        y->mot[id - MV_MOTION] = v;
+}
+
+static void knob_to(engine_t *e, int lane, int id, float v)
+{
+    lane_t *n = &e->lane[lane];
+    part_t *p = &e->part[PT_A + lane];
+    if (id < MV_FX)
+        synth_knob(n->synth, id, v);
+    else if (id < MV_PART)
+        n->fx[(id - MV_FX) / 4].p[(id - MV_FX) % 4] = v;
+    else
+        p->mv[id - MV_PART] = id == MV_PART + 1 ? v * 2.0f - 1.0f : id == MV_PART + 3 ? v * 2.0f : v;
+}
+
+/* Once for every block: each movement of this pattern sets its knob, and a knob whose movement has ended glides home. */
+static void lane_moves(engine_t *e, int lane, int rolling)
+{
+    lane_t *n = &e->lane[lane];
+    const pat_t *pat = &e->pat[e->pattern];
+    uint32_t was = n->moving, now = 0, bit;
+    int i, id, tune = 0;
+    if (!was && !(rolling && pat->nmoves[lane]))
+        return;
+    if (rolling && e->seq_on && !rests(e, PT_A + lane)) {
+        int len = lane_steps(pat, lane) * MOVE_RES, a;
+        double at = ((double)e->pos / step_len(e) - (double)e->origin) * MOVE_RES;
+        float u;
+        at -= floor(at / len) * len;
+        a = clampi((int)at, 0, len - 1);
+        u = (float)(at - a);
+        for (i = 0; i < pat->nmoves[lane]; i++) {
+            const move_t *m = &pat->moves[lane][i];
+            float x = m->v[a], y = m->v[(a + 1) % len];
+            id = m->id;
+            bit = 1u << id;
+            if (x < 0.0f || (n->grabbed & bit))
+                continue;
+            if (y >= 0.0f)
+                x += (y - x) * u;
+            if (!(was & bit))
+                n->now[id] = knob_set(e, lane, id);
+            n->now[id] += (x - n->now[id]) * 0.4f;
+            now |= bit;
+        }
+    }
+    for (id = 0; id < MV_COUNT; id++) {
+        bit = 1u << id;
+        if (!((was | now) & bit))
+            continue;
+        if (!(now & bit)) {
+            float home = knob_set(e, lane, id);
+            n->now[id] += (home - n->now[id]) * 0.4f;
+            if (fabsf(n->now[id] - home) > 0.002f && !(n->grabbed & bit))
+                now |= bit;
+            else
+                n->now[id] = home;
+        }
+        if (!(n->lockmask & bit))
+            knob_to(e, lane, id, n->now[id]);
+        tune |= id < MV_FX;
+    }
+    n->moving = now;
+    e->part[PT_A + lane].moving = now >> MV_PART;
+    if (tune) {
+        if (n->synth->engine != E_PIPES)
+            synth_derive(n->synth);
+        else if (--n->pipes_wait <= 0 || !now) {            /* mixing pipes takes a while: a hundred times a second is enough */
+            n->pipes_wait = 3;
+            synth_derive(n->synth);
+        }
+    }
+}
+
+/* the sound as it was set, or moved to */
+static void lane_fill(lane_t *n)
 {
     synth_t *y = n->synth;
+    int id;
     memcpy(y->k, n->k, sizeof n->k);
     memcpy(y->envk, n->envk, sizeof n->envk);
     memcpy(y->mot, n->mot, sizeof n->mot);
+    for (id = 0; n->moving && id < MV_FX; id++)
+        if ((n->moving >> id) & 1u)
+            synth_knob(y, id, n->now[id]);
+}
+
+/* the same, when a step gives its own knobs back */
+static void lane_base(lane_t *n)
+{
+    lane_fill(n);
     if (n->locked)
-        synth_derive(y);
+        synth_derive(n->synth);
     n->locked = 0;
+    n->lockmask = 0;
 }
 
 static void pattern_silence(engine_t *e)
@@ -969,6 +1079,7 @@ static void lane_locks(lane_t *n, const nstep_t *s)
     lane_base(n);
     for (i = 0; i < s->nlock; i++) {
         int id = s->lock_id[i];
+        n->lockmask |= 1u << id;
         if (id < 8)
             y->k[id] = s->lock_val[i];
         else if (id < 12)
@@ -1064,7 +1175,8 @@ static float sweep_low(float *ic, float x, float a1, float a2, float a3)
 static float part_gain(const engine_t *e, int p)
 {
     const part_t *t = &e->part[p];
-    return t->mute || (e->solo && !((e->solo >> p) & 1u)) ? 0.0f : t->level * t->level * 1.5625f;
+    float level = t->moving & 1u ? t->mv[0] : t->level;
+    return t->mute || (e->solo && !((e->solo >> p) & 1u)) ? 0.0f : level * level * 1.5625f;
 }
 
 void engine_render_block(engine_t *e)
@@ -1104,6 +1216,8 @@ void engine_render_block(engine_t *e)
         click = sequence(e, &q, N);
     }
     arp_ticks(e, &q, N, rolling);
+    for (j = 0; j < LANES; j++)
+        lane_moves(e, j, rolling);
 
     while (at < N) {
         int to = at + SEG;
@@ -1197,7 +1311,8 @@ void engine_render_block(engine_t *e)
         int tuned = p != PT_DRUMS && p != PT_KICK;
         float *bl = tuned ? m[0] : l, *br = tuned ? m[1] : r, *bs = tuned ? m[2] : ss, *bp = tuned ? m[3] : sp, *bv = tuned ? m[4] : rv;
         float want = part_gain(e, p), now = t->gain, step = (want - now) / N;
-        float pl = t->pan > 0.0f ? 1.0f - t->pan : 1.0f, pr = t->pan < 0.0f ? 1.0f + t->pan : 1.0f, top = 0.0f, wide = t->width * 0.85f;
+        float pan = t->moving & 2u ? t->mv[1] : t->pan, width = t->moving & 4u ? t->mv[2] : t->width, send = t->moving & 8u ? t->mv[3] : t->send;
+        float pl = pan > 0.0f ? 1.0f - pan : 1.0f, pr = pan < 0.0f ? 1.0f + pan : 1.0f, top = 0.0f, wide = width * 0.85f;
         t->gain = want;
         if (!act[p] && !acts[p] && wide <= 0.0f)
             continue;
@@ -1213,7 +1328,7 @@ void engine_render_block(engine_t *e)
             z = x + y;
             bs[j] += x;
             bp[j] += y;
-            bv[j] += z * t->send;
+            bv[j] += z * send;
             if (wide > 0.0f) {          /* the same sound a moment later, added on one side and taken away on the other */
                 float d = t->wd[(t->wi - 487) & 1023];
                 t->wd[t->wi & 1023] = z;
@@ -1461,6 +1576,8 @@ static void same_start(engine_t *e)
         s->lfo_ph = s->lfo = s->last_freq = 0.0;
         memset(s->v, 0, sizeof s->v);
         s->nheld = 0;
+        n->moving = n->grabbed = 0;
+        n->pipes_wait = 0;
         n->arp.dice = 0x1D872B41u;
         n->arp.count = 0;
     }
@@ -1477,6 +1594,15 @@ static void same_start(engine_t *e)
     for (i = 0; i < PARTS; i++) {
         memset(e->part[i].wd, 0, sizeof e->part[i].wd);
         e->part[i].wh = 0.0f;
+        e->part[i].moving = 0;
+    }
+    for (i = 0; i < LANES; i++) {
+        int j;
+        for (j = 0; j < MV_PART; j++)   /* every knob where it was set */
+            knob_to(e, i, j, knob_set(e, i, j));
+        synth_derive(e->lane[i].synth);
+        e->lane[i].locked = 0;
+        e->lane[i].lockmask = 0;
     }
 }
 
@@ -1810,6 +1936,12 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         }
         break;
     }
+    case OP_GRAB: {                     /* track, knob, 1 while a finger is on it */
+        lane_t *n = &e->lane[clampi((int)a, 0, LANES - 1)];
+        uint32_t bit = 1u << clampi((int)b, 0, MV_COUNT - 1);
+        n->grabbed = c != 0.0 ? n->grabbed | bit : n->grabbed & ~bit;
+        break;
+    }
     case OP_PUMP:                       /* how deep, how long (beats), 0 kick or 1 every beat */
         e->pump_amt = clampf((float)a, 0.0f, 1.0f);
         e->pump_time = clampf((float)b, 0.1f, 2.0f);
@@ -1921,9 +2053,7 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
     memcpy(n->envk, f + 8, sizeof n->envk);
     memcpy(n->mot, f + 12, sizeof n->mot);
     if (!n->locked) {                   /* (a step's own knobs stay until the next step) */
-        memcpy(s->k, n->k, sizeof n->k);
-        memcpy(s->envk, n->envk, sizeof n->envk);
-        memcpy(s->mot, n->mot, sizeof n->mot);
+        lane_fill(n);
         synth_derive(s);
     }
     f += 16;
@@ -1939,8 +2069,11 @@ static void put_patch(engine_t *e, lane_t *n, const float *f)
     f += 4;
     for (i = 0; i < 2; i++, f += 5) {
         sfx_set_type(&n->fx[i], (int)f[0]);
-        for (j = 0; j < 4; j++)
-            n->fx[i].p[j] = clampf(f[1 + j], 0.0f, 1.0f);
+        for (j = 0; j < 4; j++) {
+            n->fxp[i][j] = clampf(f[1 + j], 0.0f, 1.0f);
+            if (!((n->moving >> (MV_FX + 4 * i + j)) & 1u))
+                n->fx[i].p[j] = n->fxp[i][j];
+        }
     }
     synth_set_mono(s, (int)(f[0] + 0.5f));
 }
@@ -2072,6 +2205,22 @@ int engine_put(engine_t *e, int op, int index, const float *f, int n)
         read_lane(steps, f, n);
         engine_lock(e);
         memcpy(e->pat[i / LANES].notes[i % LANES], steps, sizeof steps);
+        engine_unlock(e);
+        return 1;
+    }
+    if (op == PUT_MOVES) {              /* index: pattern * 4 + track; for each moving knob: which, then all its points */
+        static move_t moves[MOVES];
+        int count = 0;
+        for (i = 0; i + 1 + MOVE_POINTS <= n && count < MOVES; i += 1 + MOVE_POINTS) {
+            move_t *m = &moves[count++];
+            m->id = clampi((int)f[i], 0, MV_COUNT - 1);
+            for (j = 0; j < MOVE_POINTS; j++)
+                m->v[j] = f[i + 1 + j] < 0.0f ? -1.0f : clampf(f[i + 1 + j], 0.0f, 1.0f);
+        }
+        i = clampi(index, 0, PATTERNS * LANES - 1);
+        engine_lock(e);
+        memcpy(e->pat[i / LANES].moves[i % LANES], moves, sizeof moves);
+        e->pat[i / LANES].nmoves[i % LANES] = count;
         engine_unlock(e);
         return 1;
     }
@@ -2356,6 +2505,13 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
             out[2 + LANES] = (float)e->kick_step;
         }
         return 3 + LANES;
+    case GET_MOVING: {                  /* track: which knobs are being moved (-1: none), and where they are */
+        const lane_t *t = &e->lane[clampi(a, 0, LANES - 1)];
+        if (out)
+            for (i = 0; i < MV_COUNT; i++)
+                out[i] = (t->moving >> i) & 1u ? t->now[i] : -1.0f;
+        return MV_COUNT;
+    }
     case GET_PART_PEAKS:                /* the loudest in each part since last asked */
         if (out)
             for (i = 0; i < PARTS; i++) {

@@ -734,6 +734,58 @@ static void test_slides(void)
     engine_free(e);
 }
 
+/* ---- knobs that move by themselves */
+static double bright(const float *x, int n) { double d = 0; int i; for (i = 1; i < n; i++) d += (x[i] - x[i - 1]) * (x[i] - x[i - 1]); return sqrt(d / n) / (rms(x, n) + 1e-9); }
+static void test_moves(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    double sps = SRATE * 15.0 / 120.0, a, b, c, loud, soft;
+    float at4, at12, held, now[MV_COUNT];
+    int i;
+    quiet(e, 120);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    p.k[2] = 0.3f; p.k[1] = 0; p.env[0] = 0; p.env[2] = 1; p.env[3] = 0;
+    patch(e, 1, &p);
+    note(0, 45, 16, 0, 0, 0); put(e, PUT_LANE, 0);
+    word(2); for (i = 0; i < MOVE_POINTS; i++) word(i < 64 ? i / 63.0f : -1);                       /* the filter opens over the bar */
+    word(MV_PART); for (i = 0; i < MOVE_POINTS; i++) word(i >= 32 && i < 40 ? 0.2f : -1);           /* and half way a dip in the loudness */
+    put(e, PUT_MOVES, 0);
+    got = 0;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 4 / BLOCK)); at4 = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 8 / BLOCK)); at12 = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 4 / BLOCK) - 8);
+    a = bright(left + (int)(sps * 2), (int)sps); b = bright(left + (int)(sps * 14), (int)sps);
+    loud = rms(left + (int)(sps * 6.5), (int)sps); soft = rms(left + (int)(sps * 8.5), (int)sps);
+    printf("Moving knobs: the filter at 0.3, moved to %.2f after a quarter of the bar and to %.2f after three; %.1f times brighter at the end; the dip is %.1f dB\n", at4, at12, b / a, db(soft, loud));
+    want(fabsf(at4 - 0.25f) < 0.02f && fabsf(at12 - 0.75f) < 0.02f, "a movement is where it should be");
+    want(b > 2 * a, "and it can be heard");
+    want(fabs(db(soft, loud) + 24) < 3, "a part's loudness moves as well");
+    engine_fetch(e, GET_MOVING, 0, 0, 0, 0, now);
+    want(now[2] > 0.9f && now[3] < 0 && now[MV_PART] < 0, "the app is told which knobs are on the move");
+    CMD(OP_GRAB, 0, 2, 1, 0);                   /* a finger on the knob: the movement waits */
+    run(e, 200); held = e->lane[0].synth->k[2];
+    CMD(OP_GRAB, 0, 2, 0, 0);
+    want(held == p.k[2], "a hand is stronger than the movement");
+    p.k[3] = 0.9f; patch(e, 1, &p);             /* another knob can still be turned */
+    run(e, 30);
+    want(e->lane[0].synth->k[3] == 0.9f && e->lane[0].synth->k[2] != p.k[2], "the others can still be turned");
+    CMD(OP_STOP, 0, 0, 0, 0);
+    run(e, 40);
+    want(e->lane[0].synth->k[2] == p.k[2] && !e->lane[0].moving, "after stop every knob is back in its place");
+    /* a step that holds on to the same knob wins for as long as it lasts */
+    for (i = 0; i < 16; i += 8) { word((float)i); word(1); word(0.8f); word(8); word(0); word(0); word(0); word(i ? 1 : 0); word(45); if (i) { word(2); word(0.05f); } }
+    put(e, PUT_LANE, 0);
+    CMD(OP_SEEK, 0, 0, 0, 0);
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 10 / BLOCK)); c = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 9 / BLOCK));
+    want(fabs(c - 0.05) < 1e-6 && e->lane[0].synth->k[2] > 0.06f, "a step's own knob goes before the movement, until the next step");
+    want(sane(left, got), "no nonsense");
+    engine_free(e);
+}
+
 /* the longest stretch, in samples, that is quieter than `level` */
 static int gap_in(const float *x, int n, float level)
 {
@@ -1021,6 +1073,12 @@ static void test_same(void)
     double worst = 0;
     band(e);
     CMD(OP_SET, F_MASTER, 0.35, 0, 0);
+    for (k = 0; k < LANES; k++) {           /* and knobs that move */
+        static const int KNOB[4] = {2, 9, 17, MV_PART};
+        word((float)KNOB[k]);
+        for (i = 0; i < MOVE_POINTS; i++) word(i % 50 < 9 ? -1.0f : 0.5f + 0.4f * sinf(i * 0.2f));
+        put(e, PUT_MOVES, k);
+    }
     for (k = 0; k < 5; k++) {
         patch_t s = PLAIN;
         s.engine = WHAT[k];
@@ -1067,7 +1125,7 @@ static void test_storm(void)
     srand(5);
     quiet(e, 130);
     for (q = 0; q < 6000; q++) {
-        int what = rand() % 24;
+        int what = rand() % 25;
         nw = 0;
         switch (what) {
         case 0: CMD(OP_NOTE_ON, rand() % 128, (rand() % 100) / 100.0, 0, 0); break;
@@ -1103,6 +1161,10 @@ static void test_storm(void)
         case 20: { int bars = 1 + rand() % 20, sec = 0; for (i = 0; i < bars;) { int of = 1 + rand() % 4, pat = rand() % 16, end = rand() % 32, off = rand() % 256, sw = rand() % 3; for (j = 0; j < of; j++, i++) songbar(pat, sw, end, off, j, of, sec); sec++; } put(e, PUT_SONG, 0); break; }
         case 21: { static float s[4000]; for (i = 0; i < 4000; i++) s[i] = (rand() % 200) / 100.0f - 1; engine_put(e, rand() & 1 ? PUT_SLOT_SAMPLE : PUT_WAVE, rand() % 8, s, rand() % 4 ? rand() % 4000 : 0); break; }
         case 22: for (i = 0; i < 700; i++) word((float)(rand() % 256) - 40); put(e, 2 + rand() % 14, rand() % 80); break;
+        case 24:
+            for (j = 0; j < 1 + rand() % 10; j++) { word((float)(rand() % 30) - 1); for (i = 0; i < MOVE_POINTS; i++) word((rand() % 120) / 100.0f - 0.2f); }
+            put(e, PUT_MOVES, rand() % 66);
+            break;
         case 23: CMD(OP_PUMP, (rand() % 100) / 100.0, (rand() % 100) / 50.0, rand() & 1, 0); break;
         }
         if (e->offline) CMD(OP_EXPORT_END, 0, 0, 0, 0);
@@ -1133,6 +1195,7 @@ int main(void)
     test_rack2();
     test_tracks();
     test_slides();
+    test_moves();
     test_buzz();
     test_arp();
     test_song();
