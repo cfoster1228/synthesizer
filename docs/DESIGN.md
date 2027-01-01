@@ -272,6 +272,10 @@ hardware/test/run.sh
 godot --headless --path . --script res://tools/render_styles.gd -- /tmp/sty
 python3 tools/hear_styles.py /tmp/sty
 
+# one sound against a recording of the real one (how to: see the top of the second file)
+godot --headless --path . --script res://tools/play_sound.gd -- "Storm Lead" 40 136 /tmp/ours.wav
+python3 tools/against_a_clip.py /tmp/clip.wav /tmp/ours.wav 136
+
 # four seconds of live sound
 godot --headless --path . --script res://tests/live_test.gd
 

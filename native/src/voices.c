@@ -86,6 +86,10 @@ void voice_start(synth_t *s, voice_t *v, int flags)
         if (s->engine == E_DUO)
             memset(v->dl, 0, HALF * sizeof(float));
     }
+    if (s->engine == E_DUO) {           /* every note starts at the same point of both waves, so all sound alike */
+        v->ph = 0.0;
+        v->sph[1] = 0.5 * TSIZE;
+    }
     v->swoop = 1.0;
     v->fade = 0;
     if (s->engine == E_CHOPPER) {

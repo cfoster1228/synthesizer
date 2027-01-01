@@ -118,7 +118,7 @@ brackets the number is only the one chosen here, because the sources give none.
 | **Gabber** | 180 (140 to 190) | One kick, driven until it breaks | The kick is the bass | Hoover, shouts | Rotterdam, early nineties. Nothing but the kick |
 | **Hardstyle** | 150 (140 to 160) | A driven kick with a tuned tail | Swells between the kicks, "reverse bass" | A screech, or a melody to shout | The kick plays a tune |
 | **Trance** | 136 (125 to 150) | Straight kick, open hat on the off-beat, long snare rolls | Three short notes after each kick, or one between | An arpeggio that never stops, wide saw chords | A long breakdown and a climb out of it |
-| **Storm trance** | 136 | The same, dry and hard | Hollow and square | A thin, fuzzy lead in hammering sixteenths | The end of the nineties, and "Sandstorm" |
+| **Storm trance** | 136 | The same, dry and hard | Hollow and square | A fuzzy lead with a growl under it, in hammering sixteenths | The end of the nineties, and "Sandstorm" |
 | **Uplifting trance** | 138 (135 to 140) | The same | Rolling | Chords from seven saws, choir, strings | The chords breathe with the kick |
 | **Psytrance** | 145 (125 to 150, often 140 to 148) | Straight kick, few cymbals | Three very short notes after every kick | Acid lines, lasers, a scale with a half step above home | Something new every four to eight bars |
 | **Hard trance** | 145 | Harder | Rolling | Chopped ("gated") pads, hoover | Germany: breakdown, build, anthem |
@@ -143,9 +143,13 @@ with seven saws; let everything duck when the kick lands. Key and chords can sta
 **The storm lead** (lesson 9) follows what Darude has told about "Sandstorm": a lead from an old tracker program sent
 through a fuzz, simple string chords underneath, a hollow square bass, a straight kick, 136 beats a minute in E minor.
 The sound itself follows [Syntorial's recipe](https://www.syntorial.com/preset-recipe/darude-sandstorm-lead/): one
-note at a time, a saw and a square 31 half steps above it, equally loud, a bright low pass filter, a lot of distortion,
-a little reverb. In Sprocket: DUO with PITCH 2 at +31, MIX in the middle, DRIVE at two thirds, KEYS on "One"; fast notes,
-most of them doubled. No echo and no choir of saws (that is the sound Razor Saws, further from the record). The riff here is a new one; Darude's own is not in the lessons or the styles.
+note at a time, a saw and a square 31 half steps above it, equally loud, a low pass filter, a lot of distortion, a
+little reverb. The recipe doesn't say which octave to play, and that decides everything: the saw belongs down at about
+E2 (82 Hz). Then the square carries the tune near 500 Hz and the saw growls under it. Three octaves higher the growl is
+gone and only a whistle is left. In Sprocket: DUO with PITCH 2 at +31, MIX and DRIVE in the middle, KEYS on "One",
+OCTAVE 2; fast notes, most of them doubled. The tone you hear is a fifth above the key you press, so mind the chords. No
+echo and no choir of saws (that is the sound Razor Saws, further from the record). The sound was measured against the
+clip on the recipe's page: on the key it was tuned on, it is 0.6 dB off on average. The riff here is a new one; Darude's own is not in the lessons or the styles.
 
 **Which phrase lengths?** Change something small every eight bars and something big every sixteen. Dance music for DJs
 starts and ends with 32 bars of nearly nothing, so that one record can be mixed into the next. A festival track goes 16

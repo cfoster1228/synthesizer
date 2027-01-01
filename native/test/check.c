@@ -498,6 +498,20 @@ static void test_duo(void)
     }
     printf("\n  between them %.0f dB\n", 10 * log10(rest / (all * all)));
     want(10 * log10(rest / (all * all)) < -60, "driven hard, and still clean between the overtones");
+    /* the same key twice gives the same wave twice: a hammering line must not change its color by chance */
+    {
+        static float one[40 * BLOCK];
+        double apart = 0;
+        CMD(OP_ALL_OFF, -1, 0, 0, 0); run(e, 300);
+        got = 0; CMD(OP_NOTE_ON, 40, 0.8, 0, 0); run(e, 40);
+        memcpy(one, left, sizeof one);
+        CMD(OP_NOTE_OFF, 40, 0, 0, 0); run(e, 317);
+        got = 0; CMD(OP_NOTE_ON, 40, 0.8, 0, 0); run(e, 40);
+        for (i = 0; i < 40 * BLOCK; i++) apart = fmax(apart, fabs(one[i] - left[i]));
+        printf("  the same key twice: %.5f apart, loudness %.3f\n", apart, rms(left, 40 * BLOCK));
+        want(rms(left, 40 * BLOCK) > 0.01 && apart < 0.002, "every note of Duo starts alike");
+        CMD(OP_NOTE_OFF, 40, 0, 0, 0);
+    }
     /* a second key takes over, letting it go brings the first one back */
     p.k[1] = 0; p.k[3] = 0; p.k[4] = 0; p.k[2] = 1; p.k[6] = 0;
     CMD(OP_ALL_OFF, -1, 0, 0, 0); run(e, 200);

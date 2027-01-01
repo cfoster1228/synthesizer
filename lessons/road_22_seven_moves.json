@@ -84,9 +84,9 @@
 			"do": [
 				["note_track", "d"],
 				["sound", "Storm Lead"],
-				["notes", "d", "A4 . A4 C5 . B4 A4 . E5 . D5 C5 . B4 C5 . A4 . A4 C5 . B4 A4 . G4 . E4 G4 . A4 B4 ."],
+				["notes", "d", "A2 . A2 C3 . D3 A2 . E3 . D3 C3 . D3 C3 . A2 . A2 C3 . D3 A2 . G2 . E2 G2 . A2 C3 ."],
 				["parts", "drums a c d"],
-				["part_level", "d", 0.62],
+				["part_level", "d", 0.84],
 				["play"]
 			]
 		}
