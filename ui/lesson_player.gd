@@ -591,6 +591,14 @@ func _do(action) -> void:
 			App.set_lane(String(v))
 		"surface":
 			App.set_surface(String(v))
+		"beat_ready":           # the beat of lesson 15 plays by itself, unless it is on tape already
+			if not App.engine.tape_has(0):
+				_do(["pattern", 7])
+				_do(["clear", "all"])
+				for hit in [[0, 0, 2], [0, 8, 1], [1, 4, 1], [1, 12, 1], [2, 0, 1], [2, 2, 1], [2, 4, 1], [2, 6, 1], [2, 8, 1], [2, 10, 1], [2, 12, 1], [2, 14, 1]]:
+					_do(["drum_step", hit[0], hit[1], hit[2]])
+				_do(["drum_on", true])
+				_do(["seq_on", false])
 		"keep":                 # ["keep", "my-tune"]: a copy of this work among the projects
 			App.keep_copy(String(v))
 		"score":                # ["score", {...}]: a sheet of music, ["score"] puts it away
@@ -1504,7 +1512,7 @@ func _check() -> bool:
 			"chord_is":                  # this chord sounds: "G7", "C/E"
 				var c := Theory.detect_chord(App.sounding_notes())
 				ok = not c.is_empty() and (v as Array if v is Array else [v]).has(String(c["name"]))
-			"tune":                      # the chosen track is a tune with these qualities
+			"melody":                    # the chosen track is a tune with these qualities
 				ok = _check_tune(v)
 			"note":
 				ok = bool(_s.get("note", false))

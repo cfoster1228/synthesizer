@@ -6,7 +6,7 @@
 	"summary": "Overdub bass, chords and a melody on the other three tracks.",
 	"steps": [
 		{
-			"say": "Layering is the whole point of tape: record one part, then play along and record another on a different track. Track 1 should already hold drums from the last lesson. Press TRACK 2 to aim the recorder there.",
+			"say": "Layering is the whole point of tape: record one part, then play along and record another on a different track. The drums from the last lesson are there. Press TRACK 2 to aim the recorder next to them.",
 			"wait": {"track": 1},
 			"do": [
 				["stop"],
@@ -14,21 +14,15 @@
 				["loop", true, 0, 4],
 				["tempo", 100],
 				["metronome", true],
-				["rewind"]
+				["rewind"],
+				["beat_ready"]
 			],
 			"controls": ["track2"]
 		},
 		{
 			"say": "I've picked a bass sound and moved the keys down an octave. Press PLAY and try a simple bass line with the drums: C for a bar, then F, then G, then C. Practice for a lap or two.",
 			"wait": {"playing": true, "bars": 2},
-			"do": [
-				["slot", 4],
-				["chord", 0],
-				["lock", true],
-				["key", 0],
-				["scale", "major"],
-				["octave", 3]
-			],
+			"do": [["slot", 4], ["chord", 0], ["lock", true], ["key", 0], ["scale", "major"], ["octave", 3]],
 			"controls": ["play"]
 		},
 		{
@@ -44,11 +38,7 @@
 		{
 			"say": "Chords next. I've switched to a soft sound with CHORD on. Press TRACK 3.",
 			"wait": {"track": 2},
-			"do": [
-				["slot", 6],
-				["chord", 1],
-				["octave", 4]
-			],
+			"do": [["slot", 6], ["chord", 1], ["octave", 4]],
 			"controls": ["track3"]
 		},
 		{
@@ -59,11 +49,7 @@
 		{
 			"say": "One track left for a melody. I've set a lead sound, single notes, an octave up. Press TRACK 4.",
 			"wait": {"track": 3},
-			"do": [
-				["slot", 5],
-				["chord", 0],
-				["octave", 5]
-			],
+			"do": [["slot", 5], ["chord", 0], ["octave", 5]],
 			"controls": ["track4"]
 		},
 		{
@@ -74,9 +60,7 @@
 		{
 			"say": "Four layers: a song sketch. Press STOP.",
 			"wait": {"playing": false},
-			"do": [
-				["octave", 4]
-			],
+			"do": [["octave", 4]],
 			"controls": ["stop"]
 		}
 	]

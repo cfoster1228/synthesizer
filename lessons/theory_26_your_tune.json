@@ -21,14 +21,14 @@
 		},
 		{
 			"say": "GRID. First the landing places: one note of the chord at the start of every bar.",
-			"wait": {"tune": ["lands"], "need": 4},
+			"wait": {"melody": ["lands"], "need": 4},
 			"do": [["play"]],
 			"score": {"kind": "tune"},
 			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"]
 		},
 		{
 			"say": "Now walk from one to the next. And somewhere, once, a summit. Ten notes or more.",
-			"wait": {"tune": ["lands", "steps", "peak"], "least": 10, "need": 6},
+			"wait": {"melody": ["lands", "steps", "peak"], "least": 10, "need": 6},
 			"score": {"kind": "tune"},
 			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"]
 		},

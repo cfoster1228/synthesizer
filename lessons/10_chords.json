@@ -61,8 +61,11 @@
 			"after": "Major, minor, minor, major, major, minor, and one odd one."
 		},
 		{
-			"say": "Chords are numbered like scale notes, but in Roman numerals: capitals for major, small letters for minor. In C major, I is C, ii is D minor, IV is F, V is G, vi is A minor. The strip up here shows these numbers when lessons are off.",
-			"wait": "next"
+			"say": "Chords are numbered like scale notes, but in Roman numerals: capitals for major, small letters for minor. This is the family of C major. Tap I, IV, V and I, or play C, F, G and C.",
+			"wait": {"chords": ["C", "F", "G", "C"]},
+			"score": {"kind": "family"},
+			"controls": ["score"],
+			"after": "Home, away, tension, home. Outside lessons the strip up here shows these numbers as well."
 		}
 	]
 }

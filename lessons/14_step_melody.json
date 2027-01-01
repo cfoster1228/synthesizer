@@ -65,13 +65,29 @@
 			"controls": ["knob1"]
 		},
 		{
-			"say": "ERASE STEP removes the selected step's note. With no step selected, the same button reads CLEAR and removes them all. The screen shows your notes as blocks: higher up means higher pitch.",
-			"wait": "next"
+			"say": "Notes can also be drawn. Tap GRID: the same bar, large enough for a finger. Higher up is a higher note, and time runs from left to right.",
+			"wait": {"grid": true},
+			"controls": ["grid_open"],
+			"do": [["seq_on", true]]
 		},
 		{
-			"say": "Bass lines usually sit low and follow the roots of the chords. Try rewriting the pattern down an octave later. For now, press STOP.",
+			"say": "Tap an empty square to put a note there, and the note itself to take it away. Draw to the right to make it longer. Until there are eight notes or more.",
+			"wait": {"steps_filled": 8},
+			"controls": ["grid"],
+			"do": [["grid", true]],
+			"after": "LOWER and HIGHER show more notes, and UNDO takes back the last change."
+		},
+		{
+			"say": "And SCORE prints the bar as sheet music, the way you find it in books. How to read that is the first half of Music theory.",
+			"wait": {"paper": true},
+			"controls": ["paper"],
+			"do": [["grid", true]]
+		},
+		{
+			"say": "Bass lines usually sit low and follow the roots of the chords. Try that on another track some day: TRACK A to D play side by side. For now, press STOP.",
 			"wait": {"playing": false},
-			"controls": ["stop"]
+			"controls": ["stop"],
+			"do": [["grid", false]]
 		}
 	]
 }

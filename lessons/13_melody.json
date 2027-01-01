@@ -29,12 +29,40 @@
 		{
 			"say": "Rhythm matters as much as pitch. HEAR IT plays those eight notes twice: first all the same length, then with long and short notes. The second one sounds like a tune.",
 			"wait": "next",
-			"demo": [[60, 0.3], [60, 0.3], [62, 0.3], [64, 0.3], [67, 0.3], [64, 0.3], [62, 0.3], [60, 0.5], [null, 0.5], [60, 0.45], [60, 0.15], [62, 0.3], [64, 0.6], [67, 0.45], [64, 0.15], [62, 0.3], [60, 0.9]]
+			"demo": [
+				[60, 0.3],
+				[60, 0.3],
+				[62, 0.3],
+				[64, 0.3],
+				[67, 0.3],
+				[64, 0.3],
+				[62, 0.3],
+				[60, 0.5],
+				[null, 0.5],
+				[60, 0.45],
+				[60, 0.15],
+				[62, 0.3],
+				[64, 0.6],
+				[67, 0.45],
+				[64, 0.15],
+				[62, 0.3],
+				[60, 0.9]
+			]
 		},
 		{
 			"say": "Melody notes sound most settled when they belong to the chord underneath. Over a C chord, those are C, E and G. HEAR IT holds a low C chord while a melody lands on chord notes.",
 			"wait": "next",
-			"demo": [[[48, 55], 0.01, 3.9], [72, 0.4], [74, 0.2], [76, 0.6], [79, 0.4], [77, 0.2], [76, 0.6], [74, 0.3], [72, 0.9]]
+			"demo": [
+				[[48, 55], 0.01, 3.9],
+				[72, 0.4],
+				[74, 0.2],
+				[76, 0.6],
+				[79, 0.4],
+				[77, 0.2],
+				[76, 0.6],
+				[74, 0.3],
+				[72, 0.9]
+			]
 		},
 		{
 			"say": "A short idea that comes back is called a motif. Play this one: E, E, G.",
@@ -55,7 +83,7 @@
 			"wait": {"notes": 12}
 		},
 		{
-			"say": "Keep these in your pocket: repeat things, move mostly by step, save leaps for moments that matter, and land on chord notes. Lock is still on; switch it off in the row above the keys if you want.",
+			"say": "Keep these in your pocket: repeat things, move mostly by step, save leaps for moments that matter, and land on chord notes. Part F of Music theory goes on from here, with a coach who listens to your own tunes.",
 			"wait": "next"
 		}
 	]

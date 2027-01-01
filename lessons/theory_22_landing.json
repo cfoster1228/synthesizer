@@ -60,14 +60,14 @@
 		},
 		{
 			"say": "Put a green note at the very start of each of the four bars. The numbers 1 to 4 take you from bar to bar.",
-			"wait": {"tune": ["lands"], "need": 4},
+			"wait": {"melody": ["lands"], "need": 4},
 			"do": [["grid", true]],
 			"controls": ["bar1", "bar2", "bar3", "bar4"],
 			"after": "Four notes, and it already belongs."
 		},
 		{
 			"say": "Now something in between. Off the strong beats, 1 and 3, nearly everything is allowed. Neighbors are best: walk from one green note to the next. Ten notes or more.",
-			"wait": {"tune": ["lands"], "least": 10, "need": 5},
+			"wait": {"melody": ["lands"], "least": 10, "need": 5},
 			"do": [["grid", true]],
 			"controls": ["bar1", "bar2", "bar3", "bar4"]
 		},

@@ -46,7 +46,7 @@
 			"controls": ["screen"]
 		},
 		{
-			"say": "That's the course. MENU, Lessons repeats any of it. Now go and make something.",
+			"say": "That was the last lesson of Play. MENU, Lessons has four more courses: Music theory, Talk about sound, The genres, and Jungle to trance. Or leave it at that, and go and make something.",
 			"wait": "next"
 		}
 	]

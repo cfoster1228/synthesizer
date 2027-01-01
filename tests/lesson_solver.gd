@@ -6,6 +6,8 @@ extends Node
 ## With --lazy as well it first waits a moment at each step and names the
 ## tasks that are done before anyone did anything. With --pictures=<folder>
 ## (and a screen) every step is photographed as it begins and once it is solved.
+## With --words it also compares the texts with the screen: every WORD IN
+## CAPITALS has to be written on something that can be seen during the step.
 ##   godot --headless --path . -- --solve=practice             every kind of practice round, at every level
 ##   godot --headless --path . -- --solve=practice,notes,echo  only these kinds
 
@@ -22,6 +24,9 @@ var main: Control
 var arg := ""
 var _n := 0
 var _album := ""
+var _words := false
+var _calls := 0
+var _seen := {}                     # everything written on the controls during this step
 
 
 func _ready() -> void:
@@ -30,7 +35,45 @@ func _ready() -> void:
 			_album = a.get_slice("=", 1)
 			DirAccess.make_dir_recursive_absolute(_album)
 			RenderingServer.render_loop_enabled = false      # only the photographs need drawing
+	_words = OS.get_cmdline_user_args().has("--words")
 	_run.call_deferred()
+
+
+## Everything that is written on a control right now.
+func _look() -> void:
+	if not _words:
+		return
+	var todo: Array = [main]
+	while not todo.is_empty():
+		var c = todo.pop_back()
+		if c is CanvasItem and not (c as CanvasItem).visible:
+			continue
+		todo.append_array(c.get_children())
+		for key in ["text", "caption", "title"]:
+			if key in c and c.get(key) is String:
+				_seen[String(c.get(key)).to_upper()] = true
+		if "names" in c and c.get("names") is PackedStringArray:
+			for n in c.get("names"):
+				_seen[String(n).to_upper()] = true
+
+
+func _check_words(lp: Node, where: String) -> void:
+	if not _words or not lp.active():
+		return
+	var also: PackedStringArray = ["BPM", "WAV", "MIDI", "GFAM", "DNA", "OK", "HEAR IT", "NEXT", "SKIP", "USB", "FM", "LFO", "GPU", "II", "III", "IV", "VI", "TB", "PAD", "PADS"]
+	for side in (2 if lp.has_ab() else 0):
+		also.append(lp.ab_name(side))
+	for c in lp.choices():
+		also.append(String(c).to_upper())
+	var find := RegEx.create_from_string("\\b[A-Z][A-Z&+/-]+(?: [A-Z0-9][A-Z0-9&+/-]*)*\\b")
+	var everything := " ".join(_seen.keys())
+	for m in find.search_all(lp.words()):
+		var w := m.get_string()
+		if w.length() < 2 or also.has(w) or everything.contains(w):
+			continue
+		if Array(w.split(" ")).all(func(part: String) -> bool: return also.has(part) or everything.contains(part)):
+			continue                                     # two buttons named one after the other
+		print("NOT ON THE SCREEN  %s: %s" % [where, w])
 
 
 func _photo(title: String) -> void:
@@ -46,6 +89,9 @@ func _photo(title: String) -> void:
 func _frames(count: int = 2) -> void:
 	for i in count:
 		await get_tree().process_frame
+	_calls += 1
+	if _words and _calls % 6 == 0:
+		_look()
 
 
 func _secs(s: float) -> void:
@@ -96,6 +142,10 @@ func _run() -> void:
 				print("    step %d of %s: %s" % [idx + 1, l["id"], JSON.stringify(lp.step().get("wait", "next"))])
 			var waited := 0.0
 			var tried := 0.0
+			_seen = {}
+			if _words:
+				await _frames(3)
+				_look()
 			if lazy:                              # a task must not solve itself
 				var asks = lp.step().get("wait", "next")
 				await _secs(1.2)
@@ -115,6 +165,8 @@ func _run() -> void:
 			if not lp.solved:
 				failures.append("%s step %d: %s (it says: %s)" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next")), lp.feedback])
 				stuck = true
+			_look()
+			_check_words(lp, "%s step %d" % [l["id"], idx + 1])
 			if _album != "" and lp.step().get("wait", "next") is Dictionary:
 				await _photo("%s_%02db" % [l["id"], idx + 1])
 			if lp.active() and lp.index == idx and not lp.completed:
@@ -537,8 +589,8 @@ func _solve_theory(lp: Node, w: Dictionary) -> void:
 		if not App.big:
 			main._set_big(true)
 		main.set_paper(bool(w["paper"]))
-	if w.has("tune") or w.has("ticks"):
-		_write_tune(w.get("tune", ["lands", "steps", "peak", "returns", "breathes", "home"]), int(w.get("least", 16 if w.has("ticks") else 0)))
+	if w.has("melody") or w.has("ticks"):
+		_write_tune(w.get("melody", ["lands", "steps", "peak", "returns", "breathes", "home"]), int(w.get("least", 16 if w.has("ticks") else 0)))
 
 
 ## A tune that keeps every rule: notes of the chord where it counts, steps in

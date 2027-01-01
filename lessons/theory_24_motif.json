@@ -69,7 +69,7 @@
 		},
 		{
 			"say": "He kept the rhythm and moved the notes. Do the same: bar 1 has an idea, and bar 2 gets its rhythm, with notes of its own chord.",
-			"wait": {"tune": ["returns"], "need": 6},
+			"wait": {"melody": ["returns"], "need": 6},
 			"do": [
 				["stop"],
 				["fresh"],
@@ -105,7 +105,7 @@
 		},
 		{
 			"say": "Once more in bar 3. But in bar 4 do something else, and end on C. Same, same, different: three is the magic number.",
-			"wait": {"tune": ["returns", "home"], "least": 12, "need": 9},
+			"wait": {"melody": ["returns", "home"], "least": 12, "need": 9},
 			"score": {"kind": "tune"},
 			"controls": ["grid_open", "bar3", "bar4"],
 			"after": "Jokes work the same way."
@@ -132,7 +132,7 @@
 		},
 		{
 			"say": "Your turn, four bars: one idea that returns, landing on the chords. Ten notes or more.",
-			"wait": {"tune": ["lands", "returns"], "least": 10, "need": 6},
+			"wait": {"melody": ["lands", "returns"], "least": 10, "need": 6},
 			"do": [
 				["stop"],
 				["fresh"],

@@ -35,7 +35,7 @@
 		},
 		{
 			"say": "A tune wants a summit, too: one highest note, once. Here the top note comes three times, so none of them matters. Tap GRID. Keep the one in bar 3, and bring the others down.",
-			"wait": {"tune": ["peak"]},
+			"wait": {"melody": ["peak"]},
 			"do": [
 				["stop"],
 				["fresh"],
@@ -72,7 +72,7 @@
 		},
 		{
 			"say": "This one hops like a flea. Put notes between the hops, until at least half of all moves are steps.",
-			"wait": {"tune": ["steps"], "least": 10},
+			"wait": {"melody": ["steps"], "least": 10},
 			"do": [
 				["notes", "b", "C4:4 .:4 G4:4 .:4 A4:4 .:4 E4:4 .:4 F4:4 .:4 C5:4 .:4 B4:4 .:4 D4:4 .:4"],
 				["play"]
@@ -83,7 +83,7 @@
 		},
 		{
 			"say": "All of it at once, and this time yours: land on the chords, take more steps than leaps, climb one summit. Ten notes or more.",
-			"wait": {"tune": ["lands", "steps", "peak"], "least": 10, "need": 5},
+			"wait": {"melody": ["lands", "steps", "peak"], "least": 10, "need": 5},
 			"do": [["grid", false], ["notes", "b", ""], ["play"]],
 			"score": {"kind": "coach", "rules": ["lands", "steps", "peak", "range"]},
 			"controls": ["grid_open"]

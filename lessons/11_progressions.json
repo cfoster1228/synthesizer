@@ -6,7 +6,7 @@
 	"summary": "String chords together: I-IV-V, the four-chord song, and why V wants to go home.",
 	"steps": [
 		{
-			"say": "A progression is a row of chords, each lasting a bar or so. Songs are built on them. CHORD is on, so one key plays a chord. Play C, then F, then G, then C, holding each for a slow count of four.",
+			"say": "A progression is a row of chords, each lasting a bar or so. Songs are built on them. CHORD is on, so one key plays a chord, and its card lights up. Play C, then F, then G, then C, each for a slow count of four.",
 			"wait": {"seq": [60, 65, 67, 60]},
 			"do": [
 				["stop"],
@@ -19,33 +19,40 @@
 				["scale", "major"],
 				["chord", 1]
 			],
-			"after": "I, IV, V, I. Thousands of songs use just these three."
+			"after": "I, IV, V, I. Thousands of songs use just these three.",
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "Why it works: I is home. IV steps away from home. V leans hard back toward it, because V contains B, the note that wants to rise to C. Play G, then C, and feel it resolve.",
-			"wait": {"seq": [67, 60]}
+			"wait": {"seq": [67, 60]},
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "Add the minor chord on note 6 (A) and you get the best-known progression in pop: I, V, vi, IV. Play C, G, A, F.",
-			"wait": {"seq": [60, 67, 69, 65]}
+			"wait": {"seq": [60, 67, 69, 65]},
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "Go round twice more: C, G, A, F, C, G, A, F.",
-			"wait": {"seq": [60, 67, 69, 65, 60, 67, 69, 65]}
+			"wait": {"seq": [60, 67, 69, 65, 60, 67, 69, 65]},
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "The same four chords in a different order change the mood. Start on the minor one: A, F, C, G.",
 			"wait": {"seq": [69, 65, 60, 67]},
-			"after": "Moodier, though the chords are identical."
+			"after": "Moodier, though the chords are identical.",
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "Try your own order. End on C to sound finished, or on G to leave it hanging. Play eight chords.",
-			"wait": {"notes": 8}
+			"wait": {"notes": 8},
+			"score": {"kind": "family"}
 		},
 		{
 			"say": "Four-note chords add one more third on top for a richer color. Press CHORD again so it reads CHORD 4.",
 			"wait": {"chord_mode": 2},
-			"controls": ["chord"]
+			"controls": ["chord"],
+			"do": [["score"]]
 		},
 		{
 			"say": "Play C, F, G.",
@@ -55,7 +62,8 @@
 		{
 			"say": "Press CHORD once more to switch it off.",
 			"wait": {"chord_mode": 0},
-			"controls": ["chord"]
+			"controls": ["chord"],
+			"after": "How to get from chord to chord without jumping, and what chords from outside the family can do: that is part E of Music theory."
 		}
 	]
 }

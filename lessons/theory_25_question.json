@@ -31,7 +31,7 @@
 		},
 		{
 			"say": "Here is a question, two bars long, and the chords under it stop on V. Write the answer in bars 3 and 4: borrow the rhythm of the question, and come home to C at the very end.",
-			"wait": {"tune": ["asks", "home"], "least": 13, "need": 11},
+			"wait": {"melody": ["asks", "home"], "least": 13, "need": 11},
 			"do": [
 				["stop"],
 				["fresh"],
@@ -68,7 +68,7 @@
 		},
 		{
 			"say": "Now change nothing but the last note: anything except C. Then listen to what happens when the loop comes around.",
-			"wait": {"tune": ["asks", "open"]},
+			"wait": {"melody": ["asks", "open"]},
 			"do": [["play"]],
 			"score": {"kind": "tune"},
 			"controls": ["grid_open", "bar4"],
@@ -76,7 +76,7 @@
 		},
 		{
 			"say": "Both halves yours. Bars 1 and 2 ask, bars 3 and 4 answer, and the last note is C. Nine notes or more.",
-			"wait": {"tune": ["lands", "asks", "home"], "least": 9, "need": 5},
+			"wait": {"melody": ["lands", "asks", "home"], "least": 9, "need": 5},
 			"do": [["grid", false], ["notes", "b", ""], ["play"]],
 			"score": {"kind": "coach", "rules": ["lands", "asks", "home", "returns"]},
 			"controls": ["grid_open"]
