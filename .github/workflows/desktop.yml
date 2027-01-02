@@ -5,7 +5,7 @@ name: Desktop check
 
 on:
   push:
-    branches: [fam-and-android, big-setup, slide-rule, theory, moves, wall]
+    branches: ['v*']
   workflow_dispatch:
 
 env:

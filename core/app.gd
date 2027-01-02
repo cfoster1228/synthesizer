@@ -129,6 +129,7 @@ var settings := {
 	"keys_wide": 0, "buzz": true, "fast_audio": true, "ruler": false, "practice": {},
 }
 var colors: Dictionary = {}
+var _inks: Dictionary = {}
 ## Set by lessons: {"keys": [midi notes], "controls": [names]} to light up.
 var hint: Dictionary = {}
 ## Set by lessons: the map of a song, shown where the keys are ({} for none).
@@ -471,6 +472,22 @@ func buzz(strength: float = 0.35) -> void:
 
 func color(key: String) -> Color:
 	return colors.get(key, Color.MAGENTA)
+
+
+## For words on a colored ground: the color asked for, where it can be read, and otherwise as
+## much darker or lighter as it takes. Pale themes need that, and themes people make.
+func ink(wanted: Color, ground: Color) -> Color:
+	var key := wanted.to_rgba32() << 32 | ground.to_rgba32()
+	if not _inks.has(key):
+		var g := ground.srgb_to_linear().get_luminance() + 0.05
+		var c := wanted
+		for i in range(1, 20):
+			var l := c.srgb_to_linear().get_luminance() + 0.05
+			if maxf(l / g, g / l) >= 3.8:
+				break
+			c = wanted.darkened(i * 0.05) if g > 0.23 else wanted.lightened(i * 0.05)
+		_inks[key] = c
+	return _inks[key]
 
 
 # ============================================================ applying state
@@ -3908,12 +3925,22 @@ func _has_work() -> bool:
 	for t in Cfg.TRACKS:
 		if engine.tape_has(t):
 			return true
+	return _unlike_new(["patterns", "slots", "kit"]) or not Wall.same(Wall.starter(), song["wall"])
+
+
+## Is there music here that another tempo or key would spoil? The beat that every new
+## project starts with does not count, and neither does the wall.
+func holds_music() -> bool:
+	for t in Cfg.TRACKS:
+		if engine.tape_has(t):
+			return true
+	return not (song["chain"] as Array).is_empty() or _unlike_new(["patterns"])
+
+
+func _unlike_new(keys: Array) -> bool:
 	var plain := Song.repair(JSON.parse_string(JSON.stringify(Song.new_song())))
 	var now := Song.repair(JSON.parse_string(JSON.stringify(song)))
-	for key in ["patterns", "slots", "kit"]:
-		if JSON.stringify(plain[key]) != JSON.stringify(now[key]):
-			return true
-	return not Wall.same(plain["wall"], now["wall"])
+	return keys.any(func(key: String) -> bool: return JSON.stringify(plain[key]) != JSON.stringify(now[key]))
 
 
 ## A whole project in one file, ready to go to another phone or computer.
@@ -4105,6 +4132,7 @@ func _render(laps: int, whole_song: bool, parts: int, from: float, to: float) ->
 	var was_song: bool = engine.song_on
 	engine.song_on = whole_song
 	if not whole_song:
+		engine.pattern = int(song["pattern"])       # a song may be somewhere else
 		engine.set_loop(bool(song["loop_on"]), int(song["loop_start"]), int(song["loop_bars"]))
 	engine.export_begin(engine.loop_a if use_loop else 0, use_loop, parts)
 	var chunk := 344 if engine.FULL else 8       # about a second at a time
@@ -4125,6 +4153,8 @@ func _render(laps: int, whole_song: bool, parts: int, from: float, to: float) ->
 			started = Time.get_ticks_msec()
 	engine.export_end()
 	engine.song_on = was_song
+	if not was_song:
+		engine.pattern = int(song["pattern"])       # ... and has left its last one behind
 	_apply_loop()
 	return pcm
 

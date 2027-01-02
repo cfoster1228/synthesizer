@@ -79,6 +79,19 @@ class Tile extends Button:
 			Draw.box(self, Rect2(Vector2.ZERO, size).grow(-1.0), Color.TRANSPARENT, 9.0, 3.0, Color(App.color("hint"), snappedf(0.45 + 0.55 * pulse, 0.1)))
 
 
+## Sprocket's sign and its name.
+class Logo extends Control:
+	func _process(_dt: float) -> void:
+		if App.engine.playing:
+			queue_redraw()
+
+	func _draw() -> void:
+		Draw.logo(self, Vector2(38, 37), 34.0, Time.get_ticks_msec() / 4000.0 if App.engine.playing else 0.0,
+			App.color("screen_b"), App.color("screen_bg"), App.color("screen_a"), App.color("screen_c"))
+		Draw.label(self, Vector2(90, 34), "%s %s" % [Cfg.APP_NAME, Cfg.VERSION], 20, App.color("label"))
+		Draw.label(self, Vector2(90, 57), "A pocket studio you can take apart.", 14, App.color("label_dim").lerp(App.color("label"), 0.3))
+
+
 var lessons: Node
 var screen: Control
 var main: Control
@@ -163,14 +176,14 @@ func _ready() -> void:
 
 func _on_message(text: String) -> void:
 	_notice.text = text
-	_notice.add_theme_color_override("font_color", App.color("screen_b"))
+	_notice.add_theme_color_override("font_color", App.ink(App.color("screen_b"), App.color("panel")))
 	_notice_until = Time.get_ticks_msec() + 4500
 
 
 ## Something to put right: it stays until the next attempt.
 func _on_problem(text: String) -> void:
 	_on_message(text)
-	_notice.add_theme_color_override("font_color", App.color("hint"))
+	_notice.add_theme_color_override("font_color", App.ink(App.color("hint"), App.color("panel")))
 	_notice_until = 0
 
 
@@ -382,7 +395,7 @@ func _label(text: String, dim: bool = false, size_px: int = 15) -> Label:
 
 func _heading(text: String) -> Label:
 	var l := _label(text.to_upper(), false, 12)
-	l.add_theme_color_override("font_color", App.color("hint"))
+	l.add_theme_color_override("font_color", App.ink(App.color("hint"), App.color("panel")))
 	return l
 
 
@@ -708,10 +721,11 @@ func _build_walls() -> void:
 		for w: Dictionary in some:
 			var id := String(w["id"])
 			grid.add_child(_tile(w["name"], w["about"], App.color("hint") if mine else App.color("screen_b"), "wall_" + id, 78.0, func():
-				if App.wall.open(id):
+				var guest: bool = App.holds_music()
+				if App.wall.open(id, guest):
 					close()
 					main.wall.show_start()
-					App.toast.emit("%s. %s." % [w["name"], String(w["about"]).get_slice(".", 0)])))
+					App.toast.emit(("%s, at the tempo and in the key of your piece." % w["name"]) if guest else "%s. %s." % [w["name"], String(w["about"]).get_slice(".", 0)])))
 		while grid.get_child_count() % 3 != 0:
 			var gap := Control.new()
 			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -771,7 +785,7 @@ func _build_wall_code() -> void:
 	said.name = "said"
 	var tell := func(wrong: String):
 		said.text = "That works." if wrong == "" else wrong
-		said.add_theme_color_override("font_color", App.color("screen_b") if wrong == "" else App.color("hint"))
+		said.add_theme_color_override("font_color", App.ink(App.color("screen_b" if wrong == "" else "hint"), App.color("panel")))
 	tell.call(Formula.compile(field.text)["error"])
 	field.text_changed.connect(func(): tell.call(App.wall.set_text(id, field.text)))
 	_body.add_child(said)
@@ -1384,7 +1398,7 @@ func _save_and_run() -> void:
 			return
 		close()
 		App.set_mode("wall")
-		App.wall.open("my:" + id)
+		App.wall.open("my:" + id, App.holds_music())
 		main.wall.show_start()
 	else:
 		App.changed.emit("mods")
@@ -1472,8 +1486,9 @@ func _toggle(text: String, key: String) -> Button:
 # ------------------------------------------------------------------ about
 
 func _build_about() -> void:
-	_body.add_child(_label("%s %s" % [Cfg.APP_NAME, Cfg.VERSION], false, 18))
-	_body.add_child(_label("A pocket studio you can take apart.", true, 14))
+	var head := Logo.new()
+	head.custom_minimum_size.y = 74
+	_body.add_child(head)
 	_body.add_child(_heading("David Amo"))
 	_body.add_child(_label("FAM's voice and drum, its factory sounds and its dice come from MY-FAM. The kicks, the rhythm makers and all the FX pads come from FM-KICK. Both are instruments by David Amo, free under the Mozilla Public License 2.0, and Sprocket keeps his files under that license. He used fast math by Charles Vestal.", false, 14))
 	_body.add_child(_row([

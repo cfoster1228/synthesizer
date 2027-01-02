@@ -1526,7 +1526,9 @@ void engine_render_block(engine_t *e)
     arp_ticks(e, &q, N, rolling);
     for (j = 0; j < LANES; j++)
         lane_moves(e, j, rolling);
-    music = e->playing ? (double)e->pos / step_len(e) : (double)e->clock / step_len(e);
+    if (e->playing)
+        e->lead = (double)e->pos - (double)e->clock;
+    music = ((double)e->clock + e->lead) / step_len(e);     /* after STOP slow things go on from there */
 
     while (at < N) {
         int to = at + SEG;

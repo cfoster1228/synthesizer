@@ -107,7 +107,6 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var chain: Array = App.song["chain"]
 	var widths := _widths()
-	var dark := App.color("button_text_on")
 	Draw.box(self, Rect2(Vector2.ZERO, size), App.color("panel_lo"), 10.0)
 	var x := 4.0 - _scroll
 	var bar: float = App.engine.pos / (App.engine.samples_per_step() * Cfg.STEPS)
@@ -125,7 +124,9 @@ func _draw() -> void:
 		@warning_ignore("integer_division")
 		tint = tint.darkened(0.12 * (int(s["pat"]) / 4))
 		var chosen: bool = i == App.sel_section
-		Draw.box(self, r, tint.darkened(0.0 if chosen else 0.22), 8.0, 3.0 if chosen else 0.0, App.color("label"))
+		tint = tint.darkened(0.0 if chosen else 0.22)
+		var dark: Color = App.ink(App.color("button_text_on"), tint)
+		Draw.box(self, r, tint, 8.0, 3.0 if chosen else 0.0, App.color("label"))
 		var inside: bool = App.engine.song_on and bar >= start and bar < start + of and (App.engine.playing or chosen)
 		if inside:
 			var part := (bar - start) / of

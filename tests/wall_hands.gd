@@ -399,6 +399,17 @@ func _check_wall_lists() -> void:
 	App.stop()
 	await tap_named("wall_undo")
 	expect("UNDO brings the old one back", (App.wall.now()["mods"] as Array).map(func(m: Dictionary) -> String: return m["id"]) == mine)
+	# where there is a piece already, the wall joins it and not the other way round
+	App.set_tempo(136.0)
+	App.set_key(4)
+	App.set_scale("minor")
+	App.set_step(3, [64], 2)
+	await tap_named("wall_list")
+	await frames(4)
+	await tap_tile("wall_bells")
+	await frames(4)
+	expect("a wall leaves the tempo and the key of a piece alone", String(App.wall.now()["name"]) == "Bells in the hall" and App.song["bpm"] == 136.0 and int(App.song["key"]) == 4 and App.song["scale"] == "minor")
+	App.clear_pattern("notes")
 	# all of them can be read, and are heard
 	var silent := PackedStringArray()
 	var wrong: Array = []

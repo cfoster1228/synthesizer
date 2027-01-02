@@ -21,6 +21,8 @@ Version 0.2 added a fifth: bring in the instruments of
 on an Android phone. Version 0.3 a sixth: look at what larger setups have, and
 fit in what fits, with lessons that lead from jungle to trance, acid and techno.
 Version 0.4 is for playing around: a strip to slide on, and nearly fifty more sounds.
+Version 0.5 teaches written music and the theory behind it, 0.6 lets knobs remember,
+turns the tape round and patches every sound, and 0.7 puts up a wall of modules.
 
 ## Where the ideas come from
 
@@ -260,10 +262,11 @@ numbers that run away are caught, circles are bent instead of exploding, UNDO ta
 everything, and CHECK walks the cables back from OUT and names the first gap. Modules
 have no free places, they close ranks in two rows, because tidying up is no fun on a phone.
 
-**A fork that can come home.** The wall is a part like the drums or a track: a fader, a
-button in SONG, a stem of its own. Switched off it costs nothing, and every style and the
-old test project sound the same as without it, bit for bit. On GitHub its branch becomes
-an app with another name, so that trying it takes nothing away from the other one.
+**A fork that came home.** The wall began as an app of its own, next to the other one on
+the phone, so that trying it took nothing away. It could join Sprocket because it is a part
+like the drums or a track: a fader, a button in SONG, a stem of its own. Switched off it
+costs nothing, and every style and the old test project sound the same as before, bit for
+bit.
 
 **A small door to the outside.** Home-made controllers talk to one UDP port with
 plain words. It is closed until somebody opens it in Set-up, there are no words
@@ -302,12 +305,13 @@ Everything here was run with Godot 4.8, automatically.
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
+| The update from 0.6 to 0.7 | Somebody's folder from version 0.6, made with that version: nine projects with tape, recordings, songs, moving knobs, faders, settings, lessons done, own sounds, themes and screens, one of them never saved. Opened with 0.7 and compared | Nothing lost or changed. Every loop and song sounds the same bit for bit until its last bar; what rings out after that now comes out the same each time, which it didn't before |
 | Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 921 steps of the 120 lessons, wrong answers, wrong notes and tunes of its own included. In the course about the wall it also skips every step, and goes all the way back |
 | What it knows about music | Every key and scale spelled, every chord on every note, lines printed and read back, taps a little early and late, good and bad tunes, 1200 practice questions | All as in the book |
 | Every practice round | The same script, at every level | All 27, and no round asks what the one before asked |
 | The words of the lessons | Every WORD IN CAPITALS is looked for on the screen while its step is shown | All there |
 | Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
-| Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
+| Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button. Words on colored ground can be read in every theme |
 | On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, everything new in version 0.3, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
 | On Windows and macOS | GitHub's machines, without a screen or speakers | The compiled engine loads and plays; every control, knob and file check passes (last run just before the final touches to the lesson strip and messages) |
 
@@ -393,3 +397,7 @@ Roughly in the order they seem most worth doing.
 change it, edit `APP_NAME` in `core/config.gd` and `config/name` in
 `project.godot`. (Changing the second moves the folder where settings,
 projects and mods are stored.)
+
+Its sign is that wheel, with two sockets and a cable inside. The cable hangs, so the wheel
+smiles; nobody planned that. It is drawn twice: `android/icons/draw_icons.py` makes the
+icon, and `logo()` in `ui/draw.gd` the one that turns in the strip while music plays.

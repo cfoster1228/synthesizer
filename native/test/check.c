@@ -1063,6 +1063,16 @@ static void test_parts(void)
     engine_free(e);
 }
 
+/* an export as the app makes it: at the end the music stops, and what is left rings out */
+static void finished(engine_t *e, int16_t *out, int blocks)
+{
+    CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+    engine_export_pcm(e, out, blocks - 200);
+    CMD(OP_SET, F_PLAYING, 0, 0, 0);
+    engine_export_pcm(e, out + (blocks - 200) * BLOCK * 2, 200);
+    CMD(OP_EXPORT_END, 0, 0, 0, 0);
+}
+
 /* the same song twice, with something else played in between: chance and slow
  * waves included, it has to come out the same */
 static void test_same(void)
@@ -1089,9 +1099,7 @@ static void test_same(void)
         for (i = 0; i < SOCKETS; i++) { s.cable[2 * i] = (float)(1 + (i + 2 * k) % (SRC_COUNT - 1)); s.cable[2 * i + 1] = i % 2 ? 0.3f : -0.2f; }
         patch(e, 1 + k % 4, &s);
         CMD(OP_SET, F_SOLO, 0, 0, 0);
-        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
-        engine_export_pcm(e, one, blocks);
-        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        finished(e, one, blocks);
         for (i = 0; i < 6; i++) {           /* some playing about, with an echo left hanging */
             CMD(OP_NOTE_ON, 50 + 5 * i, 0.8, 0, 0);
             CMD(OP_FX_HELD, 1 << (7 + i), 0, 0, 0);
@@ -1099,16 +1107,12 @@ static void test_same(void)
             CMD(OP_NOTE_OFF, 50 + 5 * i, 0, 0, 0);
         }
         CMD(OP_FX_HELD, 0, 0, 0, 0);
-        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
-        engine_export_pcm(e, two, blocks);
-        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        finished(e, two, blocks);
         for (i = 0; i < blocks * BLOCK * 2; i++) diff += one[i] != two[i];
         memset(sum, 0, sizeof sum);
         for (p = 0; p < PARTS; p++) {
             CMD(OP_SET, F_SOLO, 1 << p, 0, 0);
-            CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
-            engine_export_pcm(e, two, blocks);
-            CMD(OP_EXPORT_END, 0, 0, 0, 0);
+            finished(e, two, blocks);
             for (i = 0; i < blocks * BLOCK; i++) sum[i] += two[2 * i] / 32767.0f;
         }
         for (i = 0; i < blocks * BLOCK; i++) worst = fmax(worst, fabs(one[2 * i] / 32767.0f - sum[i]));
@@ -1160,17 +1164,13 @@ static void test_same_mix(void)
         s.fx = k;
         s.fxp[0] = 0.4f; s.fxp[1] = 0.6f; s.fxp[2] = 0.5f; s.fxp[3] = 0.6f;
         for (i = 0; i <= LANES; i++) patch(e, i, &s);
-        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
-        engine_export_pcm(e, one, blocks);
-        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        finished(e, one, blocks);
         CMD(OP_SEEK, 0, 0, 0, 0);
         CMD(OP_PLAY, 0, 0, 0, 0);
         run(e, 3 + 61 * k);
         CMD(OP_NOTE_ON, 50 + k, 0.8, 0, 0);
         run(e, 2);
-        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
-        engine_export_pcm(e, two, blocks);
-        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        finished(e, two, blocks);
         CMD(OP_NOTE_OFF, 50 + k, 0, 0, 0);
         for (i = 0; i < blocks * BLOCK * 2; i++) {
             diff[k] += one[i] != two[i];

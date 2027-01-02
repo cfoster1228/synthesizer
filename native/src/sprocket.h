@@ -505,6 +505,7 @@ typedef struct {
     int64_t take_left;
     int take_had_drum, take_had_seq, take_had_fam;
     uint64_t clock;                     /* samples since the start; never jumps */
+    double lead;                        /* how far the music is ahead of it */
 
     /* patterns */
     pat_t pat[PATTERNS];

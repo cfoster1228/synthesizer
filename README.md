@@ -105,10 +105,8 @@ tests/           automatic checks (see docs/DESIGN.md)
 
 GitHub builds it: open **Actions**, **Android app**, **Run workflow**. After
 about ten minutes the finished `sprocket.apk` is at the bottom of that run's
-page, tried out on a virtual phone.
-
-The branch `wall` becomes an app of its own, *Sprocket Wall*, with its own icon and its
-own storage. A phone can have both, side by side.
+page, tried out on a virtual phone. Pushing to a branch named after a version,
+like `v0.7`, does the same.
 
 Or on a computer: in Godot, **Project, Export, Android**. Godot needs its
 Android export set up once

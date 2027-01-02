@@ -240,25 +240,25 @@ func _words() -> Array:
 	return [line, detail, true]
 
 
+## One of the bright colors, for words on the strip.
+func _ink(key: String) -> Color:
+	return App.ink(App.color(key), App.color("panel_lo"))
+
+
 func _draw_status() -> void:
 	var ink := App.color("label")
 	var dim := App.color("label_dim")
 	var words := _words()
 	var right := minf(size.x + 2.0, _tools_left()) - 12.0
 	var cy := size.y * 0.5
-	# a toothed wheel that turns while music plays
-	var z := 0.62 if _slim() else 1.0
-	var c := Vector2(20.0 if _slim() else 34.0, cy)
-	for i in 8:
-		var a := TAU * i / 8.0 + Time.get_ticks_msec() / 4000.0 * (1.0 if App.engine.playing else 0.0)
-		draw_line(c + Vector2(cos(a), sin(a)) * 9.0 * z, c + Vector2(cos(a), sin(a)) * 16.0 * z, App.color("screen_c"), 5.0 * z, true)
-	Draw.disc(self, c, 11.0 * z, App.color("screen_c"))
-	Draw.disc(self, c, 4.5 * z, App.color("panel_lo"))
+	# the toothed wheel turns while music plays
+	Draw.logo(self, Vector2(20.0 if _slim() else 34.0, cy), 12.5 if _slim() else 20.0, Time.get_ticks_msec() / 4000.0 if App.engine.playing else 0.0,
+		App.color("screen_b"), App.color("screen_bg"), App.color("screen_a"), App.color("screen_c"))
 	var x := 40.0 if _slim() else 62.0
 	var now := Time.get_ticks_msec()
 
 	if App.busy != "":
-		Draw.label(self, Vector2(x, cy + 5.0), "%s  %d%%" % [App.busy, int(App.progress * 100.0)], 15, App.color("screen_c"))
+		Draw.label(self, Vector2(x, cy + 5.0), "%s  %d%%" % [App.busy, int(App.progress * 100.0)], 15, _ink("screen_c"))
 		var bar := Rect2(x + 150.0, cy - 3.0, maxf(right - x - 160.0, 40.0), 6.0)
 		draw_rect(bar, App.color("button"))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * App.progress, bar.size.y)), App.color("screen_c"))
@@ -270,7 +270,7 @@ func _draw_status() -> void:
 		var lines := 1 if font.get_string_size(_toast, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room else 2
 		if lines == 2 and _slim():
 			fs = 12
-		draw_multiline_string(font, Vector2(x, cy + (5.0 if lines == 1 else -2.0)), _toast, HORIZONTAL_ALIGNMENT_LEFT, room, fs, 2, App.color("screen_b"))
+		draw_multiline_string(font, Vector2(x, cy + (5.0 if lines == 1 else -2.0)), _toast, HORIZONTAL_ALIGNMENT_LEFT, room, fs, 2, _ink("screen_b"))
 		return
 
 	if not _pattern.visible:                       # where we are in the song
@@ -283,7 +283,7 @@ func _draw_status() -> void:
 			Draw.label(self, Vector2(right - 4.0, cy + 0.0), place, 20, ink, 2)
 			Draw.label(self, Vector2(right - 4.0, cy + 19.0), "%s   %d bpm" % [App.project_name, int(App.song["bpm"])], 13, dim, 2)
 			right -= 190.0
-	var bright := App.color("screen_c") if words[2] else ink
+	var bright := _ink("screen_c") if words[2] else ink
 	if _slim():
 		var fs := 15
 		var tw := ThemeDB.fallback_font.get_string_size(words[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -312,12 +312,12 @@ func lesson_font_size(text: String, room: float) -> int:
 ## just played or a message, and otherwise the lesson's name.
 func lesson_plan() -> Dictionary:
 	var ink := App.color("label")
-	var good := App.color("screen_b")
+	var good := _ink("screen_b")
 	var cur: Dictionary = lessons.current
 	var plan := {
 		"words": lessons.words(), "color": ink, "room": _words_end - 10.0,
 		"note": ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper(),
-		"note_color": App.color("hint"), "note_size": 10, "remark": false,
+		"note_color": _ink("hint"), "note_size": 10, "remark": false,
 	}
 	if lessons.completed or lessons.feedback == "":
 		pass
@@ -326,7 +326,7 @@ func lesson_plan() -> Dictionary:
 		plan["color"] = good
 	else:
 		plan["note"] = lessons.feedback
-		plan["note_color"] = good if lessons.feedback_good else App.color("hint")
+		plan["note_color"] = good if lessons.feedback_good else _ink("hint")
 		plan["remark"] = true
 	var name_line: String = plan["note"]
 	var message: bool = Time.get_ticks_msec() < _toast_until and (lessons.feedback == "" or _toast_at > lessons.said_at)
@@ -339,7 +339,7 @@ func lesson_plan() -> Dictionary:
 		plan["words"] = _toast
 		plan["color"] = good
 		plan["note"] = name_line
-		plan["note_color"] = App.color("hint")
+		plan["note_color"] = _ink("hint")
 		plan["remark"] = false
 		plan["size"] = lesson_font_size(_toast, plan["room"])
 	elif plan["remark"] and plan["size"] < 0 and not lessons.solved and Time.get_ticks_msec() - lessons.said_at < 7000:
@@ -348,7 +348,7 @@ func lesson_plan() -> Dictionary:
 			plan["words"] = lessons.feedback
 			plan["color"] = plan["note_color"]
 			plan["note"] = ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper()
-			plan["note_color"] = App.color("hint")
+			plan["note_color"] = _ink("hint")
 			plan["remark"] = false
 			plan["size"] = lesson_font_size(lessons.feedback, plan["room"])
 	if plan["remark"]:

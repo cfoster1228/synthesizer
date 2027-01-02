@@ -278,8 +278,8 @@ func _note_box(r: Rect2, c: Color, repeats: int, chance: int, now: bool) -> void
 func _draw_notes(pat: Dictionary, first: int, side: float, cw: float, rh: float, n: int) -> void:
 	var lane := int(App.song["lane"])
 	var list := Patterns.notes(pat, lane)
-	var ink := App.color("button_text_on")
 	var tint := App.color(["screen_a", "screen_d", "screen_c", "screen_b"][lane])
+	var ink: Color = App.ink(App.color("button_text_on"), tint)
 	var top := size.y - 2.0 * _mark_h()
 	# how far a note from the bar before reaches into this one
 	for at in range(maxi(first - 15, 0), mini(first + Cfg.STEPS, list.size())):

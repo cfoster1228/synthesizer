@@ -38,6 +38,24 @@ static func disc(ci: CanvasItem, center: Vector2, radius: float, color: Color) -
 	Shapes.disc(ci, center, radius, color)
 
 
+## Sprocket's sign, as on its icon (android/icons/draw_icons.py): a toothed wheel, and in it
+## two sockets with a cable between them. Only the teeth turn, or it would stand on its head.
+static func logo(ci: CanvasItem, at: Vector2, r: float, turn: float, wheel: Color, hole: Color, cable: Color, socket: Color) -> void:
+	for i in 8:
+		var way := Vector2.from_angle(TAU * (i + 0.5) / 8.0 + turn)
+		ci.draw_line(at + way * r * 0.66, at + way * r, wheel, r * 0.36, true)
+	disc(ci, at, r * 0.81, wheel)
+	disc(ci, at, r * 0.56, hole)
+	var a := at + Vector2(-0.25, -0.13) * r
+	var b := at + Vector2(0.25, -0.13) * r
+	var hang := PackedVector2Array()
+	for i in 13:
+		hang.append(a.bezier_interpolate(at + Vector2(-0.225, 0.44) * r, at + Vector2(0.225, 0.44) * r, b, i / 12.0))
+	ci.draw_polyline(hang, cable, r * 0.13, true)
+	disc(ci, a, r * 0.125, socket)
+	disc(ci, b, r * 0.125, socket)
+
+
 static func label(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color, align: int = 0, width: float = -1.0) -> void:
 	var font := ThemeDB.fallback_font
 	var p := pos

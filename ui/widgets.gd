@@ -777,10 +777,10 @@ class Steps extends Widget:
 			var fg := App.color("label_dim")
 			if lv == 1:
 				base = App.color("screen_b")
-				fg = App.color("button_text_on")
+				fg = App.ink(App.color("button_text_on"), base)
 			elif lv >= 2:
 				base = App.color("screen_c")
-				fg = App.color("button_text_on")
+				fg = App.ink(App.color("button_text_on"), base)
 			if i == playhead:
 				base = base.lightened(0.35)
 			Draw.box(self, r.grow(-1.0), App.color("panel_lo"), 8.0)
@@ -1080,10 +1080,10 @@ class Lanes extends Widget:
 			var fg := App.color("label_dim")
 			if on == 1:
 				base = tint
-				fg = App.color("button_text_on")
+				fg = App.ink(App.color("button_text_on"), base)
 			elif on == 2:
 				base = App.color("screen_c")
-				fg = App.color("button_text_on")
+				fg = App.ink(App.color("button_text_on"), base)
 			if i == playhead:
 				base = base.lightened(0.35)
 			if not used:

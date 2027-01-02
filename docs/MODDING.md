@@ -612,7 +612,8 @@ This is a whole wall:
   `code.text` a formula, with `\n` between its lines.
 - **cables**: `module.output > module.input`, and if you like how strongly it pulls, from
   -100 to 100. Without a number it is what this input usually wants.
-- **bpm, key, scale**: optional. They are set when the wall is put up.
+- **bpm, key, scale**: optional. They are set when the wall is put up, unless there is
+  music in the project already: then the wall follows that.
 
 | Module | Knobs | Inputs | Outputs |
 |---|---|---|---|

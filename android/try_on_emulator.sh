@@ -4,7 +4,7 @@
 #   android/try_on_emulator.sh <folder with the apk files> <output folder>
 set -u
 APKS=$1; OUT=$2; API=${API:-34}
-PKG=${PKG:-io.github.cfoster1228.sprocket}           # the fork "Sprocket Wall" has another one
+PKG=${PKG:-io.github.cfoster1228.sprocket}
 IMAGE="system-images;android-$API;default;x86_64"    # plain Android: Google's services swamp a small machine
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"

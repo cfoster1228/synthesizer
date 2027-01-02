@@ -571,11 +571,16 @@ func list() -> Array:
 
 
 ## Put up a ready-made wall, by its name in the folder. UNDO brings the old one back.
-func open(id: String) -> bool:
+## As a guest it leaves the tempo, the key and the scale of the piece alone.
+func open(id: String, guest: bool = false) -> bool:
 	var f = _read(id)
 	if not (f is Dictionary):
 		app.toast.emit("That wall could not be read.")
 		return false
+	if guest:
+		f = f.duplicate()
+		for of_the_piece in ["bpm", "key", "scale"]:
+			f.erase(of_the_piece)
 	hang(f)
 	return true
 

@@ -1,12 +1,12 @@
 # Builds the Android app and tries it on a virtual phone.
 # The finished app is on the run's page, under "Artifacts".
-# The branch "wall" is a fork: it becomes an app of its own, "Sprocket Wall", which a
-# phone can have beside the other one.
+# It runs for branches named after the version they become, like "v0.7". What main gets
+# from there has been built and tried already.
 name: Android app
 
 on:
   push:
-    branches: [fam-and-android, big-setup, slide-rule, theory, moves, wall]
+    branches: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,6 @@ concurrency:
 
 env:
   GODOT_VERSION: 4.8-stable
-  PKG: ${{ github.ref_name == 'wall' && 'io.github.cfoster1228.sprocket.wall' || 'io.github.cfoster1228.sprocket' }}
 
 jobs:
   build:
@@ -27,11 +26,6 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: The fork gets a name and an icon of its own
-        if: github.ref_name == 'wall'
-        run: |
-          sed -i "s/^package\/unique_name=.*/package\/unique_name=\"$PKG\"/; s/^package\/name=.*/package\/name=\"Sprocket Wall\"/; s#res://android/icons/#res://android/icons/wall/#" export_presets.cfg
-          grep -E "^package/(unique_)?name|^launcher_icons" export_presets.cfg
       - name: Sound engine, compiled for Android
         run: |
           export ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/29.* | tail -1)

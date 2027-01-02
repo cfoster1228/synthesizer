@@ -34,6 +34,8 @@ func check_studio() -> void:
 	await _check_box()
 	await _check_exports()
 	await _check_old_project()
+	await _check_06_project()
+	_check_themes()
 	App.new_project()
 
 
@@ -957,6 +959,13 @@ func _check_exports() -> void:
 		expect("and everything still adds up", _adds_up(files, mix))
 		DirAccess.remove_absolute(zip_path)
 	App.wall.power(false)
+	# a whole song goes through other patterns; afterwards PLAY means the chosen one again
+	App.set_mode("seq")
+	App.set_pattern(1)
+	var loop := FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, false))
+	mix = FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, true))
+	expect("after a whole song PLAY still means the chosen pattern", App.engine.pattern == 1 and int(App.song["pattern"]) == 1)
+	expect("so a loop exported next is the same as before", loop.size() > 1000 and loop != mix and FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, false)) == loop)
 
 	var mid_path: String = App.export_midi(true, 4)
 	var mid := FileAccess.get_file_as_bytes(mid_path)
@@ -1095,6 +1104,53 @@ func _check_old_project() -> void:
 	expect("and it plays", App.engine.playing and App.engine.out_peak >= 0.0)
 	App.stop()
 	DirAccess.remove_absolute(copy)
+
+
+## A song somebody has worked on with version 0.6, before there was a wall among the parts.
+func _check_06_project() -> void:
+	var path := "res://tests/project_06.sprocket"
+	if not FileAccess.file_exists(path):
+		return
+	var before: Dictionary = JSON.parse_string((Zip.read(path, ["song.json"])["song.json"] as PackedByteArray).get_string_from_utf8())
+	await App.open_project_file(path)
+	var lost := PackedStringArray()
+	before.erase("name")
+	_missing(before, JSON.parse_string(JSON.stringify(App.song)), "", lost)
+	expect("a project from version 0.6 loses nothing %s" % ", ".join(lost.slice(0, 5)), before.size() > 30 and lost.is_empty())
+	expect("its wall is off", not App.wall.is_on() and App.Wall.same(App.wall.now(), App.Wall.starter()))
+	App.set_mode("mix")
+	await frames(3)
+	var keys: int = App.Chain.PARTS.find("keys")
+	expect("the faders stand where they stood", is_equal_approx(main.faders._level(keys), 0.33) and main.faders._muted(App.Chain.PARTS.find("d")) and not main.faders._muted(App.Chain.PARTS.find("wall")))
+	App.delete_project(App.project_name)
+
+
+## What of `old` is not in `now`, or different there.
+func _missing(old, now, path: String, lost: PackedStringArray) -> void:
+	if old is Dictionary and now is Dictionary:
+		for k in old:
+			_missing(old[k], now.get(k), path + "." + str(k), lost)
+	elif old is Array and now is Array and old.size() == now.size():
+		for i in old.size():
+			_missing(old[i], now[i], "%s[%d]" % [path, i], lost)
+	elif typeof(old) != typeof(now) or (not is_equal_approx(old, now) if old is float else old != now):
+		lost.append(path)
+
+
+## In every set of colors the words on colored ground can be read.
+func _check_themes() -> void:
+	var was: String = App.settings["theme"]
+	var pale := PackedStringArray()
+	for theme: String in App.mods.themes:
+		App.set_theme(theme)
+		for pair: Array in [["screen_b", "panel_lo"], ["screen_c", "panel_lo"], ["hint", "panel_lo"], ["hint", "panel"],
+				["button_text_on", "screen_a"], ["button_text_on", "screen_b"], ["button_text_on", "screen_c"], ["button_text_on", "screen_d"]]:
+			var g: float = App.color(pair[1]).srgb_to_linear().get_luminance() + 0.05
+			var w: float = App.ink(App.color(pair[0]), App.color(pair[1])).srgb_to_linear().get_luminance() + 0.05
+			if maxf(g / w, w / g) < 3.5:
+				pale.append("%s on %s in %s" % [pair[0], pair[1], theme])
+	App.set_theme(was)
+	expect("words can be read in every set of colors %s" % ", ".join(pale), pale.is_empty() and App.mods.themes.size() >= 3)
 
 
 # ------------------------------------------------------- a child at the desk

@@ -291,7 +291,7 @@ slow movement. They are not a rule. Every cable fits every socket, circles too.
 | Button | |
 |---|---|
 | ADD | All the modules there are |
-| WALLS | Sixteen ready-made walls to take apart, an empty one, and your own. *Keep the wall you have now* gives yours a name; it is a text file under MENU, Mods |
+| WALLS | Sixteen ready-made walls to take apart, an empty one, and your own. In an empty project they bring their tempo and key along; where there is music already, they join in at yours. *Keep the wall you have now* gives yours a name; it is a text file under MENU, Mods |
 | CHECK | Follows the cables back from OUT and says in words why nothing is heard |
 | UNDO | Takes back cables, knobs, modules, and whole walls |
 | POWER | The wall on or off. A wall can sound without anybody playing it: then STOP, while no music plays, turns it off as well |

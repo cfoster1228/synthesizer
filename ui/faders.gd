@@ -120,7 +120,7 @@ func _draw() -> void:
 		var name: String = Chain.PART_NAMES[i] if part else "TAPE %d" % (i - LIVE + 1)
 		var box := Rect2(x + 3.0, 4.0, cw - 6.0, NAME_H - 4.0)
 		Draw.box(self, box, App.color("button").darkened(0.3) if muted else tint, 6.0)
-		Draw.fit(self, box.get_center() + Vector2(0, 4.0), name, 11, App.color("label_dim") if muted else App.color("button_text_on"), cw - 10.0)
+		Draw.fit(self, box.get_center() + Vector2(0, 4.0), name, 11, App.color("label_dim") if muted else App.ink(App.color("button_text_on"), tint), cw - 10.0)
 		var top := NAME_H + 10.0
 		var bottom := size.y - 10.0
 		var mid := x + cw * 0.5
