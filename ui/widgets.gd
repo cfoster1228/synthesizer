@@ -188,6 +188,13 @@ class Btn extends Widget:
 				draw_circle(c + Vector2(-9, -4), 3.0, fg, false, 1.8, true)
 				draw_circle(c + Vector2(9, -4), 3.0, fg, false, 1.8, true)
 				draw_arc(c + Vector2(0, -4), 9.0, 0.35, PI - 0.35, 18, fg, 2.4, true)
+			"wall":                                # two sockets and a cable
+				for x: float in [-8.0, 8.0]:
+					draw_circle(c + Vector2(x, -5), 3.4, fg, false, 2.0, true)
+				var hang := PackedVector2Array()
+				for i in 13:
+					hang.append(c + Vector2(-8.0 + 16.0 * i / 12.0, -5.0 + sin(PI * i / 12.0) * 12.0))
+				draw_polyline(hang, fg, 2.4, true)
 			"seq":
 				for i in 4:
 					draw_rect(Rect2(c + Vector2(-11 + i * 6, [3, -3, 0, -7][i]), Vector2(4.5, 4.5)), fg)

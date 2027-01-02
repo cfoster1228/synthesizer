@@ -1139,6 +1139,22 @@ static void test_same_mix(void)
     songbar(0, 0, 0, 0, 0, 1, 2);
     put(e, PUT_SONG, 0);
     CMD(OP_SONG_ON, 1, 0, 0, 0);
+    {   /* and a wall full of chance */
+        static const int WHAT[] = {WM_OUT, WM_CLOCK, WM_DICE, WM_SCALE, WM_WAVE, WM_NOISE, WM_GRAINS, WM_TIDE, WM_ROOM, WM_ECHO, WM_STRING, WM_LISTEN, WM_MIX, WM_STEPS, WM_WIDE};
+        float wf[1 + 15 * WALL_NUMS] = {15}, *w = wf + 1;
+        for (k = 0; k < 15; k++, w += WALL_NUMS) {
+            w[0] = (float)(k + 1); w[1] = (float)WHAT[k];
+            for (i = 0; i < WALL_KNOBS; i++) w[2 + i] = 0.5f;
+            for (i = 0; i < WALL_IN; i++) {
+                w[2 + WALL_KNOBS + WALL_DATA + 2 * i] = (float)(((k * 7 + i * 3 + 4) % 15) * 16 + i % 3);
+                w[3 + WALL_KNOBS + WALL_DATA + 2 * i] = 0.5f;
+            }
+            if (k == 0) w[2 + WALL_KNOBS + WALL_DATA] = 12 * 16;
+        }
+        memcpy(words, wf, sizeof wf); nw = 1 + 15 * WALL_NUMS;
+        put(e, PUT_WALL, 0);
+        CMD(OP_WALL_ON, 1, 0, 0, 0);
+    }
     for (k = 0; k < SFX_COUNT; k++) {
         patch_t s = PLAIN;
         s.fx = k;
@@ -1166,6 +1182,252 @@ static void test_same_mix(void)
     for (k = 0; k < SFX_COUNT; k++) printf(" %d", diff[k]);
     printf(" differ, by %d at most\n", most);
     want(all == 0, "the same song, the same file, whatever was playing before");
+    want(CMD(OP_GET, F_WALL_ON, 0, 0, 0) == 1, "(with a wall full of chance)");
+    engine_free(e);
+}
+
+/* -------------------------------------------------------------- the wall */
+
+typedef struct { int kind; float k[WALL_KNOBS]; struct { int from, out; float pull; } in[WALL_IN]; float d[WALL_DATA]; } hang_t;
+#define NO {-1, 0, 0}
+static void hang(engine_t *e, const hang_t *h, int n)
+{
+    int i, j;
+    word((float)n);
+    for (i = 0; i < n; i++) {
+        word((float)(i + 1)); word((float)h[i].kind);
+        for (j = 0; j < WALL_KNOBS; j++) word(h[i].k[j]);
+        for (j = 0; j < WALL_DATA; j++) word(h[i].d[j]);
+        for (j = 0; j < WALL_IN; j++) {
+            word(h[i].in[j].pull != 0.0f ? (float)(h[i].in[j].from * 16 + h[i].in[j].out) : -1.0f);
+            word(h[i].in[j].pull);
+        }
+        word(0);
+    }
+    put(e, PUT_WALL, 0);
+}
+/* the pitch of a tone, by counting how often it comes up through the middle */
+static double tone_of(const float *x, int n)
+{
+    int i, ups = 0;
+    double first = 0, last = 0;
+    for (i = 1; i < n; i++)
+        if (x[i - 1] <= 0 && x[i] > 0) {
+            double at = i - 1 + x[i - 1] / (x[i - 1] - x[i]);
+            if (!ups++) first = at;
+            last = at;
+        }
+    return ups > 1 ? (ups - 1) * SRATE / (last - first) : 0;
+}
+static double jump(const float *x, int n) { double j = 0; int i; for (i = 1; i < n; i++) j = fmax(j, fabs(x[i] - x[i - 1])); return j; }
+
+static void test_wall(void)
+{
+    engine_t *e = engine_new();
+    int i, j, k;
+    double f, a, b, c;
+    quiet(e, 120);
+    CMD(OP_SET, F_MASTER, 0.8, 0, 0);
+    CMD(OP_WALL_ON, 1, 0, 0, 0);
+    printf("The wall\n");
+    {   /* keys play a wave through a filter; an envelope opens it */
+        hang_t h[] = {
+            {WM_OUT, {0.8f}, {{5, 0, 1}}},
+            {WM_NOTES, {0, 0, 0}, {NO}},
+            {WM_WAVE, {0.5f, 0.5f, 0.5f, 0}, {{1, 0, 1}}},
+            {WM_ENVELOPE, {0, 0.5f, 0.8f, 0.1f}, {{1, 1, 1}}},
+            {WM_FILTER, {0.5f, 0.1f, 0}, {{2, 1, 1}, {3, 0, 3}}},
+            {WM_LEVEL, {0.8f}, {{4, 0, 1}, {3, 0, 1}}},
+        };
+        hang(e, h, 6);
+        got = 0; run(e, 100);
+        want(peak(left, got) < 1e-4, "a wall nobody plays is silent");
+        for (i = 0; i < 4; i++) {
+            static const int NOTE[4] = {45, 57, 69, 81};
+            CMD(OP_WALL_NOTE, NOTE[i], 0.8, 0, 0);
+            run(e, 40);
+            got = 0; run(e, 200);
+            f = tone_of(left, got);
+            a = rms(left, got);
+            printf("  note %d: %.2f Hz (%.1f cents off), loudness %.3f\n", NOTE[i], f, 1200 * log2(f / (440 * pow(2, (NOTE[i] - 69) / 12.0))), a);
+            want(fabs(1200 * log2(f / (440 * pow(2, (NOTE[i] - 69) / 12.0)))) < 3, "a key gives its pitch");
+            want(a > 0.05 && a < 0.5, "a wall is as loud as other sounds");
+            CMD(OP_WALL_NOTE, NOTE[i], 0, 0, 0);
+            run(e, 250);
+            got = 0; run(e, 100);
+            want(rms(left, got) < 0.003, "and is silent again when the key goes up");
+        }
+    }
+    {   /* changing something while a steady tone sounds: no click, and the wave goes on */
+        hang_t h[] = {
+            {WM_OUT, {0.8f}, {{2, 0, 1}}},
+            {WM_WAVE, {0.5f, 0.5f, 0.5f, 0}, {NO}},
+            {WM_ECHO, {0.7f, 0.5f, 0.0f}, {{1, 0, 1}}},
+            {WM_ROOM, {0.5f, 0.5f, 0.5f}, {NO}},
+        };
+        hang(e, h, 3);
+        run(e, 200);
+        got = 0; run(e, 50);
+        a = jump(left, got);
+        got = 0;
+        for (i = 0; i < 20; i++) {
+            hang(e, h, 3 + (i & 1));
+            run(e, 7);
+        }
+        printf("  changed 20 times while a tone sounds: biggest step %.4f (the tone's own %.4f)\n", jump(left, got), a);
+        want(jump(left, got) < 2.0 * a, "changing the wall does not click");
+        got = 0; run(e, 40);
+        want(peak(left, got) > 0.2, "and the tone is still there");
+        CMD(OP_WALL_ON, 0, 0, 0, 0);
+        got = 0; run(e, 20);
+        want(jump(left, got) < 2.0 * a && peak(left + 10 * BLOCK, 10 * BLOCK) < 1e-6, "turned off it is silent, without a click");
+        CMD(OP_WALL_ON, 1, 0, 0, 0);
+    }
+    {   /* the clock drives the steps, in time with the drums, in the key's scale */
+        static const float UP[8] = {0, 2 / 14.0f, 4 / 14.0f, 5 / 14.0f, 7 / 14.0f, 9 / 14.0f, 11 / 14.0f, 1};
+        static const int WANT[8] = {48, 52, 55, 57, 60, 64, 67, 72};
+        hang_t h[] = {
+            {WM_OUT, {0.8f}, {{3, 0, 1}}},
+            {WM_CLOCK, {0}, {NO}},
+            {WM_STEPS, {1, 0.5f}, {{1, 3, 1}, {1, 0, 1}}},
+            {WM_LEVEL, {0.8f}, {{4, 0, 1}, {2, 1, 1}}},
+            {WM_WAVE, {0.5f, 0.5f, 0.5f, 0}, {{2, 0, 1}}},
+        };
+        double sps = SRATE * 15.0 / 120.0;
+        for (i = 0; i < 8; i++) { h[2].d[i] = UP[i]; h[2].d[8 + i] = 1; }
+        h[2].d[8 + 6] = 0;              /* one of them rests */
+        hang(e, h, 5);
+        CMD(OP_LOOP, 1, 0, 2, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0);
+        run(e, 30);
+        got = 0; run(e, 30);
+        want(peak(left, got) < 1e-4, "without PLAY the clock stands still");
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0; run(e, (int)(sps * 32 / BLOCK));
+        printf("  eight steps:");
+        for (i = 0; i < 16; i++) {
+            const float *x = left + (int)(i * sps) + 60;
+            for (j = 0; j < 400 && fabs(x[j - 60]) < 1e-4; j++) ;
+            f = tone_of(x, (int)(sps * 0.45));
+            k = f > 0 ? (int)lround(69 + 12 * log2(f / 440)) : 0;
+            if (i < 8) printf(" %d", k);
+            want(i % 8 == 6 ? peak(x + 200, (int)(sps * 0.4)) < 0.02 : k == WANT[i % 8], "each step plays its note of the scale, on time");
+            want(peak(left + (int)((i + 0.6) * sps), (int)(0.3 * sps)) < 0.02, "and ends with the clock's gate");
+        }
+        printf("\n");
+        CMD(OP_STOP, 0, 0, 0, 0);
+    }
+    {   /* a drum of the pattern sets off an envelope; the wall listens to the drums and plays them through a filter */
+        hang_t h[] = {
+            {WM_OUT, {0.8f}, {{2, 0, 1}}},
+            {WM_LISTEN, {0, 1}, {NO}},
+            {WM_FILTER, {1, 0, 0}, {{1, 0, 1}}},
+        };
+        for (i = 0; i < 16; i += 4) hit(0, i, 1);
+        put(e, PUT_DRUMS, 0);
+        CMD(OP_WALL_ON, 0, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0); CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0; run(e, 300); a = rms(left, got);
+        CMD(OP_STOP, 0, 0, 0, 0); run(e, 300);
+        hang(e, h, 3);
+        CMD(OP_WALL_ON, 1, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0); CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0; run(e, 300); b = rms(left, got);
+        CMD(OP_STOP, 0, 0, 0, 0); run(e, 300);
+        h[1].k[1] = 0;                  /* only through the wall */
+        hang(e, h, 3);
+        CMD(OP_SEEK, 0, 0, 0, 0); CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0; run(e, 300); c = rms(left, got);
+        printf("  drums alone %.3f, with the wall listening %.3f, only through the wall %.3f\n", a, b, c);
+        want(b > 1.3 * a && c > 0.5 * a && c < 1.1 * a, "the wall hears the drums, and can take them over");
+        CMD(OP_STOP, 0, 0, 0, 0); run(e, 300);
+    }
+    engine_free(e);
+}
+
+/* Each module by itself with something to do, then hundreds of walls put together by chance, circles included:
+ * nothing may howl, freeze or turn into nonsense. */
+static void test_wall_chance(void)
+{
+    static const char *NAME[WM_KINDS] = {"out", "notes", "clock", "hits", "steps", "rhythm", "divide", "wave", "noise", "drum", "sample", "listen",
+        "filter", "level", "fold", "times", "string", "mouth", "envelope", "tide", "finger", "tilt", "dice", "scale", "chord", "slide", "plus", "above",
+        "switch", "echo", "room", "wide", "grains", "mix", "scope", "code"};
+    engine_t *e = engine_new();
+    uint32_t rng = 4711;
+    int i, j, k, bad = 0, quiet_ones = 0, rounds = 400;
+    double worst = 0, t0, t, slowest = 0, sum = 0;
+    quiet(e, 140);
+    CMD(OP_SET, F_MASTER, 0.89442719, 0, 0);        /* (so that what comes out is what the wall gave) */
+    CMD(OP_WALL_ON, 1, 0, 0, 0);
+    band(e);
+    CMD(OP_TEMPO, 140, 0, 0, 0);
+    for (i = 0; i < 20000; i++) words[nw++] = 0.5f * sinf(i * 0.05f) * (1 - i / 20000.0f);
+    put(e, PUT_SLOT_SAMPLE, 0);
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    printf("  every module with a saw, a slow wave and the beat plugged in (loudest at any output):\n   ");
+    for (k = 1; k < WM_KINDS; k++) {
+        hang_t h[] = {
+            {WM_OUT, {0.8f}, {{4, 0, 1}, {4, 1, 1}}},
+            {WM_WAVE, {0.5f, 0.5f, 0.5f, 0.3f}, {NO}},
+            {WM_TIDE, {0.6f, 0}, {NO}},
+            {WM_CLOCK, {0}, {NO}},
+            {WM_OUT, {0.5f, 0.6f, 0.4f, 0.7f}, {{1, 1, 1}, {2, 0, 0.5f}, {3, 3, 1}, {2, 0, 0.3f}, {1, 2, 0.5f}}},
+        };
+        float pk = 0;
+        h[4].kind = k;
+        if (k == WM_DRUM || k == WM_SAMPLE || k == WM_STEPS || k == WM_RHYTHM || k == WM_DIVIDE || k == WM_DICE || k == WM_SWITCH || k == WM_ENVELOPE) {
+            h[4].in[0].from = 3; h[4].in[0].out = 3;
+        }
+        for (j = 0; j < 8; j++) { h[4].d[j] = j / 8.0f; h[4].d[8 + j] = 1; }
+        if (k == WM_NOTES || k == WM_LISTEN || k == WM_SAMPLE) h[4].k[0] = 0;
+        if (k == WM_SAMPLE) { h[4].k[1] = 0; h[4].in[2].pull = 0; }
+        hang(e, h, 5);
+        CMD(OP_WALL_NOTE, 60 + k % 12, 0.8, 0, 0);
+        for (i = 0; i < 300; i++) {
+            got = 0; run(e, 1);
+            for (j = 0; j < WALL_OUT; j++) {
+                float v = (float)CMD(OP_WALL_VALUE, 5, j, 0, 0);
+                want(v == v, "a number is a number");
+                pk = fmaxf(pk, fabsf(v));
+            }
+        }
+        printf(" %s %.2f%s", NAME[k], pk, k % 9 == 8 ? "\n   " : "");
+        want(pk > (k == WM_SCOPE || k == WM_CODE || k == WM_FINGER || k == WM_TILT ? -1 : 0.02) && pk < 6, NAME[k]);
+    }
+    for (i = 0; i < rounds; i++) {
+        hang_t h[40];
+        int n = 3 + (int)(xr32(&rng) % 30);
+        float pk;
+        memset(h, 0, sizeof h);
+        for (j = 0; j < n; j++) {
+            h[j].kind = j ? 1 + (int)(xr32(&rng) % (WM_KINDS - 2)) : WM_OUT;
+            for (k = 0; k < WALL_KNOBS; k++) h[j].k[k] = (float)(xr32(&rng) % 1001) / 1000.0f;
+            for (k = 0; k < WALL_DATA; k++) h[j].d[k] = (float)(xr32(&rng) % 1001) / 1000.0f;
+            for (k = 0; k < WALL_IN; k++)
+                if (xr32(&rng) % 3 || j == 0) {
+                    h[j].in[k].from = (int)(xr32(&rng) % (uint32_t)n);
+                    h[j].in[k].out = (int)(xr32(&rng) % 4);
+                    h[j].in[k].pull = (float)((int)(xr32(&rng) % 2001) - 1000) / 200.0f;
+                }
+        }
+        h[0].k[0] = 1;
+        hang(e, h, n);
+        CMD(OP_WALL_NOTE, 40 + i % 40, 0.8, 0, 0);
+        got = 0;
+        t0 = seconds_now();
+        run(e, 350);
+        t = (seconds_now() - t0) / (350.0 * BLOCK / SRATE);
+        sum += t;
+        slowest = fmax(slowest, t);
+        CMD(OP_WALL_NOTE, 40 + i % 40, 0, 0, 0);
+        pk = (float)peak(left, got);
+        for (j = 0; j < got; j++) if (!(fabsf(left[j]) <= 1.0f)) { bad++; break; }
+        worst = fmax(worst, pk);
+        quiet_ones += pk < 1e-4;
+    }
+    printf("\n  %d walls by chance, 3 to 32 modules: %d bad, loudest %.2f, %d silent; they take %.1f%% of the time, the slowest %.1f%%\n", rounds, bad, worst, quiet_ones, 100 * sum / rounds, 100 * slowest);
+    want(!bad && worst <= 1.0, "no wall howls");
+    want(quiet_ones < rounds * 3 / 4, "most of them can be heard");
     engine_free(e);
 }
 
@@ -1520,6 +1782,8 @@ int main(void)
     test_parts();
     test_same();
     test_same_mix();
+    test_wall();
+    test_wall_chance();
     test_storm();
     printf("Rate converter\n");
     test_resample();

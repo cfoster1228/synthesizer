@@ -70,6 +70,8 @@ func _run() -> void:
 		await _tricks_shots()
 	if parts.has("plugs"):
 		await _plugs_shots()
+	if parts.has("wall"):
+		await _wall_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -834,6 +836,72 @@ func _tricks_shots() -> void:
 
 
 ## The patch bay of a sound.
+## The wall in all its states.
+func _wall_shots() -> void:
+	App.new_project()
+	App.set_mode("wall")
+	main.info._toast_until = 0
+	await wait(0.4)
+	await _shot("wall_first")
+	App.press("t", 57)
+	await wait(0.5)
+	await _shot("wall_played")
+	App.release("t")
+	App.wall.sel = "filter"
+	main.wall._show_bubble()
+	main.wall._mods["filter"].queue_redraw()
+	await wait(0.2)
+	await _shot("wall_bubble")
+	App.wall.sel = ""
+	App.wall.sel_plug = ["filter", "cutoff"]
+	main.wall._show_bubble()
+	main.wall._cables.queue_redraw()
+	await wait(0.2)
+	await _shot("wall_plug")
+	App.wall.sel_plug = []
+	App.wall.armed = ["wave", "o", "square"]
+	main.wall._show_bubble()
+	await wait(0.2)
+	await _shot("wall_armed")
+	App.wall.armed = []
+	main.wall._check()
+	await wait(0.2)
+	await _shot("wall_check")
+	main.wall._say_nothing()
+	main.wall.show_keys(true)
+	await wait(0.3)
+	await _shot("wall_keys")
+	main.wall.show_keys(false)
+	App.settings.erase("wall_keys")
+	main.panels.open("wall_add")
+	await wait(0.3)
+	await _shot("wall_add")
+	main.panels.open("walls")
+	await wait(0.3)
+	await _shot("wall_list")
+	main.panels.close()
+	App.wall.clear()
+	var row := 0
+	for kind: String in App.Wall.ORDER:
+		if kind != "out":
+			App.wall.add(kind, row)
+			row = 1 - row
+	App.wall.sel = ""
+	main.wall._show_bubble()
+	App.toggle_play()
+	for i in 8:
+		main.wall._slide_to(Vector2(i * main.wall._room().x * 0.95, 0))
+		await wait(0.2)
+		await _shot("wall_all_%d" % i)
+	App.stop()
+	App.wall.sel = "code"
+	main.panels.open("wall_code")
+	await wait(0.3)
+	await _shot("wall_code")
+	main.panels.close()
+	App.new_project()
+
+
 func _plugs_shots() -> void:
 	App.new_project()
 	App.set_mode("synth")

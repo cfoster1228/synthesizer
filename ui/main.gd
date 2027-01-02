@@ -26,6 +26,7 @@ const Grid = preload("res://ui/grid.gd")
 const LinesView = preload("res://ui/lines_view.gd")
 const Tricks = preload("res://ui/tricks.gd")
 const PatchBay = preload("res://ui/patch_bay.gd")
+const WallView = preload("res://ui/wall_view.gd")
 const Moves = preload("res://core/moves.gd")
 const SongStrip = preload("res://ui/song_strip.gd")
 const Faders = preload("res://ui/faders.gd")
@@ -73,6 +74,7 @@ var lines_on := false
 var lines: LinesView
 var tricks: Tricks                   # what can be done to the tape afterwards
 var bay: PatchBay                    # the patch cables of the sound
+var wall: WallView                   # the wall of modules
 
 ## True for the phone layout.
 var compact := false
@@ -86,6 +88,8 @@ var _rec_state := -1
 var _play_state := -1
 var _tray := Rect2()
 var _bezel := Rect2()
+var _bed := Rect2()                  # where the keys lie in the other modes
+var _hall := Rect2()                 # all the room under the strip, for the wall
 var _sheet := Rect2()
 var _leave_at := 0
 var _touched_at := 0
@@ -179,9 +183,10 @@ func _ready() -> void:
 	score = Score.new()
 	score.staff_hit.connect(lessons.staff_hit)
 	score.picture_hit.connect(lessons.picture_hit)
+	wall = WallView.new()
 	choices = Control.new()
 	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks, grid, lines, song_map, score, choices]:
+	for c: Control in [wall, keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks, grid, lines, song_map, score, choices]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -283,8 +288,8 @@ func arrange(area: Vector2) -> void:
 	var row := 42.0 if compact else 48.0
 	var bed := clampf((b - t) * 0.315, 116.0, 250.0) if compact else clampf((b - t) * 0.35, 180.0, 300.0)
 
-	# the two edges: eight modes, and seven buttons for the music
-	var h := (b - t - gap * 7.0) / 8.0
+	# the two edges: the modes, and seven buttons for the music
+	var h := (b - t - gap * (App.MODES.size() - 1)) / App.MODES.size()
 	var i := 0
 	for m in App.MODES:
 		_put(mode_btns[m], Rect2(l, t + i * (h + gap), rail, h))
@@ -298,8 +303,9 @@ func arrange(area: Vector2) -> void:
 	# the middle, from the bottom up
 	var x := l + rail + gap + (3.0 if compact else 6.0)
 	var w := r - rail - gap - (3.0 if compact else 6.0) - x
+	_bed = Rect2(x, b - bed, w, bed)
 	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks]:
-		_put(c, Rect2(x, b - bed, w, bed))
+		_put(c, _bed)
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
 	_put(choices, Rect2(x, b - bed - gap - row, w, row))
 	_put(song_map, Rect2(x, b - bed - gap - row, w, bed + gap + row))      # needs all the room it can get
@@ -324,10 +330,34 @@ func arrange(area: Vector2) -> void:
 	_put(grid_bar, Rect2(x, top, w, row))
 	_put(grid, Rect2(x, top + row + gap, w, b - top - row - gap))
 	_put(lines, grid.get_rect())
+	_hall = Rect2(x, top, w, b - top)
+	wall.keys_shown = bool(App.settings.get("wall_keys", not compact))      # a big screen has room for both
+	_arrange_wall()
 	_size_keys()
 	_build_context()
 	panels.place(Rect2(l, t, r - l, b - t), compact)
 	queue_redraw()
+
+
+## The wall has all the room there is, or leaves some of it to the keys.
+func _arrange_wall() -> void:
+	var on: bool = App.mode == "wall"
+	var with_keys: bool = on and wall.keys_shown
+	var gap := 5.0 if compact else 9.0
+	# the column of buttons goes all the way down, beside the keys
+	wall.below = _bed.size.y + gap if with_keys else 0.0
+	_put(wall, _hall)
+	wall.fit()
+	var under := Rect2(_bed.position, Vector2(_bed.size.x - WallView.TOOLS - 5.0, _bed.size.y)) if with_keys else _bed
+	for c: Control in [keys, ruler]:
+		_put(c, under)
+
+
+## KEYS on the wall was pressed.
+func wall_keys_changed() -> void:
+	_arrange_wall()
+	_size_keys()
+	_show_surface()
 
 
 func _place_score() -> void:
@@ -365,6 +395,8 @@ func _size_keys() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), App.color("body"))
+	if App.mode == "wall":
+		return
 	if App.big or (score.visible and not bool(App.score.get("half", false))):
 		return                                  # the sheet covers both
 	if bay.visible:
@@ -729,7 +761,12 @@ func _show_surface() -> void:
 	var m: String = App.mode
 	_bars_shown = _bars_now()
 	var small: bool = not App.big
-	var sheet: bool = small and not App.score.is_empty() and m != "song"
+	var on_wall := m == "wall"
+	if on_wall != wall.visible:
+		queue_redraw()
+		wall.visible = on_wall
+		_arrange_wall()
+	var sheet: bool = small and not App.score.is_empty() and m != "song" and not on_wall
 	var whole: bool = sheet and not bool(App.score.get("half", false))
 	if sheet != score.visible:
 		queue_redraw()
@@ -739,9 +776,9 @@ func _show_surface() -> void:
 	if patching != bay.visible:
 		queue_redraw()
 	bay.visible = patching
-	screen.visible = small and not sheet and not patching
+	screen.visible = small and not sheet and not patching and not on_wall
 	for c: Control in [tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
-		c.visible = small and not whole and not (patching and (c == knobs[0] or c == knobs[1]))
+		c.visible = small and not whole and not on_wall and not (patching and (c == knobs[0] or c == knobs[1]))
 	choices.visible = small and lessons.active() and not lessons.choices().is_empty()
 	lines.visible = App.big and lines_on and m == "seq"
 	grid.visible = App.big and not printed and not lines.visible
@@ -761,8 +798,10 @@ func _show_surface() -> void:
 	cables.visible = s == "cables"
 	dice.visible = s == "dice"
 	song_map.visible = m == "tape" and not App.song_map.is_empty()
-	context.visible = not song_map.visible and small and not choices.visible
+	context.visible = not song_map.visible and small and not choices.visible and not on_wall
 	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible or tricks.visible)
+	if on_wall and not wall.keys_shown:
+		keys.visible = false
 	ruler.visible = keys.visible and App.ruler and m != "fam"
 	keys.visible = keys.visible and not ruler.visible
 

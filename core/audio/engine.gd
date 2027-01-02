@@ -160,7 +160,7 @@ var section := -1
 var song_bars := 0
 var sweep_now := 1.0
 var pump_now := 1.0
-var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
+var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
 var pat_step: int:
 	get: return cur_step
 var drum_flash: PackedFloat32Array:

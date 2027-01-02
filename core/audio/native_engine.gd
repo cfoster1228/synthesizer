@@ -13,6 +13,7 @@ enum {
 	OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
 	OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
 	OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
+	OP_WALL_ON, OP_WALL_NOTE, OP_WALL_KNOB, OP_WALL_DATA, OP_WALL_PULL, OP_WALL_SCALE, OP_WALL_VALUE,
 }
 ## What can be done to a stretch of tape afterwards, in the engine's order.
 const TRICKS: PackedStringArray = ["back", "half", "double", "turn", "fade_in", "fade_out", "again", "bounce"]
@@ -20,16 +21,16 @@ enum {
 	F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
 	F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
 	F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON, F_SOLO, F_SECTION,
-	F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON,
+	F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON, F_WALL_ON,
 }
 enum {
 	PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
-	PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES,
+	PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES, PUT_WALL,
 }
 enum {
 	GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
 	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES,
+	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES, GET_WALL_LIGHTS, GET_WALL_SCOPE,
 }
 ## What OP_PART can set.
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE }
@@ -48,8 +49,8 @@ var loop_bars := 4
 var loop_start_bar := 0
 ## Loudest recent sample on each track, for meters. Whoever draws them fades them.
 var tape_peak := PackedFloat32Array([0, 0, 0, 0])
-## The same for the eight parts of the mixer (drums, tracks A to D, FAM, its kick, the keys).
-var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
+## The same for the nine parts of the mixer (drums, tracks A to D, FAM, its kick, the wall, the keys).
+var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## Set to 1 when a drum is hit; whoever draws it sets it back to 0.
 var drum_flash := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 ## Samples waiting between the engine and the sound card (Godot output only).
@@ -346,6 +347,55 @@ func plug_sources(which: int) -> PackedFloat32Array:
 	return core.fetch(GET_SOURCES, which, 0, 0, 0)
 
 
+# --------------------------------------------------------------- the wall
+
+## What hangs there and how it is joined, packed by core/wall.gd. Modules that stay keep sounding.
+func set_wall(numbers: PackedFloat32Array) -> void:
+	core.put(PUT_WALL, 0, numbers)
+
+
+func wall_power(on: bool) -> void:
+	core.cmd(OP_WALL_ON, float(on), 0, 0, 0)
+
+
+## A key for the wall; loudness 0 lets it go.
+func wall_note(note: int, vel: float) -> void:
+	core.cmd(OP_WALL_NOTE, note, vel, 0, 0)
+
+
+func wall_knob(module: int, knob: int, v: float) -> void:
+	core.cmd(OP_WALL_KNOB, module, knob, v, 0)
+
+
+func wall_data(module: int, i: int, v: float) -> void:
+	core.cmd(OP_WALL_DATA, module, i, v, 0)
+
+
+func wall_pull(module: int, input: int, v: float) -> void:
+	core.cmd(OP_WALL_PULL, module, input, v, 0)
+
+
+## The key, and the notes of its scale and of its chords as bits.
+func wall_scale(key: int, notes: int, chords: int) -> void:
+	core.cmd(OP_WALL_SCALE, key, notes, chords, 0)
+
+
+## For every module: how high its outputs went since last asked, and two numbers of its own.
+func wall_lights() -> PackedFloat32Array:
+	return core.fetch(GET_WALL_LIGHTS, 0, 0, 0, 0)
+
+
+func wall_scope(module: int) -> PackedFloat32Array:
+	return core.fetch(GET_WALL_SCOPE, module, 0, 0, 0)
+
+
+## What an output gives at this moment.
+func wall_value(module: int, output: int) -> float:
+	return core.cmd(OP_WALL_VALUE, module, output, 0, 0)
+
+
+# ------------------------------------------------------------------ the song
+
 ## The song, bar by bar, packed by core/chain.gd.
 func set_song(numbers: PackedFloat32Array) -> void:
 	core.put(PUT_SONG, 0, numbers)
@@ -508,7 +558,7 @@ func fast_output_info(what: int) -> float:
 
 # ------------------------------------------------------------------ export
 
-## parts: which of the parts (bits 0 to 7) and tape tracks (bits 8 to 11) to hear, 0 for all.
+## parts: which of the parts (bits 0 to 8) and tape tracks (bits 9 to 12) to hear, 0 for all.
 func export_begin(from: int, use_loop: bool, parts: int = 0) -> void:
 	offline = true
 	_s(F_SOLO, parts)

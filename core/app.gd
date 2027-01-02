@@ -33,6 +33,8 @@ const Sounds = preload("res://core/sounds.gd")
 const Library = preload("res://core/library.gd")
 const Midi = preload("res://core/midi.gd")
 const Box = preload("res://core/box.gd")
+const Wall = preload("res://core/wall.gd")
+const WallBoard = preload("res://core/wall_board.gd")
 
 signal note_played(note: int, vel: float)
 signal note_released(note: int)
@@ -55,8 +57,8 @@ signal kick_played(vel: float)
 signal voice_played(note: int)
 signal dice_rolled(what: String)
 
-const MODES: PackedStringArray = ["synth", "drum", "fam", "seq", "song", "tape", "fx", "mix"]
-const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "seq": "SEQ", "song": "SONG", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
+const MODES: PackedStringArray = ["synth", "drum", "fam", "wall", "seq", "song", "tape", "fx", "mix"]
+const MODE_TITLES := {"synth": "SYNTH", "drum": "DRUM", "fam": "FAM", "wall": "WALL", "seq": "SEQ", "song": "SONG", "tape": "TAPE", "fx": "FX", "mix": "MIX"}
 
 ## Computer keys laid out like a piano: the home row is the white keys.
 const PIANO_KEYS: Array[Key] = [
@@ -147,6 +149,8 @@ var _samples_dirty := true
 var library: Library
 var midi: Midi
 var box: Box
+## The wall of cables of this project, and everything that can be done to it.
+var wall: WallBoard
 
 var _player: AudioStreamPlayer
 var _held: Dictionary = {}
@@ -200,6 +204,7 @@ func _ready() -> void:
 	library = Library.new(self)
 	midi = Midi.new(self)
 	box = Box.new(self)
+	wall = WallBoard.new(self)
 	set_theme(String(settings["theme"]))
 	song = Song.new_song()
 	var auto = Files.read_json("user://autosave.json")
@@ -354,6 +359,7 @@ func _process(_dt: float) -> void:
 		_mic_poll()
 	_follow_hands()
 	box.poll()
+	wall.poll()
 	var now := Time.get_ticks_msec()
 	if engine.FULL:
 		if now > _skip_check_at:
@@ -515,6 +521,7 @@ func apply_song() -> void:
 	apply_mix()
 	apply_parts()
 	apply_rack()
+	wall.apply()
 	apply_chain()
 	engine.set_fx_lane(_floats(song["fx_lane"]))
 	engine.set_tempo(float(song["bpm"]))
@@ -662,7 +669,7 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	for n in ns:
 		_secret.erase(n)
 		_count[n] = int(_count.get(n, 0)) + 1
-		engine.note_on(n, vel)
+		_sound_on(n, vel)
 	last_notes = ns
 	for i in ns.size():
 		emit_index = i
@@ -670,9 +677,18 @@ func press(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	emit_index = 0
 	if mode == "seq" and sel_step >= 0:
 		_write_step(ns, fresh, vel)
-	elif catching:
+	elif catching and mode != "wall":
 		_catch_notes(source, ns, fresh, vel)
 	return ns
+
+
+## In WALL the keys play the wall, everywhere else the chosen sound.
+func _sound_on(n: int, vel: float) -> void:
+	if mode == "wall":
+		if engine.FULL:
+			engine.wall_note(n, maxf(vel, 0.01))
+	else:
+		engine.note_on(n, vel)
 
 
 ## A finger that is down already moves on to another key. Where the sound is
@@ -689,7 +705,7 @@ func slide_to(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 	_held[source] = ns
 	for n in ns:
 		_count[n] = int(_count.get(n, 0)) + 1
-		engine.note_on(n, vel)
+		_sound_on(n, vel)
 	for n in was:
 		_let_go(n)
 	last_notes = ns
@@ -697,7 +713,7 @@ func slide_to(source: String, note: int, vel: float = 0.8) -> PackedInt32Array:
 		emit_index = i
 		note_played.emit(ns[i], vel)
 	emit_index = 0
-	if catching:
+	if catching and mode != "wall":
 		_catch_notes(source, ns, true, vel)
 	return ns
 
@@ -713,7 +729,7 @@ func forget_runs() -> void:
 
 ## Does a new key change the pitch of the tone that is sounding?
 func ties() -> bool:
-	return mode != "fam" and (int(slot()["mono"]) == 2 or engine_id() == "acid")
+	return mode == "wall" or (mode != "fam" and (int(slot()["mono"]) == 2 or engine_id() == "acid"))
 
 
 func _let_go(n: int) -> void:
@@ -721,7 +737,10 @@ func _let_go(n: int) -> void:
 	if c <= 0:
 		_count.erase(n)
 		_secret.erase(n)
-		engine.note_off(n)
+		if mode == "wall" and engine.FULL:
+			engine.wall_note(n, 0.0)
+		else:
+			engine.note_off(n)
 		note_released.emit(n)
 	else:
 		_count[n] = c
@@ -824,7 +843,7 @@ func ping(note: int, seconds: float = 0.4, vel: float = 0.8, shown: bool = true)
 	elif not _count.has(note):
 		_secret[note] = true
 	_count[note] = int(_count.get(note, 0)) + 1
-	engine.note_on(note, vel)
+	_sound_on(note, vel)
 	auto_note = true
 	note_played.emit(note, vel)
 	auto_note = false
@@ -897,6 +916,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			engine.panic()
 			release_all()
 			return
+		KEY_DELETE:
+			if mode == "wall" and wall.sel != "":
+				wall.remove(wall.sel)
+			elif mode == "wall" and not wall.sel_plug.is_empty():
+				wall.unplug(wall.sel_plug[0], wall.sel_plug[1])
+			return
 	if code >= KEY_1 and code <= KEY_8:
 		select_number(code - KEY_1 + (8 if k.shift_pressed and mode in ["seq", "fam", "drum"] else 0))
 		return
@@ -925,12 +950,20 @@ func _shortcut(k: InputEventKey) -> void:
 				undo_take()
 			elif mode == "fam":
 				undo_dice()
+			elif mode == "wall":
+				if k.shift_pressed:
+					wall.redo()
+				else:
+					wall.undo()
 			elif k.shift_pressed:
 				redo_pattern()
 			else:
 				undo_pattern()
 		KEY_Y:
-			redo_pattern()
+			if mode == "wall":
+				wall.redo()
+			else:
+				redo_pattern()
 		KEY_C:
 			copy_pattern()
 		KEY_V:
@@ -992,7 +1025,12 @@ func set_mode(m: String) -> void:
 	if not MODES.has(m) or m == mode:
 		return
 	release_all()
+	# a wall nobody has touched need not stand there and use up the battery
+	if mode == "wall" and wall.untouched and String(wall.now()["name"]) == String(Wall.FIRST["name"]):
+		wall.power(false, true)
 	mode = m
+	if m == "wall" and not wall.is_on():
+		wall.power(true, true)
 	page = 0
 	sel_step = -1
 	big = false
@@ -1008,7 +1046,7 @@ func set_mode(m: String) -> void:
 		_song_run(false)
 	changed.emit("mode")
 	changed.emit("knobs")
-	if m in ["fam", "fx", "song"] and not engine.FULL:
+	if m in ["fam", "fx", "song", "wall"] and not engine.FULL:
 		toast.emit("%s needs the fast sound engine, which could not be loaded on this computer." % MODE_TITLES[m])
 
 
@@ -1035,6 +1073,8 @@ func pages() -> PackedStringArray:
 				out.append_array(PackedStringArray(["CABLE", "EFFECT"]))
 			out.append_array(PackedStringArray(["GROOVE", "MAKER"]))
 			return out
+		"wall":
+			return PackedStringArray(["WALL"])
 		"fx":
 			return PackedStringArray([fx_name(sel_fx).to_upper(), "MASTER"])
 		"seq":
@@ -1072,6 +1112,8 @@ static func _blank() -> Dictionary:
 func knob_info() -> Array:
 	var out: Array = []
 	var pg := page_name()
+	if mode == "wall":                          # its knobs are on its modules
+		return [_blank(), _blank(), _blank(), _blank()]
 	if mode == "fam" and page < Fam.pages(fam(), part).size():
 		return _fam_knobs()
 	if mode == "fam" and pg == "EFFECT":
@@ -1529,6 +1571,7 @@ func set_key(k: int) -> void:
 	release_all()
 	for i in Cfg.PATTERNS:
 		apply_fam(i)
+	wall.send_scale()
 	changed.emit("scale")
 
 
@@ -1542,6 +1585,7 @@ func set_scale(scale_name: String) -> void:
 			if before != scale_name:
 				Fam.change_scale(song["patterns"][i]["fam"], before, scale_name)
 			apply_fam(i)
+		wall.send_scale()
 		changed.emit("scale")
 
 
@@ -3148,7 +3192,7 @@ func song_samples() -> int:
 
 # =================================================================== parts
 
-## Choose a fader: a part (0 to 7, see Chain.PARTS).
+## Choose a fader: a part (0 to 8, see Chain.PARTS).
 func select_part(i: int) -> void:
 	sel_part = clampi(i, 0, Chain.PARTS.size() - 1)
 	changed.emit("mix")
@@ -3232,6 +3276,10 @@ func toggle_play() -> void:
 
 
 func stop() -> void:
+	# a wall may sound without anybody playing it; when nothing else runs, STOP means the wall
+	if engine.FULL and not engine.playing and engine.count_in_left <= 0 and wall.is_on() and engine.part_peak[WALL_PART] > 0.002:
+		wall.power(false)
+		toast.emit("The wall is off. POWER in WALL turns it on again.")
 	engine.stop_transport()
 	_song_run(mode == "song")
 	changed.emit("transport")
@@ -3829,6 +3877,10 @@ func open_style(id: String) -> void:
 	toast.emit("%s. Press PLAY, then look around." % String(style["name"]))
 
 
+## The wall's place among the parts of the mixer.
+var WALL_PART := Chain.PARTS.find("wall")
+
+
 ## Has anything been made that would be a pity to lose?
 func _has_work() -> bool:
 	if project_name != "untitled":
@@ -3843,7 +3895,7 @@ func _has_work() -> bool:
 	for key in ["patterns", "slots", "kit"]:
 		if JSON.stringify(plain[key]) != JSON.stringify(now[key]):
 			return true
-	return false
+	return not Wall.same(plain["wall"], now["wall"])
 
 
 ## A whole project in one file, ready to go to another phone or computer.
@@ -4072,7 +4124,8 @@ func export_parts(laps: int = 4, whole_song: bool = false) -> String:
 	var files := {}
 	for i in used.size():
 		var bit: int = used[i]
-		var part_name: String = Chain.PART_NAMES[bit].to_lower() if bit < 8 else "tape-%d" % (bit - 7)
+		var live := Chain.PARTS.size()
+		var part_name: String = Chain.PART_NAMES[bit].to_lower() if bit < live else "tape-%d" % (bit - live + 1)
 		var pcm: PackedByteArray = await _render(laps, whole_song, 1 << bit, float(i) / used.size(), float(i + 1) / used.size())
 		files["%s-%s.wav" % [project_name, part_name]] = Files.wav_from_pcm16_stereo(pcm)
 	var stamp := Time.get_datetime_string_from_system().replace(":", "").replace("-", "").replace("T", "-")
@@ -4108,7 +4161,7 @@ func export_midi(whole_song: bool, bars: int) -> String:
 	return path
 
 
-## The parts that play anything: 0-7 as in Chain.PARTS, 8-11 the tape tracks.
+## The parts that play anything: 0-8 as in Chain.PARTS, 9-12 the tape tracks.
 func used_parts(whole_song: bool) -> Array:
 	var used := {}
 	var list: Array = []
@@ -4130,9 +4183,11 @@ func used_parts(whole_song: bool) -> Array:
 				for x in pat["fam"][["v", "k"][q]]["on"]:
 					if int(x) != 0:
 						used[5 + q] = true
+	if wall.is_on() and (not Wall.cable_into(wall.now(), "out", "left").is_empty() or not Wall.cable_into(wall.now(), "out", "right").is_empty()):
+		used[WALL_PART] = true
 	for t in Cfg.TRACKS:
 		if engine.tape_has(t):
-			used[8 + t] = true
+			used[Chain.PARTS.size() + t] = true
 	var out := used.keys()
 	out.sort()
 	return out

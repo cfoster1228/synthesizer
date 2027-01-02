@@ -147,7 +147,7 @@ static int tape_read(tape_t *t, int64_t pos, float *l, float *r, int n, uint32_t
     for (k = 0; k < TRACKS; k++) {
         const float *ch = t->chunk[k][ci];
         float lv, gl, gr, pk = 0.0f;
-        if (!ch || t->mute[k] || (solo && !((solo >> (8 + k)) & 1u)))
+        if (!ch || t->mute[k] || (solo && !((solo >> (PARTS + k)) & 1u)))
             continue;
         ch += off;
         lv = t->level[k] * t->level[k] * 1.5625f;
@@ -282,6 +282,7 @@ engine_t *engine_new(void)
     e->fam = fam_new();
     e->rack = rack_new();
     e->rack2 = rack2_new();
+    e->wall = wall_new();
     e->tape.undo_track = -1;
     for (i = 0; i < TRACKS; i++)
         e->tape.level[i] = 0.8f;
@@ -345,6 +346,7 @@ void engine_free(engine_t *e)
     fam_free(e->fam);
     rack_free(e->rack);
     rack2_free(e->rack2);
+    wall_free(e->wall);
     free(e->fx_lane);
     free(e->fx_undo);
     lock_free(&e->lock);
@@ -359,13 +361,16 @@ void engine_house(engine_t *e)
 {
     float *old[16];
     int n = 0, i, want;
+    void *wall;
     engine_lock(e);
+    wall = wall_rest(e->wall);
     want = POOL - e->tape.npool;
     while (n < 16 && ntrash > 0)
         old[n++] = trash[--ntrash];
     engine_unlock(e);
     for (i = 0; i < n; i++)
         free(old[i]);
+    wall_drop(wall);
     for (i = 0; i < want; i++) {
         float *p = calloc(CHUNK, sizeof(float));
         if (!p)
@@ -674,6 +679,7 @@ static void settle(engine_t *e, int64_t k)
         if ((rest >> (PT_A + i)) & 1u) {
             arp_clear(&e->lane[i].arp);
             synth_all_off(e->lane[i].synth);
+            wall_let_go(e->wall, WALL_A + i);
         }
     if ((rest >> PT_FAM) & 1u)
         fam_voice_off(e->fam, 1, -1.0f);
@@ -821,7 +827,9 @@ static void pattern_silence(engine_t *e)
         e->lane[i].sliding = 0;
         e->lane[i].step = -1;
         lane_base(&e->lane[i]);
+        wall_let_go(e->wall, WALL_A + i);
     }
+    wall_let_go(e->wall, WALL_FAM);
     fam_voice_off(e->fam, 1, -1.0f);
     e->noffs = 0;
     e->npend = 0;
@@ -836,6 +844,7 @@ static void lanes_off(engine_t *e)
         arp_clear(&e->lane[i].arp);
         synth_all_off(e->lane[i].synth);
         e->lane[i].sliding = 0;
+        wall_let_go(e->wall, WALL_A + i);
     }
     e->noffs = 0;
 }
@@ -898,6 +907,7 @@ static void start_rolling(engine_t *e)
     e->origin = 0;
     resync(e);
     from_the_top(e);
+    wall_start(e->wall);
     e->playing = 1;
 }
 
@@ -1133,6 +1143,7 @@ static int sequence(engine_t *e, evs_t *q, int n)
         }
         dur = step_time(e, k + 1, sps) - t;
         from_now = t - (double)e->pos;
+        wall_tick(e->wall, off, k, dur);
         if (e->song_on)
             endings(e, q, k, step, off, from_now, sps);
         drum_step(e, q, e->pat_step, e->song_on ? (uint32_t)(rel / steps) : e->round, off, from_now, dur);
@@ -1251,6 +1262,13 @@ static void arp_ticks(engine_t *e, evs_t *q, int n, int rolling)
     }
 }
 
+/* a note of a track, for the wall: it may be listening */
+static void tell_wall(engine_t *e, int lane, int off, int note, float vel)
+{
+    if (lane < LANES)
+        wall_note(e->wall, WALL_A + lane, off, note, vel);
+}
+
 static void arp_fire(engine_t *e, evs_t *q, int w, int off)
 {
     lane_t *lane = lane_of(e, w);
@@ -1281,19 +1299,23 @@ static void arp_fire(engine_t *e, evs_t *q, int w, int off)
             at = 2 * many - 2 - at;
     } else if (a->mode == ARP_DICE)
         at = (int)(xr32(&a->dice) % (uint32_t)many);
-    for (i = 0; i < a->non; i++)
+    for (i = 0; i < a->non; i++) {
         synth_note_off(lane->synth, a->on[i]);
+        tell_wall(e, w, off, a->on[i], 0.0f);
+    }
     a->non = 0;
     oct = at / n;
     if (a->mode == ARP_CHORD) {
         for (i = 0; i < n; i++) {
             synth_note_on(lane->synth, a->held[i].note, a->held[i].vel, 0);
+            tell_wall(e, w, off, a->held[i].note, a->held[i].vel);
             a->on[a->non++] = a->held[i].note;
         }
     } else {
         int note = a->held[order[at % n]].note + 12 * oct;
         if (note <= 127) {
             synth_note_on(lane->synth, note, a->held[order[at % n]].vel * (a->count % 4 == 0 ? 1.0f : 0.9f), 0);
+            tell_wall(e, w, off, note, a->held[order[at % n]].vel);
             a->on[a->non++] = (uint8_t)note;
         }
     }
@@ -1354,8 +1376,10 @@ static void fire(engine_t *e, evs_t *q, const ev_t *v, int *hits, int *nhits)
         lane_t *n = &e->lane[(v->a >> 8) & (LANES - 1)];
         if (n->arp.mode)
             arp_remove(&n->arp, v->a & 255);
-        else
+        else {
             synth_note_off(n->synth, v->a & 255);
+            tell_wall(e, (v->a >> 8) & (LANES - 1), v->off, v->a & 255, 0.0f);
+        }
         break;
     }
     case EV_NOTE: {
@@ -1364,17 +1388,21 @@ static void fire(engine_t *e, evs_t *q, const ev_t *v, int *hits, int *nhits)
         lane_locks(n, &e->pat[e->pattern].notes[which][v->step]);
         if (n->arp.mode)
             arp_add(e, &n->arp, v->a & 255, clampf(v->vel * (v->flags & NOTE_ACCENT ? 1.2f : 1.0f), 0.0f, 1.0f), 0);
-        else
+        else {
             synth_note_on(n->synth, v->a & 255, v->vel, v->flags);
+            tell_wall(e, which, v->off, v->a & 255, v->vel > 0.01f ? v->vel : 0.01f);
+        }
         break;
     }
     case EV_DRUM:
         drums_trigger(&e->drums, v->a, v->vel, 1);
+        wall_hit(e->wall, v->off, v->a, v->vel);
         if (drum_is_kick(e->drums.kind[v->a]))
             pump_hit(e, hits, nhits, v->off, 1);
         break;
     case EV_ROLL:
         drums_trigger(&e->drums, 1, v->vel, 1);
+        wall_hit(e->wall, v->off, 1, v->vel);
         break;
     case EV_CRASH:
         e->crash_pos = 0;
@@ -1392,13 +1420,23 @@ static void fire(engine_t *e, evs_t *q, const ev_t *v, int *hits, int *nhits)
     case EV_VOICE: {
         const fstep_t *s = &p->v[v->a];
         fam_voice_on(e->fam, 1, p, s->note, s->seqp, v->vel, v->flags, v->gate, s);
+        if (e->wall_on) {
+            int note = clampi((int)(s->note + 0.5f), 0, 127);
+            wall_note(e->wall, WALL_FAM, v->off, note, v->vel > 0.01f ? v->vel : 0.01f);
+            later(e, v->off + (v->gate > 0.0f ? v->gate : step_len(e)), EV_WALL_OFF, note, 0, 0.0f, 0.0f);
+        }
         break;
     }
+    case EV_WALL_OFF:
+        wall_note(e->wall, WALL_FAM, v->off, v->a, 0.0f);
+        break;
     case EV_ARP_OFF: {
         lane_t *n = lane_of(e, v->a);
         int i;
-        for (i = 0; i < n->arp.non; i++)
+        for (i = 0; i < n->arp.non; i++) {
             synth_note_off(n->synth, n->arp.on[i]);
+            tell_wall(e, v->a, v->off, n->arp.on[i], 0.0f);
+        }
         n->arp.non = 0;
         break;
     }
@@ -1426,7 +1464,9 @@ static float part_gain(const engine_t *e, int p)
 {
     const part_t *t = &e->part[p];
     float level = t->moving & 1u ? t->mv[0] : t->level;
-    return t->mute || (e->solo && !((e->solo >> p) & 1u)) ? 0.0f : level * level * 1.5625f;
+    if (p == PT_WALL && rests(e, PT_WALL))
+        return 0.0f;
+    return t->mute || (e->solo && !((e->solo >> p) & 1u)) || ((e->wall_alone >> p) & 1u) ? 0.0f : level * level * 1.5625f;
 }
 
 /* the sources of the patch cables that come from outside a note: the kick, a slow
@@ -1451,6 +1491,7 @@ void engine_render_block(engine_t *e)
     enum { N = BLOCK };
     static float sp[N], ss[N], l[N], r[N], rv[N], tl[N], tr[N], pump[N];
     static float played[PARTS][N], seq[PARTS][N], m[5][N];      /* m: the melodic parts: left, right, sequenced, played, send */
+    static float wl[N], wr[N], aside[N], ears[WALL_EARS][N];     /* the wall: its two sides, half their difference, what it listens to */
     evs_t q;
     int click = -1, counting = e->count_in_left > 0, at = 0, i = 0, j, p, fam_act = 0, dact = 0, nhits = 0, hits[16];
     int live, act_p = 0, act_s = 0, tape_on = 0, rolling = 0, act[PARTS] = {0}, acts[PARTS] = {0};
@@ -1548,6 +1589,50 @@ void engine_render_block(engine_t *e)
         acts[PT_DRUMS] = 1;
     }
 
+    if (rolling) {
+        memset(tl, 0, sizeof tl);
+        memset(tr, 0, sizeof tr);
+        tape_on = tape_read(&e->tape, e->pos, tl, tr, N, e->solo);
+    }
+
+    /* the wall: it may listen to everything that has sounded so far */
+    if (e->wall_on || e->wall_was) {
+        static const uint8_t PART_OF[WALL_EARS] = {PT_DRUMS, PT_A, PT_B, PT_C, PT_D, PT_FAM, PT_KICK, PT_KEYS, 31};
+        uint32_t alone, listens = wall_ears(e->wall, &alone);
+        wall_air_t air;
+        memset(&air, 0, sizeof air);
+        e->wall_alone = 0;
+        for (p = 0; p < WALL_EARS; p++) {
+            if ((alone >> p) & 1u)
+                e->wall_alone |= 1u << PART_OF[p];
+            if (!((listens >> p) & 1u))
+                continue;
+            for (j = 0; j < N; j++)
+                ears[p][j] = p == EAR_TAPE ? (rolling ? (tl[j] + tr[j]) * 0.5f : 0.0f) : played[PART_OF[p]][j] + seq[PART_OF[p]][j];
+            air.tap[p] = ears[p];
+        }
+        for (p = 0; p < DRUMS; p++)
+            air.drum[p] = &e->drums.pool[e->drums.cur[p]];
+        for (p = 0; p < SLOTS; p++) {
+            air.sample[p] = e->samples[p].data;
+            air.sample_len[p] = e->samples[p].len;
+        }
+        air.playing = rolling;
+        air.music = music;
+        air.sixteenth = step_len(e);
+        memset(aside, 0, sizeof aside);
+        if (wall_render(e->wall, &air, wl, wr, N)) {
+            float *mid = wall_by_hand(e->wall) ? played[PT_WALL] : seq[PT_WALL];
+            *(wall_by_hand(e->wall) ? &act[PT_WALL] : &acts[PT_WALL]) = 1;
+            for (j = 0; j < N; j++) {
+                mid[j] = (wl[j] + wr[j]) * 0.5f;
+                aside[j] = (wl[j] - wr[j]) * 0.5f;
+            }
+        }
+        e->wall_was = e->wall_on;
+    } else
+        wall_render(e->wall, NULL, wl, wr, 0);      /* (only so that changes still arrive) */
+
     /* the pump */
     if (e->pump_amt > 0.001f) {
         double len = clampd(e->pump_time, 0.1, 2.0) * step_len(e) * 4.0;
@@ -1597,6 +1682,11 @@ void engine_render_block(engine_t *e)
             bs[j] += x;
             bp[j] += y;
             bv[j] += z * send;
+            if (p == PT_WALL) {
+                float s = aside[j] * now * (duck ? duck[j] : 1.0f);
+                bl[j] += s;
+                br[j] -= s;
+            }
             if (wide > 0.0f) {          /* the same sound a moment later, added on one side and taken away on the other */
                 float d = t->wd[(t->wi - 487) & 1023];
                 t->wd[t->wi & 1023] = z;
@@ -1648,10 +1738,7 @@ void engine_render_block(engine_t *e)
     bits = e->fx_held;
     if (rolling) {
         int64_t block = e->pos / N;
-        memset(tl, 0, sizeof tl);
-        memset(tr, 0, sizeof tr);
-        tape_on = tape_read(&e->tape, e->pos, tl, tr, N, e->solo);
-        if (tape_on)
+        if (tape_on && !(e->wall_alone >> 31))
             for (j = 0; j < N; j++) {
                 l[j] += tl[j];
                 r[j] += tr[j];
@@ -1825,6 +1912,7 @@ static void hush(engine_t *e)               /* everything stops at once, echoes 
         sfx_hush(&e->fam_fx[i]);
     drums_panic(&e->drums);
     fam_panic(e->fam);
+    wall_fresh(e->wall);
     e->noffs = e->npend = 0;
     e->crash_pos = e->rising = -1;
     e->cutting = 0;
@@ -1999,6 +2087,7 @@ static void set_field(engine_t *e, int f, double v)
                 synth_all_off(lane_of(e, i)->synth);
             }
             fam_voice_off(e->fam, 1, -1.0f);
+            wall_let_go(e->wall, -1);
             e->noffs = e->npend = 0;
         }
         break;
@@ -2045,6 +2134,7 @@ static double get_field(engine_t *e, int f)
     case F_SONG_ON: return e->song_on;
     case F_SWEEP: return e->sweep_now;
     case F_PUMP_NOW: return e->pump_gain;
+    case F_WALL_ON: return e->wall_on;
     default: return 0.0;
     }
 }
@@ -2094,6 +2184,7 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
     case OP_DRUM_HIT:
         i = clampi((int)a, 0, DRUMS - 1);
         drums_trigger(&e->drums, i, (float)b, 0);
+        wall_hit(e->wall, 0, i, (float)b);
         if (drum_is_kick(e->drums.kind[i])) {
             e->thump = 1.0f;
             if (e->pump_src == 0)
@@ -2108,6 +2199,7 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         if (a <= 0.0) {
             arp_clear(&e->live.arp);
             synth_all_off(e->live.synth);
+            wall_let_go(e->wall, WALL_KEYS);
         }
         if (a != 0.0)
             lanes_off(e);
@@ -2161,6 +2253,7 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         int64_t top = floor_block(TAPE_MAX) - BLOCK, p = floor_block(a);
         e->pos = p < 0 ? 0 : p > top ? top : p;
         pattern_silence(e);
+        wall_start(e->wall);
         e->origin = 0;
         resync(e);
         from_the_top(e);
@@ -2270,6 +2363,18 @@ double engine_cmd(engine_t *e, int op, double a, double b, double c, double d)
         if (e->pump_src == 0)
             e->pump_pos = 0.0;
         break;
+    case OP_WALL_ON:
+        e->wall_on = a != 0.0;
+        wall_power(e->wall, e->wall_on);
+        if (!e->wall_on)
+            e->wall_alone = 0;
+        break;
+    case OP_WALL_NOTE: wall_note(e->wall, WALL_KEYS, 0, clampi((int)a, 0, 127), (float)b); break;      /* loudness 0: let go */
+    case OP_WALL_KNOB: wall_knob(e->wall, (int)a, (int)b, (float)c); break;
+    case OP_WALL_DATA: wall_data(e->wall, (int)a, (int)b, (float)c); break;
+    case OP_WALL_PULL: wall_pull(e->wall, (int)a, (int)b, (float)c); break;
+    case OP_WALL_SCALE: wall_scale(e->wall, (int)a, (uint32_t)b, (uint32_t)c); break;
+    case OP_WALL_VALUE: out = wall_value(e->wall, (int)a, (int)b); break;
     case OP_FX_HELD: e->fx_held = (uint32_t)a & ((1u << (RACK_LIVE + RACK2_N)) - 1u); break;
     case OP_FX_FINAL: e->fx_final = (uint32_t)a & 0x1Fu; break;
     case OP_SET: set_field(e, (int)a, b); break;
@@ -2396,6 +2501,16 @@ static void read_lane(nstep_t *steps, const float *f, int n)
 int engine_put(engine_t *e, int op, int index, const float *f, int n)
 {
     int i, j;
+    if (op == PUT_WALL) {               /* what hangs on the wall, see wall_make() */
+        void *made = wall_make(f, n), *back, *rest;
+        engine_lock(e);
+        back = wall_swap(e->wall, made);
+        rest = wall_rest(e->wall);
+        engine_unlock(e);
+        wall_drop(back);
+        wall_drop(rest);
+        return made != NULL;
+    }
     if (op == PUT_DRUM && n >= 5) {     /* kind, tune, decay, tone, level */
         int len, kind = clampi((int)f[0], 0, DRUM_KINDS - 1);
         float *b = drum_make(kind, f + 1, &len);
@@ -2805,6 +2920,16 @@ int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out)
                 out[i] = v || i == SRC_WOBBLE || i == SRC_TIDE || i == SRC_STAIRS || i == SRC_KICK ? synth_source(s, v, i) : 0.0f;
         return SRC_COUNT;
     }
+    case GET_WALL_LIGHTS:               /* for every module, see wall_lights() */
+        engine_lock(e);
+        i = wall_lights(e->wall, out);
+        engine_unlock(e);
+        return i;
+    case GET_WALL_SCOPE:                /* the module's number */
+        engine_lock(e);
+        i = wall_scope(e->wall, a, out);
+        engine_unlock(e);
+        return i;
     case GET_PART_PEAKS:                /* the loudest in each part since last asked */
         if (out)
             for (i = 0; i < PARTS; i++) {

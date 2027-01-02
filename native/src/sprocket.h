@@ -330,6 +330,66 @@ void rack2_set(rack2_t *r, const float *knobs12x4);
 /* sixteenths: where the music is. Returns 0 if it had nothing to do, 2 if something is still ringing. */
 int rack2_process(rack2_t *r, uint32_t held, float *left, float *right, int n, double bpm, double sixteenths);
 
+/* ------------------------------------------- the wall of cables (wall.c) */
+
+#define WALL_MODULES 64
+#define WALL_IN 6
+#define WALL_OUT 9
+#define WALL_KNOBS 4
+#define WALL_DATA 16            /* sliders, switches, and what fingers do */
+#define WALL_LIGHTS (WALL_OUT + 2)
+/* a module as numbers: id, kind, knobs, data, inputs (from where, how strongly), how long its formula is */
+#define WALL_NUMS (2 + WALL_KNOBS + WALL_DATA + 2 * WALL_IN + 1)
+/* (the same order as in core/wall.gd) */
+enum {
+    WM_OUT, WM_NOTES, WM_CLOCK, WM_HITS, WM_STEPS, WM_RHYTHM, WM_DIVIDE, WM_WAVE, WM_NOISE, WM_DRUM, WM_SAMPLE, WM_LISTEN,
+    WM_FILTER, WM_LEVEL, WM_FOLD, WM_TIMES, WM_STRING, WM_MOUTH, WM_ENVELOPE, WM_TIDE, WM_FINGER, WM_TILT, WM_DICE, WM_SCALE,
+    WM_CHORD, WM_SLIDE, WM_PLUS, WM_ABOVE, WM_SWITCH, WM_ECHO, WM_ROOM, WM_WIDE, WM_GRAINS, WM_MIX, WM_SCOPE, WM_CODE, WM_KINDS
+};
+/* the steps of a formula: what needs nothing, one, two or three numbers before it */
+enum {
+    WC_NUMBER, WC_IN, WC_KNOB, WC_LOAD, WC_TIME, WC_BEAT, WC_NOISE,
+    WC_STORE, WC_NEG, WC_NOT, WC_SIN, WC_COS, WC_TANH, WC_ABS, WC_FLOOR, WC_SQRT, WC_EXP2, WC_HZ, WC_PHASE,
+    WC_ADD, WC_SUB, WC_MUL, WC_DIV, WC_MOD, WC_POW, WC_MIN, WC_MAX, WC_LESS, WC_MORE, WC_AND, WC_OR,
+    WC_PICK, WC_COUNT
+};
+/* who can play notes on it, and what it can listen to */
+enum { WALL_KEYS, WALL_A, WALL_B, WALL_C, WALL_D, WALL_FAM, WALL_PLAYERS };
+enum { EAR_DRUMS, EAR_A, EAR_B, EAR_C, EAR_D, EAR_FAM, EAR_KICK, EAR_KEYS, EAR_TAPE, WALL_EARS };
+/* what it needs to know of the world for one block */
+typedef struct {
+    int playing;
+    double music, sixteenth;            /* where the music is, in sixteenths; how many samples one lasts */
+    const float *tap[WALL_EARS];
+    const hit_t *drum[DRUMS];
+    const float *sample[8];
+    int sample_len[8];
+} wall_air_t;
+typedef struct wall wall_t;
+wall_t *wall_new(void);
+void wall_free(wall_t *w);
+void *wall_make(const float *f, int n);
+void *wall_swap(wall_t *w, void *made);
+void *wall_rest(wall_t *w);
+void wall_drop(void *set);
+void wall_knob(wall_t *w, int id, int knob, float v);
+void wall_data(wall_t *w, int id, int at, float v);
+void wall_pull(wall_t *w, int id, int in, float amount);
+void wall_scale(wall_t *w, int key, uint32_t mask, uint32_t chords);
+void wall_power(wall_t *w, int on);
+void wall_fresh(wall_t *w);
+void wall_note(wall_t *w, int who, int off, int note, float vel);
+void wall_hit(wall_t *w, int off, int pad, float vel);
+void wall_tick(wall_t *w, int off, int64_t k, double dur);
+void wall_start(wall_t *w);
+void wall_let_go(wall_t *w, int who);
+uint32_t wall_ears(const wall_t *w, uint32_t *alone);
+int wall_by_hand(const wall_t *w);
+int wall_render(wall_t *w, const wall_air_t *air, float *left, float *right, int n);
+int wall_lights(wall_t *w, float *out);
+int wall_scope(wall_t *w, int id, float *out);
+float wall_value(const wall_t *w, int id, int out);
+
 /* ----------------------------------------------------------- the conductor */
 
 #define MAX_CHORD 12
@@ -358,7 +418,7 @@ typedef struct {
 } pat_t;
 
 /* everything that has a fader of its own */
-enum { PT_DRUMS, PT_A, PT_B, PT_C, PT_D, PT_FAM, PT_KICK, PT_KEYS, PARTS };
+enum { PT_DRUMS, PT_A, PT_B, PT_C, PT_D, PT_FAM, PT_KICK, PT_WALL, PT_KEYS, PARTS };
 typedef struct {
     float level, pan, width, send;      /* send: how much of it reaches the Space */
     int mute, pump;                     /* pump: gives way to the kick */
@@ -401,7 +461,7 @@ typedef struct {
 } lane_t;
 
 /* what the conductor calls out, in the order it happens when things fall together */
-enum { EV_OFF, EV_ARP_OFF, EV_NOTE, EV_DRUM, EV_KICK, EV_VOICE, EV_ROLL, EV_CRASH, EV_BEAT, EV_ARP };
+enum { EV_OFF, EV_ARP_OFF, EV_WALL_OFF, EV_NOTE, EV_DRUM, EV_KICK, EV_VOICE, EV_ROLL, EV_CRASH, EV_BEAT, EV_ARP };
 
 /* one bar of a song */
 enum { SWEEP_NONE, SWEEP_OPEN, SWEEP_CLOSE };
@@ -427,6 +487,9 @@ typedef struct {
     fam_t *fam;
     rack_t *rack;
     rack2_t *rack2;
+    wall_t *wall;
+    int wall_on, wall_was;
+    uint32_t wall_alone;                /* bit p: this part is only to be heard through the wall (bit 31: the tape) */
 
     /* transport */
     int playing, recording, loop_on, metronome;
@@ -545,6 +608,7 @@ enum {
     OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
     OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
     OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
+    OP_WALL_ON, OP_WALL_NOTE, OP_WALL_KNOB, OP_WALL_DATA, OP_WALL_PULL, OP_WALL_SCALE, OP_WALL_VALUE,
 };
 /* what can be done to a stretch of tape afterwards, see engine_trick() */
 enum { TRICK_BACK, TRICK_HALF, TRICK_DOUBLE, TRICK_TURN, TRICK_FADE_IN, TRICK_FADE_OUT, TRICK_AGAIN, TRICK_BOUNCE, TRICKS };
@@ -553,16 +617,16 @@ enum {
     F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
     F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
     F_FAM_STEP, F_KICK_STEP, F_PEAK, F_LOAD, F_FX_NOW, F_FX_USED, F_FX_VERSION, F_CLOCK, F_LOOP_ON, F_SOLO, F_SECTION,
-    F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON,
+    F_SONG_BARS, F_SWEEP, F_PUMP_NOW, F_PSTEP, F_SONG_ON, F_WALL_ON,
 };
 enum {
     PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
-    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES,
+    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES, PUT_WALL,
 };
 enum {
     GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
     GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES,
+    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES, GET_WALL_LIGHTS, GET_WALL_SCOPE,
 };
 /* PUT_PATCH: index 0 the keys, 1-4 the lanes; numbers: engine, slot, volume, 8 knobs, 4 envelope, 4 motion, 4 arp,
  * effect 1 and its 4 knobs, effect 2 and its 4 knobs, many notes or one (see mono), and for each socket what is
