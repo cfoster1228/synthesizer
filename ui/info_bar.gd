@@ -91,7 +91,9 @@ func _on_clear() -> void:
 			App.clear_pattern("fam")
 			App.toast.emit("FAM's steps are cleared. UNDO on the DICE page brings them back.")
 		"seq":
-			if App.sel_step >= 0:
+			if App.big and get_parent().lines_on:
+				App.clear_pattern("moves")
+			elif App.sel_step >= 0:
 				App.clear_step(App.sel_step)
 			else:
 				App.clear_pattern("notes")

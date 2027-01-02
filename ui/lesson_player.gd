@@ -163,6 +163,10 @@ func start(id: String) -> void:
 		App.set_catch(false)
 	App.show_score({})
 	_enter(0)
+	if not App.engine.FULL:
+		var all := JSON.stringify(current["steps"])
+		if ['"fam"', '"song"', '"moves"', '"trick"', '"plug"'].any(func(x: String) -> bool: return all.contains(x)):
+			App.toast.emit("This lesson needs the fast sound engine, which could not be loaded on this computer.")
 
 
 ## Begin a practice round: questions that are made up on the spot.

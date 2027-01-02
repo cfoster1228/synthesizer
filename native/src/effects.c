@@ -29,6 +29,7 @@ void sfx_hush(sfx_t *f)
     memset(f->ap, 0, sizeof f->ap);
     memset(f->bp, 0, sizeof f->bp);
     f->lfo = f->hold_count = 0.0;
+    f->w = 0;                           /* where it writes matters too: the chorus reads between two samples */
     f->tail = 0;
 }
 

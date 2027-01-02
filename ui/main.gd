@@ -644,6 +644,8 @@ func _on_lesson() -> void:
 func _on_changed(what: String) -> void:
 	if lines.visible:
 		lines.queue_redraw()
+	if bay.visible:
+		bay.queue_redraw()
 	match what:
 		"moves":
 			pass

@@ -1119,6 +1119,56 @@ static void test_same(void)
     engine_free(e);
 }
 
+/* ... and with everything that sits between the sounds and the way out: each effect,
+ * the pump, sweeps, held breaths, risers, finishing effects. In between the same song
+ * plays and is stopped somewhere, each time at a worse moment. */
+static void test_same_mix(void)
+{
+    static int16_t one[BLOCK * 2 * 900], two[BLOCK * 2 * 900];
+    engine_t *e = engine_new();
+    int i, k, blocks = 900, diff[SFX_COUNT] = {0}, all = 0, most = 0;
+    band(e);
+    CMD(OP_TEMPO, 170, 0, 0, 0);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    CMD(OP_SET, F_MASTER, 0.35, 0, 0);
+    CMD(OP_SET, F_SPACE, 0.4, 0, 0);
+    CMD(OP_PUMP, 0.9, 1.0, 0, 0);
+    CMD(OP_FX_FINAL, 0x1F, 0, 0, 0);
+    songbar(0, SWEEP_OPEN, END_FILL | END_CUT | END_CRASH, 0, 0, 1, 0);
+    songbar(0, SWEEP_CLOSE, END_ROLL | END_RISE, 0, 0, 1, 1);
+    songbar(0, 0, 0, 0, 0, 1, 2);
+    put(e, PUT_SONG, 0);
+    CMD(OP_SONG_ON, 1, 0, 0, 0);
+    for (k = 0; k < SFX_COUNT; k++) {
+        patch_t s = PLAIN;
+        s.fx = k;
+        s.fxp[0] = 0.4f; s.fxp[1] = 0.6f; s.fxp[2] = 0.5f; s.fxp[3] = 0.6f;
+        for (i = 0; i <= LANES; i++) patch(e, i, &s);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, one, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0);
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        run(e, 3 + 61 * k);
+        CMD(OP_NOTE_ON, 50 + k, 0.8, 0, 0);
+        run(e, 2);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, two, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        CMD(OP_NOTE_OFF, 50 + k, 0, 0, 0);
+        for (i = 0; i < blocks * BLOCK * 2; i++) {
+            diff[k] += one[i] != two[i];
+            most = abs(one[i] - two[i]) > most ? abs(one[i] - two[i]) : most;
+        }
+        all += diff[k];
+    }
+    printf("  with every effect, the pump, sweeps and finishing effects:");
+    for (k = 0; k < SFX_COUNT; k++) printf(" %d", diff[k]);
+    printf(" differ, by %d at most\n", most);
+    want(all == 0, "the same song, the same file, whatever was playing before");
+    engine_free(e);
+}
+
 /* ------------------------------------------------------------ patch cables */
 
 static void plug(patch_t *p, int socket, int source, double amount) { p->cable[2 * socket] = (float)source; p->cable[2 * socket + 1] = (float)amount; }
@@ -1469,6 +1519,7 @@ int main(void)
     test_pump();
     test_parts();
     test_same();
+    test_same_mix();
     test_storm();
     printf("Rate converter\n");
     test_resample();

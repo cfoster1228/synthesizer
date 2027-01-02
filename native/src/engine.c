@@ -1854,6 +1854,10 @@ static void same_start(engine_t *e)
     e->dice = 0x9E3779B9u;
     e->thump = e->thump_now = 0.0f;
     e->rise_rng = 0x7F4A7C15u;
+    e->rise_ic1 = e->rise_ic2 = 0.0f;
+    e->pump_gain = e->cut_gain = 1.0f;
+    e->sweep_now = 1.0;
+    e->fx_16th = -1;
     fam_fresh(e->fam);
     rack_hush(e->rack);
     rack2_hush(e->rack2);

@@ -152,6 +152,18 @@ lap after it started, wherever in the loop that was, and patterns that went
 onto the tape are muted. Otherwise a pattern left running would be recorded on
 top of itself each lap.
 
+**A movement belongs to the pattern, not to the sound.** When CATCH writes down how a
+knob was turned, the sound stays as it was; only the pattern knows the way. So one
+sound can lie still in the verse and open up in the next pattern. A hand on the knob
+always wins, and gives way again when it lets go. What is heard while recording was
+made with the knob where it stood, so nothing is shifted to make up for the phone's delay.
+
+**Cables pull at every note by itself.** The usual place for a modulation is the whole
+sound. Here each of the sixteen voices looks at its own sources, 1400 times a second, so
+that the notes of a chord can be as different as the strings of a guitar. Chance is not
+really chance: it is worked out from the number of the note or the step, which is why
+an export sounds the same every time.
+
 **Tape tricks are made beside the tape.** New pieces are worked out on the main
 thread and then exchanged for the old ones in one go, so the music never waits. The
 old pieces are kept until the next take or trick, and UNDO puts them back as they

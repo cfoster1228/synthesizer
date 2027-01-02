@@ -18,6 +18,7 @@ func _ready() -> void:
 func _check() -> void:
 	await wait(1.0)
 	main.panels.close()
+	App.set_ruler(false, false)         # somebody may have left the slide rule out
 	_describe()
 	await _shot_live("start")
 	# a virtual phone draws two pictures a second; these checks need none

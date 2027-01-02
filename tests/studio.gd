@@ -365,8 +365,11 @@ func _check_moves() -> void:
 	var text := JSON.stringify(App.song)
 	var again: Dictionary = NewSong.repair(JSON.parse_string(text))
 	expect("and it is saved with the project", str(Moves.points(again["patterns"][0], 0, cut)) == str(Moves.points(App.song["patterns"][0], 0, cut)))
+	await tap_named("clear")
+	expect("CLEAR empties the lines and leaves the notes", view.list().is_empty() and not Patterns.lane_empty(App.cur_pattern(), 0))
+	App.undo_pattern()
 	App.clear_pattern("notes")
-	expect("CLEAR empties the track's movements too", view.list().is_empty())
+	expect("clearing the notes clears their movements as well", view.list().is_empty() and Patterns.lane_empty(App.cur_pattern(), 0))
 	await tap_named("grid_close")
 	# as text, for styles and lessons
 	var back := Moves.to_text(Moves.from_text("0:20 8:90 12- 14:50", 16))

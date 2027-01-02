@@ -2503,6 +2503,9 @@ func clear_pattern(what: String = "all") -> void:
 		pat["more"] = e["more"]
 		pat["lens"] = e["lens"]
 		pat["moves"] = e["moves"]
+	elif what == "moves":                            # only what the knobs of this track do
+		Moves.lane(pat, int(song["lane"])).clear()
+		toast.emit("No knob of track %s moves any more. UNDO brings it back." % Patterns.TRACK_NAMES[int(song["lane"])])
 	elif what == "notes":
 		Moves.lane(pat, int(song["lane"])).clear()
 		if int(song["lane"]) == 0:
@@ -2951,7 +2954,11 @@ func set_catch(on: bool) -> void:
 		remember_pattern()
 		sel_step = -1
 		if not in_lesson_project():
-			toast.emit("Catching: what you play goes into the pattern, and so does every turn of a knob." if engine.playing else "Press PLAY, then play along, or turn a knob: it goes into the pattern.")
+			var knobs: bool = mode != "drum"         # there they belong to the kit, not to the pattern
+			if engine.playing:
+				toast.emit("Catching: what you play goes into the pattern%s" % (", and so does every turn of a knob." if knobs else "."))
+			else:
+				toast.emit("Press PLAY, then play along%s: it goes into the pattern." % (", or turn a knob" if knobs else ""))
 	changed.emit("select")
 	changed.emit("transport")
 
@@ -3342,6 +3349,9 @@ func set_tricks(on: bool) -> void:
 ## in the bars of the loop. "again": a copy of the loop behind it, on all tracks.
 ## "bounce": all that is heard onto the chosen track. "undo".
 func tape_trick(what: String) -> void:
+	if not engine.FULL:
+		toast.emit("Tape tricks need the fast sound engine, which could not be loaded on this computer.")
+		return
 	var t := int(song["track"])
 	if what == "undo":
 		undo_take()

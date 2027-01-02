@@ -114,8 +114,15 @@ func _plug(socket: String, source: int, amount: float = 9.0) -> void:
 func _process(_dt: float) -> void:
 	if not visible:
 		return
-	_now = App.plug_sources()
-	queue_redraw()
+	# the lights follow the sound; while nothing sounds the picture rests, and so does the battery
+	var sounding: bool = App.engine.playing or not App.sounding_notes().is_empty()
+	if sounding:
+		_now = App.plug_sources()
+	elif not _now.is_empty():
+		_now = PackedFloat32Array()
+		queue_redraw()
+	if sounding or not _drag.is_empty() or _armed >= 0 or not (App.hint.get("controls", []) as Array).is_empty():
+		queue_redraw()
 
 
 func _cable(a: Vector2, b: Vector2, col: Color, amount: float) -> void:

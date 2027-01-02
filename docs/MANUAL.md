@@ -321,7 +321,7 @@ the tracks A to D. There are two ways to teach it.
 - **With a line.** In the big grid of SEQ, tap **MOVES**. On the left are the knobs that
   move, and **+ KNOB** for another one. Draw in the field: left to right is time, up is
   further round. The dashed line is where the knob stands by itself, and that is what
-  counts wherever nothing is drawn. ERASE takes the chosen line away.
+  counts wherever nothing is drawn. ERASE takes the chosen line away, CLEAR all of them.
 
 A knob with a movement has a small wave beside it and turns on the screen while music
 plays. Turn it yourself and it follows your finger; let go, and the pattern takes over
