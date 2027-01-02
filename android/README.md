@@ -6,6 +6,15 @@
 | `sideload.keystore` | The key the app is signed with |
 | `try_on_emulator.sh` | Installs the app on a virtual phone and tries it. GitHub runs this after every build |
 
+## Two versions on one phone
+
+To try something new and keep the app you have as it is, give the new one another
+`package/unique_name` and `package/name` in `export_presets.cfg` (both are there twice, for
+the app and for its self-test), and call `try_on_emulator.sh` with `PKG=` that name. Android
+then treats it as another app, with its own storage. Version 0.7 was tried like that before
+it became an update. Music gets from one to the other with *Send this project* and *Open a
+project file*.
+
 ## The signing key
 
 Android only installs an update if it is signed with the same key as the app

@@ -13,6 +13,7 @@ const Patterns = preload("res://core/patterns.gd")
 const Chain = preload("res://core/chain.gd")
 const Sounds = preload("res://core/sounds.gd")
 const Plugs = preload("res://core/patch_cables.gd")
+const Wall = preload("res://core/wall.gd")
 
 ## The sound engines, in the engine's own order. `knobs` beyond the first four
 ## appear on the MORE page. The first five are there in every version.
@@ -246,7 +247,7 @@ static func new_song() -> Dictionary:
 		"kit": Sounds.kit("Sprocket"), "kit_name": "Sprocket",
 		"pattern": 0, "patterns": patterns, "drum_on": true, "seq_on": true, "fam_on": true, "kick_on": true,
 		"chain": [], "parts": parts, "pump": {"amount": 0.0, "time": 0.75, "source": 0},
-		"rack": Rack.fresh(), "rack2": Rack.fresh2(), "fx_lane": [],
+		"rack": Rack.fresh(), "rack2": Rack.fresh2(), "fx_lane": [], "wall": Wall.starter(),
 		"levels": [0.8, 0.8, 0.8, 0.8], "pans": [0.0, 0.0, 0.0, 0.0], "mutes": [0, 0, 0, 0],
 		"master": 0.8, "space": 0.3, "room": 0.6,
 		"loop_on": true, "loop_start": 0, "loop_bars": 4,
@@ -308,6 +309,7 @@ static func repair(song: Dictionary) -> Dictionary:
 		song["pump"] = fresh["pump"]
 	song["rack"] = Rack.repair(song["rack"])
 	song["rack2"] = Rack.repair2(song["rack2"])
+	song["wall"] = Wall.repair(song["wall"])
 	song["version"] = 3
 	song["bpm"] = clampf(float(song["bpm"]), 40.0, 240.0)
 	song["key"] = posmod(int(song["key"]), 12)

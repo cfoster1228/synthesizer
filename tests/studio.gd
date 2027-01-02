@@ -1,4 +1,4 @@
-extends "res://tests/hands.gd"
+extends "res://tests/wall_hands.gd"
 ## Checks for what came with version 0.3, by finger where a finger does it:
 ## the big grid, the four tracks, the song, the faders, CATCH, the second dozen
 ## of FX pads, sounds and kits of one's own, drawing, MIDI, home-made
@@ -14,29 +14,6 @@ const Zip = preload("res://core/zip.gd")
 const Practice = preload("res://core/music/practice.gd")
 
 
-## The visible control a lesson would call `name`.
-func named(name: String) -> Control:
-	for w in main.find_children("*", "Control", true, false):
-		if "hint_name" in w and w.hint_name == name and w.is_visible_in_tree() and w.size.x > 4.0:
-			return w
-	push_error("There is no \"%s\" to be seen." % name)
-	return main
-
-
-func tap_named(name: String) -> void:
-	await tap(at(named(name)))
-	await frames(2)
-
-
-func press_button(text: String) -> bool:
-	var b := find_button(main.panels, text)
-	if b == null:
-		return expect("a button \"%s\"" % text, false)
-	b.pressed.emit()
-	await frames(3)
-	return true
-
-
 func check_studio() -> void:
 	App.new_project()
 	App.stop()
@@ -47,6 +24,7 @@ func check_studio() -> void:
 	await _check_moves()
 	await _check_tricks()
 	await _check_plugs()
+	await check_wall()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()
@@ -56,6 +34,8 @@ func check_studio() -> void:
 	await _check_box()
 	await _check_exports()
 	await _check_old_project()
+	await _check_06_project()
+	_check_themes()
 	App.new_project()
 
 
@@ -876,8 +856,24 @@ func _check_box() -> void:
 	expect("several words in one letter", App.mode == "drum" and App.engine.playing)
 	said.call("stop")
 	await wait(0.2)
+	# the wall: its knobs and its cables, and the four knobs turn the chosen module
+	App.wall.clear()
+	App.wall.add("wave", 0)
+	App.wall.add("filter", 0)
+	said.call("plug wave.saw > filter.in\nplug filter.low > out.left 50\nwall filter.cutoff 0.25")
+	await wait(0.3)
+	expect("a box plugs cables on the wall and turns its knobs", App.wall.has_cable("wave.saw > filter.in") and absf(App.wall.amount("out", "left") - 0.5) < 0.01 and absf(App.wall.knob("filter.cutoff") - 0.25) < 0.01)
+	said.call("unplug filter.in\nmode wall")
+	await wait(0.3)
+	expect("and pulls them out", not App.wall.has_cable("wave.saw > filter.in") and App.mode == "wall")
+	App.wall.sel = "filter"
+	said.call("knob 2 0.8")
+	await wait(0.3)
+	expect("in WALL its four knobs are those of the chosen module", absf(App.wall.knob("filter.reso") - 0.8) < 0.01)
+	App.wall.sel = ""
+	App.set_mode("drum")
 	# things it must shrug off
-	for junk in ["", "knob", "knob 9 9", "key", "key abc def", "key 900 1", "key 900 0", "fx 99 1", "fx 99 0", "page 99", "pattern -4", "mode nonsense", "step 0 0.5", "step 0 0", "pad 77 1", "turn 1", "x".repeat(3000), char(1) + char(7)]:
+	for junk in ["", "wall", "wall a.b 3", "wall filter.cutoff", "plug", "plug >", "plug x.y > z.w", "plug wave.saw >", "unplug", "unplug no.where", "knob", "knob 9 9", "key", "key abc def", "key 900 1", "key 900 0", "fx 99 1", "fx 99 0", "page 99", "pattern -4", "mode nonsense", "step 0 0.5", "step 0 0", "pad 77 1", "turn 1", "x".repeat(3000), char(1) + char(7)]:
 		said.call(junk)
 	await wait(0.4)
 	expect("nonsense does no harm", App.mode == "drum" and App.sounding_notes().is_empty() and App.held_fx_bits() == 0)
@@ -952,6 +948,24 @@ func _check_exports() -> void:
 		expect("all as long as the song", Array(names).all(func(n: String) -> bool: return not n.ends_with(".wav") or files[n].size() == mix.size()))
 		expect("and together they are the song", _adds_up(files, mix))
 		DirAccess.remove_absolute(zip_path)
+	# a wall that takes the drums away and gives them back filtered is a part like the others
+	App.wall.open("through")
+	mix = FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, true))
+	zip_path = await App.export_parts(1, true)
+	if expect("with a wall as well", zip_path != ""):
+		var names := _names_in(zip_path)
+		var files: Dictionary = Zip.read(zip_path, names)
+		expect("it has a file of its own (%s)" % ", ".join(names), Array(names).any(func(n: String) -> bool: return n.contains("wall")))
+		expect("and everything still adds up", _adds_up(files, mix))
+		DirAccess.remove_absolute(zip_path)
+	App.wall.power(false)
+	# a whole song goes through other patterns; afterwards PLAY means the chosen one again
+	App.set_mode("seq")
+	App.set_pattern(1)
+	var loop := FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, false))
+	mix = FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, true))
+	expect("after a whole song PLAY still means the chosen pattern", App.engine.pattern == 1 and int(App.song["pattern"]) == 1)
+	expect("so a loop exported next is the same as before", loop.size() > 1000 and loop != mix and FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, false)) == loop)
 
 	var mid_path: String = App.export_midi(true, 4)
 	var mid := FileAccess.get_file_as_bytes(mid_path)
@@ -1092,6 +1106,53 @@ func _check_old_project() -> void:
 	DirAccess.remove_absolute(copy)
 
 
+## A song somebody has worked on with version 0.6, before there was a wall among the parts.
+func _check_06_project() -> void:
+	var path := "res://tests/project_06.sprocket"
+	if not FileAccess.file_exists(path):
+		return
+	var before: Dictionary = JSON.parse_string((Zip.read(path, ["song.json"])["song.json"] as PackedByteArray).get_string_from_utf8())
+	await App.open_project_file(path)
+	var lost := PackedStringArray()
+	before.erase("name")
+	_missing(before, JSON.parse_string(JSON.stringify(App.song)), "", lost)
+	expect("a project from version 0.6 loses nothing %s" % ", ".join(lost.slice(0, 5)), before.size() > 30 and lost.is_empty())
+	expect("its wall is off", not App.wall.is_on() and App.Wall.same(App.wall.now(), App.Wall.starter()))
+	App.set_mode("mix")
+	await frames(3)
+	var keys: int = App.Chain.PARTS.find("keys")
+	expect("the faders stand where they stood", is_equal_approx(main.faders._level(keys), 0.33) and main.faders._muted(App.Chain.PARTS.find("d")) and not main.faders._muted(App.Chain.PARTS.find("wall")))
+	App.delete_project(App.project_name)
+
+
+## What of `old` is not in `now`, or different there.
+func _missing(old, now, path: String, lost: PackedStringArray) -> void:
+	if old is Dictionary and now is Dictionary:
+		for k in old:
+			_missing(old[k], now.get(k), path + "." + str(k), lost)
+	elif old is Array and now is Array and old.size() == now.size():
+		for i in old.size():
+			_missing(old[i], now[i], "%s[%d]" % [path, i], lost)
+	elif typeof(old) != typeof(now) or (not is_equal_approx(old, now) if old is float else old != now):
+		lost.append(path)
+
+
+## In every set of colors the words on colored ground can be read.
+func _check_themes() -> void:
+	var was: String = App.settings["theme"]
+	var pale := PackedStringArray()
+	for theme: String in App.mods.themes:
+		App.set_theme(theme)
+		for pair: Array in [["screen_b", "panel_lo"], ["screen_c", "panel_lo"], ["hint", "panel_lo"], ["hint", "panel"],
+				["button_text_on", "screen_a"], ["button_text_on", "screen_b"], ["button_text_on", "screen_c"], ["button_text_on", "screen_d"]]:
+			var g: float = App.color(pair[1]).srgb_to_linear().get_luminance() + 0.05
+			var w: float = App.ink(App.color(pair[0]), App.color(pair[1])).srgb_to_linear().get_luminance() + 0.05
+			if maxf(g / w, w / g) < 3.5:
+				pale.append("%s on %s in %s" % [pair[0], pair[1], theme])
+	App.set_theme(was)
+	expect("words can be read in every set of colors %s" % ", ".join(pale), pale.is_empty() and App.mods.themes.size() >= 3)
+
+
 # ------------------------------------------------------- a child at the desk
 
 ## Taps, drags and keys without any plan, in every mode. Nothing is expected of
@@ -1101,6 +1162,9 @@ func check_monkey(seconds: float = 60.0) -> void:
 	Phone.hands_off = true
 	var dice := RandomNumberGenerator.new()
 	dice.seed = OS.get_environment("DICE").to_int() if OS.has_environment("DICE") else 7
+	# STAY=wall keeps it in one mode, and in the lessons of that name
+	var stay := OS.get_environment("STAY")
+	var modes: Array = [stay] if App.MODES.has(stay) else Array(App.MODES)
 	App.new_project()
 	App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
@@ -1131,15 +1195,21 @@ func check_monkey(seconds: float = 60.0) -> void:
 					await type(k, false)
 				done["keys"] += 1
 			10:
-				App.set_mode(App.MODES[dice.randi() % App.MODES.size()])
+				App.set_mode(modes[dice.randi() % modes.size()])
 				App.set_page(dice.randi() % maxi(App.pages().size(), 1))
+				if App.mode == "wall" and dice.randf() < 0.5:
+					if dice.randf() < 0.3:
+						App.wall.open(App.wall.READY[dice.randi() % App.wall.READY.size()])
+					else:
+						App.wall.add(Wall.ORDER[dice.randi() % Wall.ORDER.size()])
 			11:
 				var what := dice.randf()
 				if what < 0.1:
 					App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 					done["styles"] += 1
 				elif what < 0.3:                             # any lesson, in the middle of anything
-					await lp.start(String(lp.lessons[dice.randi() % lp.lessons.size()]["id"]))
+					var some: Array = lp.in_course(stay) if not lp.in_course(stay).is_empty() else lp.lessons
+					await lp.start(String(some[dice.randi() % some.size()]["id"]))
 					done["lessons"] += 1
 				elif what < 0.4:
 					await lp.practice(String(Practice.KINDS[dice.randi() % Practice.KINDS.size()][0]))

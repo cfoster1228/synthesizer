@@ -1,0 +1,87 @@
+{
+	"id": "wall_10_bells",
+	"course": "wall",
+	"unit": "3 · Sounds from nothing",
+	"title": "Bells",
+	"minutes": 7,
+	"summary": "One wave shakes another until it turns to metal.",
+	"steps": [
+		{
+			"say": "When a slow wave bends a note, it trembles. What if the other wave is as fast as a note itself? PLAY first: this is a plain sine behind a door.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 84],
+				["wall", {
+					"name": "Bells",
+					"rows": [["clock", "wave2", "wave", "level"], ["envelope", "level2", "room", "out"]],
+					"set": {
+						"wave.tune": 0.75, "wave2.tune": 0.8542, "envelope.attack": 0.0, "envelope.decay": 0.66,
+						"envelope.sustain": 0.0, "envelope.release": 0.6, "level.level": 0.7, "room.size": 0.65,
+						"room.mix": 0.35, "out.level": 0.85
+					},
+					"cables": [
+						"clock.beat > envelope.hit",
+						"envelope.out > level.by",
+						"wave.sine > level.in",
+						"level.out > room.in",
+						"room.left > out.left",
+						"room.right > out.right"
+					]
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Soft and round, like a flute that has nothing to say."
+		},
+		{
+			"say": "Run Sine of WAVE 2 into Bell on WAVE.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "wave2.sine > wave.bell"},
+			"controls": ["out:wave2.sine", "in:wave.bell"],
+			"after": "Metal! One wave shakes the other hundreds of times a second, and new tones appear that are in neither of them."
+		},
+		{
+			"say": "Tune on WAVE 2 decides which metal it is. Try several places.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "wave2.tune", "moved": 0.12},
+			"controls": ["knob:wave2.tune"],
+			"after": "At +12 or +24 it sounds like an instrument. In between it is a bell, or a pot."
+		},
+		{
+			"say": "Now how hard it is shaken: tap the plug at Bell and drag the slider.",
+			"do": [["play"]],
+			"wait": {"wall_amount": "wave.bell", "moved": 0.12},
+			"controls": ["in:wave.bell", "wall_amount"],
+			"after": "A little is an electric piano, a lot is a fire alarm."
+		},
+		{
+			"say": "Real bells are bright when they are struck and then grow mild. So let the hill do the shaking: Sine of WAVE 2 into In on LEVEL 2, Out of LEVEL 2 into Bell, and Out of ENVELOPE into By on LEVEL 2.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["wave2.sine > level2.in", "level2.out > wave.bell", "envelope.out > level2.by"]},
+			"controls": ["out:wave2.sine", "in:level2.in", "out:level2.out", "in:wave.bell", "out:envelope.out", "in:level2.by"],
+			"after": "Bright at the start, mild at the end."
+		},
+		{
+			"say": "Decay on ENVELOPE: let it ring as long as you like.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope.decay", "moved": 0.08},
+			"controls": ["knob:envelope.decay"],
+			"after": "This trick is called FM. A synthesizer of 1983 could do nothing else, and the whole decade sounds like it."
+		},
+		{
+			"say": "The module TIMES is a cousin of this: it multiplies two sounds, and voices turn into robots. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

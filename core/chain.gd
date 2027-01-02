@@ -5,17 +5,17 @@ extends RefCounted
 ##   pat    which pattern plays (0 is the first)
 ##   bars   for how many bars
 ##   name   what it is called on the map: "Intro", "Drop" ...
-##   off    the parts that rest: any of "drums", "a", "b", "c", "d", "fam", "kick"
+##   off    the parts that rest: any of "drums", "a", "b", "c", "d", "fam", "kick", "wall"
 ##   sweep  0 nothing, 1 a filter opens over the section, 2 it closes
 ##   end    how it ends: a number from ENDINGS
 
 const Cfg = preload("res://core/config.gd")
 
 ## Everything with a fader of its own, in the engine's order.
-const PARTS: PackedStringArray = ["drums", "a", "b", "c", "d", "fam", "kick", "keys"]
-const PART_NAMES: PackedStringArray = ["DRUMS", "A", "B", "C", "D", "FAM", "KICK", "KEYS"]
+const PARTS: PackedStringArray = ["drums", "a", "b", "c", "d", "fam", "kick", "wall", "keys"]
+const PART_NAMES: PackedStringArray = ["DRUMS", "A", "B", "C", "D", "FAM", "KICK", "WALL", "KEYS"]
 ## Those a section can leave out.
-const SECTION_PARTS := 7
+const SECTION_PARTS := 8
 
 const SWEEPS: PackedStringArray = ["Off", "Opens", "Closes"]
 enum { END_FILL = 1, END_CRASH = 2, END_CUT = 4, END_ROLL = 8, END_RISE = 16 }

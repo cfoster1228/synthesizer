@@ -1,10 +1,12 @@
 # Builds the Android app and tries it on a virtual phone.
 # The finished app is on the run's page, under "Artifacts".
+# It runs for branches named after the version they become, like "v0.7". What main gets
+# from there has been built and tried already.
 name: Android app
 
 on:
   push:
-    branches: [fam-and-android, big-setup, slide-rule, theory, moves]
+    branches: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -91,7 +93,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: engine-libraries, path: build/lib }
       - name: Try it on a virtual phone
-        run: timeout 900 android/try_on_emulator.sh build out || echo "the phone test stopped with an error ($?)"
+        run: timeout 1080 android/try_on_emulator.sh build out || echo "the phone test stopped with an error ($?)"
       - name: Hand back pictures, logs and libraries
         if: always()
         run: |

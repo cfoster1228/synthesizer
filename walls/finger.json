@@ -1,0 +1,39 @@
+{
+	"name": "Finger painting",
+	"about": "Draw on the field: across is the note, up is how bright it is. Always in the key",
+	"rows": [
+		["finger", "plus", "scale", "slide", "wave"],
+		["envelope", "filter", "level", "tide", "echo", "out"]
+	],
+	"set": {
+		"plus.times": 1.0,
+		"plus.plus": 0.25,
+		"slide.up": 0.25,
+		"slide.down": 0.25,
+		"wave.fat": 0.4,
+		"filter.cutoff": 0.3,
+		"filter.reso": 0.35,
+		"envelope.attack": 0.15,
+		"envelope.sustain": 0.9,
+		"envelope.release": 0.4,
+		"echo.time": 0.85,
+		"echo.again": 0.5,
+		"echo.mix": 0.4,
+		"tide.speed": 0.79,
+		"level.level": 0.62
+	},
+	"cables": [
+		"finger.across > plus.one",
+		"plus.out > scale.in",
+		"scale.out > slide.in",
+		"slide.out > wave.pitch",
+		"tide.sine > wave.bend 7",
+		"wave.saw > filter.in",
+		"finger.up > filter.cutoff 90",
+		"finger.touch > envelope.gate",
+		"envelope.out > level.by",
+		"filter.low > level.in",
+		"level.out > echo.in",
+		"echo.out > out.left"
+	]
+}

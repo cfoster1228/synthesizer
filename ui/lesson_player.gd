@@ -51,6 +51,7 @@ var _clean := 0                  # questions of a practice round answered at the
 ## What to say after a practice round.
 var verdict := ""
 var dice := RandomNumberGenerator.new()
+var _walls := {}                 # step -> how the wall looked when it began, for BACK
 
 
 func _ready() -> void:
@@ -153,6 +154,7 @@ func start(id: String) -> void:
 	if not App.in_lesson_project():
 		await App.set_aside()
 	_put_clips_away()
+	_walls.clear()
 	current = lessons[i]
 	index = 0
 	completed = false
@@ -165,7 +167,7 @@ func start(id: String) -> void:
 	_enter(0)
 	if not App.engine.FULL:
 		var all := JSON.stringify(current["steps"])
-		if ['"fam"', '"song"', '"moves"', '"trick"', '"plug"'].any(func(x: String) -> bool: return all.contains(x)):
+		if ['"fam"', '"song"', '"moves"', '"trick"', '"plug"', '"wall"'].any(func(x: String) -> bool: return all.contains(x)):
 			App.toast.emit("This lesson needs the fast sound engine, which could not be loaded on this computer.")
 
 
@@ -255,7 +257,7 @@ func _put_clips_away() -> void:
 		return
 	if not App.song.has("track_names"):
 		return
-	App.stop()
+	App.stop(true)
 	App.engine.tape_clear()
 	App.song.erase("track_names")
 	var fresh := App.Song.new_song()
@@ -276,7 +278,9 @@ func stop() -> void:
 		else:                                    # it was saved as a project: only the map goes
 			App.show_map({})
 	if App.song.has("track_names"):
-		App.stop()
+		App.stop(true)
+	if String(current.get("course", "")) == "wall" and App.in_lesson_project():
+		App.stop()                               # a hum would go on for ever
 	Clips.forget()
 	current = {}
 	index = -1
@@ -284,6 +288,7 @@ func stop() -> void:
 	solved = false
 	feedback = ""
 	App.set_ruler(bool(App.settings.get("ruler", false)), false)
+	get_parent().wall.force_keys(-1)
 	if App.catching:
 		App.set_catch(false)
 	_demo_run += 1
@@ -308,6 +313,8 @@ func next() -> void:
 		return
 	if _wait().get("choose") is bool and not bool(_s.get("chosen", false)):
 		choose(0)                                # skipped: the first one will do
+	if not solved:
+		_hang_for_them()
 	if index + 1 >= step_count():
 		_complete()
 	else:
@@ -317,7 +324,11 @@ func next() -> void:
 func back() -> void:
 	if active() and index > 0:
 		completed = false
+		var hung: Dictionary = _walls.get(index - 1, {})      # (_enter() is going to note it anew)
 		_enter(index - 1)
+		if not hung.is_empty() and str(hung) != str(App.wall.now()):
+			App.wall.put(hung.duplicate(true))
+			_note_wall()
 
 
 func _complete() -> void:
@@ -337,6 +348,11 @@ func _complete() -> void:
 func _enter(i: int) -> void:
 	index = i
 	solved = false
+	if String(current.get("course", "")) == "wall":      # wherever somebody has wandered off to
+		App.set_mode("wall")
+		if not App.wall.is_on():
+			App.wall.power(true)
+		get_parent().wall._say_nothing()
 	App.forget_runs()
 	feedback = ""
 	_advance_at = 0
@@ -354,6 +370,7 @@ func _enter(i: int) -> void:
 	App.changed.emit("choices")
 	_s["sound0"] = App.fam_sound_name()
 	_s["cables0"] = _cables_in()
+	_note_wall()
 	var info: Array = App.knob_info()
 	for k in 4:
 		_s["knob0"][k] = float(info[k]["value"])
@@ -447,6 +464,33 @@ func _cables_in() -> int:
 		if int(c[0]) > 0:
 			n += 1
 	return n
+
+
+## Remember how the wall looks now, to see what is done to it from here on.
+func _note_wall() -> void:
+	_walls[index] = App.wall.now().duplicate(true)
+	_s["wall0"] = _walls[index]
+	_s["plugged0"] = App.wall.plugged
+	_s["asked0"] = App.wall.asked
+
+
+## NEXT without having done it: the cables and modules that the step asks for are there
+## all the same, because the rest of the lesson needs them. "otherwise" says what it is
+## when the step leaves a choice.
+func _hang_for_them() -> void:
+	var w := _wait()
+	if step().has("otherwise"):
+		App.wall.ensure(step()["otherwise"])
+	var cables: Array = []
+	var modules: Array = []
+	if w.has("wall_cable"):
+		for c: String in (w["wall_cable"] if w["wall_cable"] is Array else [w["wall_cable"]]):
+			if not c.contains("*"):
+				cables.append(c)
+	if w.has("wall_mods"):
+		modules = w["wall_mods"]
+	if not cables.is_empty() or not modules.is_empty():
+		App.wall.ensure({"rows": [[], modules], "cables": cables})
 
 
 func _wait_is_next() -> bool:
@@ -606,7 +650,7 @@ func _do(action) -> void:
 			if not App.engine.playing:
 				App.toggle_play()
 		"stop":
-			App.stop()
+			App.stop(true)
 		"rewind":
 			App.engine.rewind()
 		"visual":
@@ -685,7 +729,7 @@ func _do(action) -> void:
 			App.select_section(int(v) - 1)
 			App.engine.seek(int(Chain.start_of(App.song["chain"], int(v) - 1) * Cfg.STEPS * App.engine.samples_per_step()))
 		"go":                   # ["go", bar]: to this bar of the song, the first is 1
-			App.stop()                                   # whatever loops now is not the song
+			App.stop(true)                                   # whatever loops now is not the song
 			App.set_mode("song")
 			var chain: Array = App.song["chain"]
 			App.select_section(Chain.at_bar(chain, int(v) - 1))
@@ -776,6 +820,18 @@ func _do(action) -> void:
 				App.changed.emit("knobs")
 			else:
 				App.set_plug(String(v), String(a[2]) if a.size() > 2 else "", float(a[3]) if a.size() > 3 else 9.0)
+		"wall":                 # ["wall", name in walls/ or {...} as in such a file]: put it up and open WALL
+			App.set_mode("wall")
+			if v is Dictionary:
+				App.wall.hang(v)
+			else:
+				App.wall.open(String(v))
+			get_parent().wall.show_start()
+		"wall_has":             # ["wall_has", {"cables": [...], "set": {...}}]: see to it that these are there
+			App.set_mode("wall")
+			App.wall.ensure(v)
+		"wall_keys":            # ["wall_keys", true]: the keys below the wall, or not
+			get_parent().wall.force_keys(1 if bool(v) else 0)
 		"mono":                 # ["mono", 1]: 0 many notes, 1 one at a time, 2 one and tied
 			App.slot()["mono"] = clampi(int(v), 0, 2)
 			App.apply_patch()
@@ -868,7 +924,7 @@ func _put_song(id: String) -> void:
 	if m.is_empty():
 		push_error("There is no song called %s" % id)
 		return
-	App.stop()
+	App.stop(true)
 	var names: Array = []
 	for r: Dictionary in m["rows"]:
 		names.append(r["name"])
@@ -910,7 +966,7 @@ func _put_excerpt(id: String, from: int, bars: int) -> void:
 	if m.is_empty():
 		push_error("There is no song called %s" % id)
 		return
-	App.stop()
+	App.stop(true)
 	App.engine.tape_clear()
 	_plain_mix()
 	App.set_tempo(Clips.tempo(int(m["bar"])))
@@ -939,7 +995,7 @@ func _put_map(id: String, list: Array) -> void:
 		return
 	if not list.is_empty():
 		m["list"] = list
-	App.stop()
+	App.stop(true)
 	_on_tape = ""
 	App.engine.tape_clear()
 	_plain_mix()
@@ -1116,7 +1172,7 @@ func replay_demo() -> void:
 	if active() and step().has("demo"):
 		_demo_run += 1
 		if _judge != null and App.engine.playing:    # it has a beginning of its own
-			App.stop()
+			App.stop(true)
 		_play_demo(step()["demo"], 0.0)
 
 
@@ -1491,7 +1547,7 @@ func _process(dt: float) -> void:
 	_follow_rhythm()
 	if App.engine.playing and not App.engine.loop_on and not App.song_map.is_empty() and App.song_map["kind"] != "chart":
 		if App.map_bar() >= Songs.length(App.song_map):
-			App.stop()                           # the song is over
+			App.stop(true)                           # the song is over
 			App.engine.seek(0)
 	if not active() or completed:
 		return
@@ -1881,11 +1937,81 @@ func _check() -> bool:
 				ok = (App.big and get_parent().lines_on) == bool(v)
 			"held":                      # so many keys at once
 				ok = App.sounding_notes().size() >= int(v)
+			# ---- the wall
+			"wall_cable":                # this cable is there, or all of these; "*" stands for anything
+				for c: String in (v if v is Array else [v]):
+					ok = ok and App.wall.has_cable(c)
+			"wall_no_cable":             # and none like these
+				for c: String in (v if v is Array else [v]):
+					ok = ok and not App.wall.has_cable(c)
+			"wall_more":                 # so many cables have been plugged in since the step began
+				ok = App.wall.plugged - int(_s["plugged0"]) >= int(v)
+			"wall_knob":                 # "filter.cutoff", or any of these; with "above", "below" or "moved"
+				ok = (v if v is Array else [v]).any(func(k: String) -> bool: return _knob_is(App.wall.knob(k), _knob_then(k), w))
+			"wall_knobs":                # {"steps.length": [0.5, 0.6]}: all of these between two places
+				for k: String in v:
+					ok = ok and App.wall.knob(k) >= float(v[k][0]) - 0.001 and App.wall.knob(k) <= float(v[k][1]) + 0.001
+			"wall_amount":               # the same for how strongly the cable into "filter.cutoff" pulls
+				var id := String(v).get_slice(".", 0)
+				var into := String(v).get_slice(".", 1)
+				ok = _knob_is(App.wall.amount(id, into), _amount_then(id, into), w)
+			"wall_mods":                 # these modules are there
+				ok = (v as Array).all(func(id: String) -> bool: return App.Wall.index_of(App.wall.now(), id) >= 0)
+			"wall_told":                 # somebody has asked what this module is for
+				ok = App.wall.sel == String(v)
+			"wall_check":                # or asked CHECK
+				ok = App.wall.asked > int(_s["asked0"])
+			"wall_bars":                 # so many bars of STEPS stand elsewhere than before
+				ok = _steps_changed(0) >= int(v)
+			"wall_lamps":                # so many of its lamps are switched
+				ok = _steps_changed(8) >= int(v)
+			"wall_heard":                # this loud at least
+				ok = App.engine.FULL and App.engine.part_now[App.WALL_PART] >= float(v)
+			"wall_finger":               # so many seconds of a finger on FINGER
+				if App.wall.touched:
+					_s["finger"] = float(_s.get("finger", 0.0)) + get_process_delta_time()
+				ok = float(_s.get("finger", 0.0)) >= float(v)
+			"wall_open":                 # one of these ready-made walls is up, or just another one (true)
+				var hangs := String(App.wall.now()["name"])
+				ok = (v as Array).has(hangs) if v is Array else hangs != String(_s["wall0"]["name"])
+			"wall_on":
+				ok = App.wall.is_on() == bool(v)
 			_:
 				ok = true
 		if not ok:
 			return false
 	return true
+
+
+## Has a knob been turned, or is it where it should be?
+func _knob_is(now: float, before: float, w: Dictionary) -> bool:
+	if w.has("above") and now < float(w["above"]):
+		return false
+	if w.has("below") and now > float(w["below"]):
+		return false
+	return w.has("above") or w.has("below") or absf(now - before) >= float(w.get("moved", 0.1))
+
+
+func _knob_then(name: String) -> float:
+	var m: Dictionary = App.Wall.find(_s["wall0"], name.get_slice(".", 0))
+	var i: int = App.Wall.place_in(m["kind"], "knobs", name.get_slice(".", 1)) if not m.is_empty() else -1
+	return float(m["k"][i]) if i >= 0 else -1.0
+
+
+func _amount_then(id: String, input: String) -> float:
+	var c: Array = App.Wall.cable_into(_s["wall0"], id, input)
+	return float(c[4]) if not c.is_empty() else 0.0
+
+
+## How many bars (from 0) or lamps (from 8) of any STEPS are not as they were.
+func _steps_changed(from: int) -> int:
+	var n := 0
+	for m: Dictionary in App.wall.now()["mods"]:
+		var old: Dictionary = App.Wall.find(_s["wall0"], m["id"])
+		if m.has("d") and old.has("d"):
+			for i in range(from, from + 8):
+				n += 1 if absf(float(m["d"][i]) - float(old["d"][i])) > 0.03 else 0
+	return n
 
 
 ## Does this knob move, far enough ("span") and, if that is asked, higher at the

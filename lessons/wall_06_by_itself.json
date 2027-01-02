@@ -1,0 +1,106 @@
+{
+	"id": "wall_06_by_itself",
+	"course": "wall",
+	"unit": "2 · It plays itself",
+	"title": "The wall plays itself",
+	"minutes": 7,
+	"summary": "A clock, eight notes, and no hands.",
+	"steps": [
+		{
+			"say": "STEPS holds eight notes in a row and waits for somebody who pushes it along. CLOCK can do that: run 1/8 into Next on STEPS.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["scale", "minor"],
+				["key", 9],
+				["tempo", 108],
+				["wall", {
+					"name": "By itself",
+					"rows": [["clock", "steps", "envelope"], ["wave", "filter", "level", "out"]],
+					"set": {
+						"steps.bars": [0.0, 0.0, 0.5, 0.0, 0.36, 0.0, 0.21, 0.14], "steps.range": 0.0, "wave.tune": 0.0,
+						"wave.fat": 0.25, "filter.cutoff": 0.3, "filter.reso": 0.35, "envelope.attack": 0.0,
+						"envelope.decay": 0.4, "envelope.sustain": 0.3, "envelope.release": 0.2, "out.level": 0.8
+					},
+					"cables": [
+						"wave.saw > filter.in",
+						"filter.low > level.in",
+						"envelope.out > level.by",
+						"envelope.out > filter.cutoff 45",
+						"level.out > out.left"
+					]
+				}]
+			],
+			"wait": {"wall_cable": "clock.eighth > steps.next"},
+			"controls": ["out:clock.eighth", "in:steps.next"],
+			"after": "Every blip goes one step on."
+		},
+		{
+			"say": "STEPS knows which note it is at: Pitch into Pitch on WAVE.",
+			"wait": {"wall_cable": "steps.pitch > wave.pitch"},
+			"controls": ["out:steps.pitch", "in:wave.pitch"]
+		},
+		{
+			"say": "And it knows when: Gate into Gate on ENVELOPE.",
+			"wait": {"wall_cable": "steps.gate > envelope.gate"},
+			"controls": ["out:steps.gate", "in:envelope.gate"],
+			"after": "That is all there is to it. Now it only needs a clock that runs."
+		},
+		{
+			"say": "Press PLAY.",
+			"wait": {"playing": true, "bars": 1},
+			"controls": ["play"],
+			"after": "Watch the blips run along the yellow cables. Such rows have driven whole records."
+		},
+		{
+			"say": "Draw across the bars in one go. Each of them is a note, and always one from the key.",
+			"do": [["play"]],
+			"wait": {"wall_bars": 4},
+			"controls": ["screen:steps"],
+			"after": "You have just written a bass line with one stroke."
+		},
+		{
+			"say": "The lamps below the bars say who is silent. Switch two of them.",
+			"do": [["play"]],
+			"wait": {"wall_lamps": 2},
+			"controls": ["screen:steps"],
+			"after": "Gaps are half of a good bass line."
+		},
+		{
+			"say": "Now turn Length down to 5. The row is shorter than the bar, so it begins somewhere else every time.",
+			"do": [["play"]],
+			"wait": {"wall_knobs": {"steps.length": [0.5, 0.64]}},
+			"controls": ["knob:steps.length"],
+			"after": "Five against four. It takes five bars until both begin together again."
+		},
+		{
+			"say": "If that is too loose, bring it back: Bar into Start makes it begin again with every bar.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "clock.bar > steps.start"},
+			"controls": ["out:clock.bar", "in:steps.start"],
+			"after": "Five notes, and then a piece of them. Everybody can count that."
+		},
+		{
+			"say": "Last one: 1/16 into Next, in place of 1/8.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "clock.sixteenth > steps.next"},
+			"controls": ["out:clock.sixteenth", "in:steps.next"],
+			"after": "Twice as fast, and you have only moved one plug."
+		},
+		{
+			"say": "The wall goes along with everything else: drums, tracks and tape run on the same clock. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"],
+			"after": "Next: letting luck decide."
+		}
+	]
+}

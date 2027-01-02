@@ -106,6 +106,39 @@ func type(code: Key, pressed: bool) -> void:
 	await frames()
 
 
+## The visible control a lesson would call `name`.
+func named(name: String) -> Control:
+	for w in main.find_children("*", "Control", true, false):
+		if "hint_name" in w and w.hint_name == name and w.is_visible_in_tree() and w.size.x > 4.0:
+			return w
+	push_error("There is no \"%s\" to be seen." % name)
+	return main
+
+
+func tap_named(name: String) -> void:
+	await tap(at(named(name)))
+	await frames(2)
+
+
+## The same for a tile in a list, which may have to be scrolled to.
+func tap_tile(name: String) -> void:
+	var t := named(name)
+	if t.has_method("show_up"):
+		t.show_up()
+		await frames(3)
+	await tap(at(t))
+	await frames(2)
+
+
+func press_button(text: String) -> bool:
+	var b := find_button(main.panels, text)
+	if b == null:
+		return expect("a button \"%s\"" % text, false)
+	b.pressed.emit()
+	await frames(3)
+	return true
+
+
 ## The first visible button inside a panel whose words start with `text`.
 func find_button(under: Node, text: String) -> Button:
 	for c in under.get_children():
@@ -513,6 +546,7 @@ func check_pointers() -> void:
 				lp._do(["moves_view", w["moves_view"]])
 			if w.has("bank"):
 				App.set_fx_bank(int(w["bank"]) - 1)
+			lp._hang_for_them()
 	lp.stop()
 	App.stop()
 	for b in bad:
@@ -536,11 +570,31 @@ func _points_at(what: String) -> bool:
 		return true
 	if what.begins_with("dice_"):
 		return main.dice.is_visible_in_tree()
+	if what.contains(":"):                       # a place on the wall, "in:filter.cutoff"
+		return main.wall.is_visible_in_tree() and _hangs_there(what)
+	if what.begins_with("tile_"):                # behind ADD
+		return _points_at("wall_add") and App.Wall.ORDER.has(what.substr(5))
+	if what in ["wall_amount", "wall_turn", "wall_copy", "wall_remove", "wall_pull_out"]:      # in the note beside a plug or a module
+		return main.wall.is_visible_in_tree()
 	var all := Rect2(Vector2.ZERO, main.size).grow(2.0)
 	for w in main.find_children("*", "Control", true, false):
 		if "hint_name" in w and w.hint_name == what and w.is_visible_in_tree() and w.size.x > 4.0 and all.encloses(w.get_global_rect()):
 			return true
 	return false
+
+
+## Is there such a socket, knob, module or screen on the wall? A copy that the step asks for counts.
+func _hangs_there(what: String) -> bool:
+	var id := what.get_slice(":", 1).get_slice(".", 0)
+	var name := what.get_slice(":", 1).get_slice(".", 1)
+	if App.Wall.index_of(App.wall.now(), id) < 0 and not (App.hint.get("controls", []) as Array).has("wall_copy"):
+		return false
+	match what.get_slice(":", 0):
+		"in": return App.Wall.place_in(App.Wall.kind_of(id), "ins", name) >= 0
+		"out": return App.Wall.place_in(App.Wall.kind_of(id), "outs", name) >= 0
+		"knob": return App.Wall.place_in(App.Wall.kind_of(id), "knobs", name) >= 0
+		"screen": return App.Wall.KINDS[App.Wall.kind_of(id)].has("screen")
+	return what.begins_with("mod:")
 
 
 ## Every step of every lesson, with every remark the teacher can make about it:

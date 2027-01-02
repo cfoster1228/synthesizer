@@ -1,0 +1,91 @@
+{
+	"id": "wall_03_hills",
+	"course": "wall",
+	"unit": "1 · Cables",
+	"title": "Hills",
+	"minutes": 6,
+	"summary": "A door that opens and shuts as softly as you like.",
+	"steps": [
+		{
+			"say": "Your hands are needed for the knobs, so CLOCK plays. While PLAY is on, its Beat opens the door once in every beat. Press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 100],
+				["wall", {
+					"name": "Hills",
+					"rows": [["clock", "wave", "level", "out"], ["envelope"]],
+					"set": {
+						"wave.tune": 0.3958, "wave.fat": 0.2, "envelope.attack": 0.0, "envelope.decay": 0.45,
+						"envelope.sustain": 0.7, "envelope.release": 0.15, "out.level": 0.75
+					},
+					"cables": [
+						"clock.beat > level.by",
+						"wave.saw > level.in",
+						"level.out > out.left"
+					]
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Open, shut, open, shut. Hard edges on both sides."
+		},
+		{
+			"say": "ENVELOPE makes a hill out of every gate: up, a little down, waiting there, and down again. Hang it in between. First Beat into Gate on ENVELOPE.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "clock.beat > envelope.gate"},
+			"controls": ["out:clock.beat", "in:envelope.gate"],
+			"after": "The dot walks over the hill, but nobody looks at it yet."
+		},
+		{
+			"say": "Now Out of ENVELOPE into By on LEVEL. The old cable makes way.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "envelope.out > level.by"},
+			"controls": ["out:envelope.out", "in:level.by"],
+			"after": "Now the door does what the hill says."
+		},
+		{
+			"say": "Release is how long it takes to come down when the gate has gone off. Turn it up.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope.release", "above": 0.5},
+			"controls": ["knob:envelope.release"],
+			"after": "Every note leaves something behind."
+		},
+		{
+			"say": "Attack is the way up. Turn that up as well, until the notes swell like breath.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope.attack", "above": 0.4},
+			"controls": ["knob:envelope.attack"],
+			"after": "Violins begin like this, and so does the wind."
+		},
+		{
+			"say": "And now the other end: Attack all the way down, and Sustain all the way down. Only the fall is left.",
+			"do": [["play"]],
+			"wait": {"wall_knobs": {"envelope.attack": [0, 0.05], "envelope.sustain": [0, 0.06]}},
+			"controls": ["knob:envelope.attack", "knob:envelope.sustain"],
+			"after": "A pluck. Guitars, harps and pianos all have this shape."
+		},
+		{
+			"say": "Decay is how fast it falls. Short is a tick, long is a bell. Find a place you like.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope.decay", "moved": 0.15},
+			"controls": ["knob:envelope.decay"],
+			"after": "One hill, four knobs, and half of what makes an instrument recognizable."
+		},
+		{
+			"say": "The page ENVELOPE in SYNTH has the same four knobs. Now you know what they are screwed to. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"],
+			"after": "Next: taking things away."
+		}
+	]
+}

@@ -16,6 +16,8 @@ const Sounds = preload("res://core/sounds.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
+const Wall = preload("res://core/wall.gd")
+const Formula = preload("res://core/formula.gd")
 
 const PAGES := [
 	["learn", "Lessons"], ["styles", "Styles"], ["file", "Project"], ["export", "Export"], ["sampler", "Sampler"],
@@ -34,6 +36,60 @@ class LessonRow extends Button:
 			draw_polyline(PackedVector2Array([c + Vector2(-4.5, 0), c + Vector2(-1, 4), c + Vector2(5, -4)]), App.color("panel_lo"), 2.4, true)
 		else:
 			draw_circle(c, 8.0, App.color("button_text_on") if on else App.color("label_dim"), false, 1.8, true)
+
+
+## Something to pick: a name, and under it in a few words what it is.
+class Tile extends Button:
+	var head := ""
+	var words := ""
+	var tint := Color.WHITE
+	var hint_name := ""
+	var _brought := 0                    # pictures since a lesson began to point here
+
+	func _init() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		clip_contents = true
+
+	func _process(_dt: float) -> void:
+		if hint_name != "" and (App.hint.get("controls", []) as Array).has(hint_name):
+			queue_redraw()
+			_brought += 1
+			if _brought == 3:                    # (the list has its places by then)
+				show_up()
+		else:
+			_brought = 0
+
+	## Scroll the list until this can be seen.
+	func show_up() -> void:
+		var up: Node = get_parent()
+		while up != null and not (up is ScrollContainer):
+			up = up.get_parent()
+		if up != null:
+			(up as ScrollContainer).ensure_control_visible(self)
+
+	func _draw() -> void:
+		if size.x < 40.0:
+			return
+		draw_rect(Rect2(0, 8, 3.0, size.y - 16.0), tint)
+		Draw.fit(self, Vector2(12, 20), head, 15, App.color("button_text"), size.x - 18.0, 0)
+		draw_multiline_string(ThemeDB.fallback_font, Vector2(12, 37), words, HORIZONTAL_ALIGNMENT_LEFT, size.x - 18.0, 12, maxi(int((size.y - 26.0) / 15.0), 1), App.color("label_dim").lerp(App.color("label"), 0.25))
+		if hint_name != "" and (App.hint.get("controls", []) as Array).has(hint_name):
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+			Draw.box(self, Rect2(Vector2.ZERO, size).grow(-1.0), Color.TRANSPARENT, 9.0, 3.0, Color(App.color("hint"), snappedf(0.45 + 0.55 * pulse, 0.1)))
+
+
+## Sprocket's sign and its name.
+class Logo extends Control:
+	func _process(_dt: float) -> void:
+		if App.engine.playing:
+			queue_redraw()
+
+	func _draw() -> void:
+		Draw.logo(self, Vector2(38, 37), 34.0, Time.get_ticks_msec() / 4000.0 if App.engine.playing else 0.0,
+			App.color("screen_b"), App.color("screen_bg"), App.color("screen_a"), App.color("screen_c"))
+		Draw.label(self, Vector2(90, 34), "%s %s" % [Cfg.APP_NAME, Cfg.VERSION], 20, App.color("label"))
+		Draw.label(self, Vector2(90, 57), "A pocket studio you can take apart.", 14, App.color("label_dim").lerp(App.color("label"), 0.3))
 
 
 var lessons: Node
@@ -120,14 +176,14 @@ func _ready() -> void:
 
 func _on_message(text: String) -> void:
 	_notice.text = text
-	_notice.add_theme_color_override("font_color", App.color("screen_b"))
+	_notice.add_theme_color_override("font_color", App.ink(App.color("screen_b"), App.color("panel")))
 	_notice_until = Time.get_ticks_msec() + 4500
 
 
 ## Something to put right: it stays until the next attempt.
 func _on_problem(text: String) -> void:
 	_on_message(text)
-	_notice.add_theme_color_override("font_color", App.color("hint"))
+	_notice.add_theme_color_override("font_color", App.ink(App.color("hint"), App.color("panel")))
 	_notice_until = 0
 
 
@@ -260,6 +316,9 @@ func open(which: String) -> void:
 		"styles": _build_styles()
 		"famsound": _build_fam_sounds()
 		"edit": _build_editor()
+		"wall_add": _build_wall_add()
+		"walls": _build_walls()
+		"wall_code": _build_wall_code()
 	visible = true
 	place(_area, _compact)
 	if same:
@@ -336,7 +395,7 @@ func _label(text: String, dim: bool = false, size_px: int = 15) -> Label:
 
 func _heading(text: String) -> Label:
 	var l := _label(text.to_upper(), false, 12)
-	l.add_theme_color_override("font_color", App.color("hint"))
+	l.add_theme_color_override("font_color", App.ink(App.color("hint"), App.color("panel")))
 	return l
 
 
@@ -603,6 +662,147 @@ func _build_moves() -> void:
 				open("moves")))
 
 
+# ---------------------------------------------------------------- the wall
+
+func _tile(head: String, words: String, tint: Color, hint: String, high: float, action: Callable) -> Tile:
+	var t := Tile.new()
+	t.head = head
+	t.words = words
+	t.tint = tint
+	t.hint_name = hint
+	t.name = hint
+	t.custom_minimum_size.y = high
+	t.pressed.connect(action)
+	return t
+
+
+func _tiles(columns: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columns
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", 6)
+	g.add_theme_constant_override("v_separation", 6)
+	return g
+
+
+## Everything that can hang on the wall.
+func _build_wall_add() -> void:
+	_title.text = "Put up a module"
+	for g: Array in Wall.GROUPS:
+		_body.add_child(_heading(g[0]))
+		var grid := _tiles(4)
+		for kind: String in g[2]:
+			if kind == "out":                      # it is always there
+				continue
+			grid.add_child(_tile(Wall.KINDS[kind]["name"], Wall.KINDS[kind]["short"], Wall.TINTS[g[1]], "tile_" + kind, 46.0, func():
+				var id: String = App.wall.add(kind)
+				if id != "":
+					close()
+					main.wall.show_module(id, true)))
+		while grid.get_child_count() % 4 != 0:
+			var gap := Control.new()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(gap)
+		_body.add_child(grid)
+
+
+## Ready-made walls, and one's own.
+func _build_walls() -> void:
+	_title.text = "Walls"
+	_body.add_child(_label("Each of them can be taken apart and built further. UNDO brings back the wall you have now.", true, 14))
+	var all: Array = App.wall.list()
+	for mine: bool in [false, true]:
+		var some := all.filter(func(w: Dictionary) -> bool: return w["mine"] == mine)
+		if some.is_empty():
+			continue
+		if mine:
+			_body.add_child(_heading("Yours"))
+		var grid := _tiles(3)
+		for w: Dictionary in some:
+			var id := String(w["id"])
+			grid.add_child(_tile(w["name"], w["about"], App.color("hint") if mine else App.color("screen_b"), "wall_" + id, 78.0, func():
+				var guest: bool = App.holds_music()
+				if App.wall.open(id, guest):
+					close()
+					main.wall.show_start()
+					App.toast.emit(("%s, at the tempo and in the key of your piece." % w["name"]) if guest else "%s. %s." % [w["name"], String(w["about"]).get_slice(".", 0)])))
+		while grid.get_child_count() % 3 != 0:
+			var gap := Control.new()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(gap)
+		_body.add_child(grid)
+	_body.add_child(_row([
+		_fill(_button("An empty wall", func():
+			App.wall.clear()
+			close()
+			main.wall.show_start())),
+	]))
+	_body.add_child(_heading("Keep the wall you have now"))
+	var keep := LineEdit.new()
+	keep.text = "My wall" if String(App.wall.now()["name"]) in ["", "Empty wall", String(Wall.FIRST["name"])] else String(App.wall.now()["name"])
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.custom_minimum_size.y = 40
+	var row := _row([keep, _button("Save to the list", func():
+		Phone.hide_keyboard()
+		if keep.text.strip_edges() != "":
+			App.wall.keep(keep.text.strip_edges())
+			open("walls"))])
+	_body.add_child(row)
+	var own := all.filter(func(w: Dictionary) -> bool: return w["mine"])
+	if not own.is_empty():
+		_body.add_child(_label("Your walls are text files. MENU, Mods opens them for changing, or sends them to somebody.", true, 13))
+
+
+## Formulas to begin with.
+const FORMULAS := [
+	["Bell", "a is a note, k1 how much metal", "m = sin(6.283 * phase(hz(a) * 3.5))\nout = sin(6.283 * (phase(hz(a)) + k1 * m))"],
+	["Crusher", "a is a sound, k1 how many steps are left", "n = 1 + floor(k1 * k1 * 30)\nout = floor(a * n + 0.5) / n"],
+	["Robot", "a is a sound, k1 how high the robot", "out = a * sin(6.283 * phase(30 + 600 * k1))"],
+	["Duller", "a is a sound. y remembers itself: that is all a filter is", "y = y + (a - y) * k1 * k1\nout = y"],
+	["Hold", "whenever b goes up, a is kept", "h = b > 0.5 and was < 0.5 ? a : h\nwas = b\nout = h"],
+	["Staircase", "eight steps in two beats, for a pitch", "out = floor((beat * 4) % 8) / 12\nout2 = (beat * 4) % 1 < 0.5"],
+	["Two in one", "a saw and its echo from below, k2 mixes them", "f = hz(a)\nout = saw(f) * (1 - k2) + saw(f / 2) * k2"],
+	["Chopper", "a is a sound, cut up in time, k1 how short", "out = (beat * 4) % 1 < 0.05 + k1 ? a : 0"],
+]
+
+## The formula of a CODE module. Whatever makes sense is heard at once.
+func _build_wall_code() -> void:
+	var id: String = App.wall.sel
+	var m: Dictionary = Wall.find(App.wall.now(), id)
+	if not m.has("text"):
+		close.call_deferred()
+		return
+	_title.text = "The formula of " + Wall.title(m)
+	var field := TextEdit.new()
+	field.name = "formula"
+	field.text = String(m["text"])
+	field.custom_minimum_size.y = 84
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_size_override("font_size", 15)
+	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_body.add_child(field)
+	var said := _label("", false, 14)
+	said.name = "said"
+	var tell := func(wrong: String):
+		said.text = "That works." if wrong == "" else wrong
+		said.add_theme_color_override("font_color", App.ink(App.color("screen_b" if wrong == "" else "hint"), App.color("panel")))
+	tell.call(Formula.compile(field.text)["error"])
+	field.text_changed.connect(func(): tell.call(App.wall.set_text(id, field.text)))
+	_body.add_child(said)
+	_body.add_child(_label("a, b, c are the sockets, k1, k2, k3 the knobs, out, out2, out3 what comes out. Any other name is yours and remembers its value. There are + - * / % ^ < > and or not ? :, and sin cos tanh abs floor sqrt exp2 min max clamp noise t beat, hz(a) for the pitch of a note, phase(f) and saw(f) for something that goes round f times a second.", true, 13))
+	_body.add_child(_heading("To begin with"))
+	var grid := _tiles(3)
+	for f: Array in FORMULAS:
+		grid.add_child(_tile(f[0], f[1], Wall.TINTS["space"], "formula_" + String(f[0]).to_lower().replace(" ", "_"), 62.0, func():
+			field.text = f[2]
+			tell.call(App.wall.set_text(id, f[2]))))
+	while grid.get_child_count() % 3 != 0:
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(gap)
+	_body.add_child(grid)
+
+
 func _on_track(what: String) -> void:
 	App.remember_pattern()
 	var pat := App.cur_pattern()
@@ -713,8 +913,8 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var courses: PackedStringArray = ["play", "theory", "sound", "genres", "road"]
-	var row := _choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
+	var courses: PackedStringArray = ["play", "theory", "wall", "sound", "genres", "road"]
+	var row := _choices(["Play", "Music theory", "The wall", "Talk about sound", "The genres", "Jungle to trance"], 6 if size.x > 840.0 else 3, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
@@ -736,6 +936,9 @@ func _build_learn() -> void:
 			if _practice != "":
 				_body.add_child(_practice_card(_practice))
 			_body.add_child(_button("Word list", open.bind("words")))
+		"wall":
+			_body.add_child(_label("Modules and cables: you build the instrument yourself, from the first hum to a wall that plays on its own. It helps to know what a note is; everything else is explained. Headphones are a good idea.", true, 14))
+			_body.add_child(_button("Word list: what all of this is called elsewhere", open.bind("words")))
 		"sound":
 			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
 			_body.add_child(_button("Word list", open.bind("words")))
@@ -810,7 +1013,7 @@ func _practice_card(id: String) -> Control:
 ## The words of a course, each with a way back to the lesson that plays it.
 func _build_words() -> void:
 	_title.text = "Word list"
-	var data = Files.read_json("res://lessons/words_theory.json" if _course == "theory" else "res://lessons/words.json")
+	var data = Files.read_json("res://lessons/words%s.json" % {"theory": "_theory", "wall": "_wall"}.get(_course, ""))
 	_body.add_child(_button("Back to the lessons", open.bind("learn")))
 	for group: Dictionary in data["groups"]:
 		_body.add_child(_heading(group["name"]))
@@ -1052,7 +1255,7 @@ func _build_mods() -> void:
 	if App.engine.FULL:
 		add.add_child(_fill(_button("This project as a style", func(): _edit(App.library.save_style(App.project_name)))))
 	add.add_child(_fill(_button("Add a file", func():
-		Phone.pick("Add a screen, colors, lesson, style, sound or kit", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
+		Phone.pick("Add a screen, colors, lesson, style, sound, kit or wall", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
 	var more := _row()
 	_body.add_child(more)
 	if not Phone.on_phone():
@@ -1102,7 +1305,7 @@ func _import_mod(from: String) -> void:
 		return
 	var folder: String = Mods.folder_for(text)
 	if folder == "":
-		App.toast.emit("That is not a screen, colors, a lesson, a style, a sound or a kit.")
+		App.toast.emit("That is not a screen, colors, a lesson, a style, a sound, a kit or a wall.")
 		return
 	var ext := ".gd" if folder == "screens" else ".json"
 	Files.write_text("%s/%s/%s%s" % [App.mods.USER_DIR, folder, Files.safe_name(file.get_basename()).replace(" ", "_"), ext], text)
@@ -1187,6 +1390,16 @@ func _save_and_run() -> void:
 		if App.library.use_sound(name) if _edit_path.contains("/sounds/") else App.library.use_kit(name):
 			close()
 			App.toast.emit("\"%s\" is loaded." % name)
+	elif _edit_path.contains("/walls/"):
+		var wrong: Array = []
+		Wall.from_file(JSON.parse_string(text), wrong)
+		if not wrong.is_empty():
+			_on_problem(wrong[0])
+			return
+		close()
+		App.set_mode("wall")
+		App.wall.open("my:" + id, App.holds_music())
+		main.wall.show_start()
 	else:
 		App.changed.emit("mods")
 		open("learn")
@@ -1273,8 +1486,9 @@ func _toggle(text: String, key: String) -> Button:
 # ------------------------------------------------------------------ about
 
 func _build_about() -> void:
-	_body.add_child(_label("%s %s" % [Cfg.APP_NAME, Cfg.VERSION], false, 18))
-	_body.add_child(_label("A pocket studio you can take apart.", true, 14))
+	var head := Logo.new()
+	head.custom_minimum_size.y = 74
+	_body.add_child(head)
 	_body.add_child(_heading("David Amo"))
 	_body.add_child(_label("FAM's voice and drum, its factory sounds and its dice come from MY-FAM. The kicks, the rhythm makers and all the FX pads come from FM-KICK. Both are instruments by David Amo, free under the Mozilla Public License 2.0, and Sprocket keeps his files under that license. He used fast math by Charles Vestal.", false, 14))
 	_body.add_child(_row([

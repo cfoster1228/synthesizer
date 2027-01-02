@@ -1,0 +1,42 @@
+{
+	"name": "Drums through the wall",
+	"about": "LISTEN brings the drum machine here, and only what comes out of the wall is heard. Press PLAY",
+	"rows": [
+		["listen", "filter", "tide", "fold", "mix", "out"],
+		["clock", "rhythm", "level", "echo", "grains"]
+	],
+	"set": {
+		"listen.direct": 0.0,
+		"filter.cutoff": 0.55,
+		"filter.reso": 0.55,
+		"tide.intime": 1.0,
+		"tide.speed": 0.2857,
+		"fold.fold": 0.1,
+		"rhythm.hits": 0.1875,
+		"rhythm.of": 1.0,
+		"rhythm.turn": 0.2667,
+		"echo.time": 0.77,
+		"echo.again": 0.5,
+		"echo.mix": 1.0,
+		"grains.size": 0.35,
+		"grains.pitch": 1.0,
+		"grains.scatter": 0.2,
+		"mix.one": 0.85,
+		"mix.two": 0.7,
+		"mix.three": 0.55
+	},
+	"cables": [
+		"listen.sound > filter.in",
+		"tide.sine > filter.cutoff 45",
+		"filter.low > fold.in",
+		"fold.out > mix.one",
+		"clock.sixteenth > rhythm.next",
+		"listen.sound > level.in",
+		"rhythm.hit > level.by",
+		"level.out > echo.in",
+		"echo.out > mix.two",
+		"echo.echo > grains.in",
+		"grains.left > mix.three",
+		"mix.out > out.left"
+	]
+}

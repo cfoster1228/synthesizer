@@ -1,0 +1,85 @@
+{
+	"id": "wall_11_round",
+	"course": "wall",
+	"unit": "3 · Sounds from nothing",
+	"title": "Round in circles",
+	"minutes": 7,
+	"summary": "What happens when a sound is plugged into itself.",
+	"steps": [
+		{
+			"say": "A string is plucked once in every bar. Press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["scale", "minor pentatonic"],
+				["key", 4],
+				["tempo", 96],
+				["wall", {
+					"name": "Circles",
+					"rows": [["clock", "string", "mix", "out"], ["echo", "filter", "tide"]],
+					"set": {
+						"string.ring": 0.5, "string.bright": 0.85, "echo.time": 0.85, "echo.again": 0.0, "echo.mix": 1.0,
+						"mix.one": 0.8, "mix.two": 0.6, "filter.cutoff": 0.6, "filter.reso": 0.3, "tide.speed": 0.25,
+						"out.level": 0.9
+					},
+					"cables": [
+						"clock.bar > string.in",
+						"string.out > mix.one",
+						"mix.out > out.left"
+					]
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "And then nothing for a long time. Plenty of room."
+		},
+		{
+			"say": "Now build a circle. Out of MIX into In on ECHO, and Echo of ECHO into Two on MIX.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["mix.out > echo.in", "echo.echo > mix.two"]},
+			"controls": ["out:mix.out", "in:echo.in", "out:echo.echo", "in:mix.two"],
+			"after": "What comes out goes in again, a little softer each time."
+		},
+		{
+			"say": "Two on MIX says how much of it comes back. Turn it up until the echo hardly fades any more.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "mix.two", "above": 0.78},
+			"controls": ["knob:mix.two"],
+			"after": "Nearly for ever. If it ever gets too much, turn Two down: nothing here can break."
+		},
+		{
+			"say": "Whatever hangs in the circle works again in every round. Put the filter in: Echo into In on FILTER, and Band into Two on MIX.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["echo.echo > filter.in", "filter.band > mix.two"]},
+			"controls": ["out:echo.echo", "in:filter.in", "out:filter.band", "in:mix.two"],
+			"after": "Each echo has less of itself than the one before. That is how things sound when they go away."
+		},
+		{
+			"say": "And let a tide turn it: Sine of TIDE into Cutoff. No echo is like the last one now.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "tide.sine > filter.cutoff"},
+			"controls": ["out:tide.sine", "in:filter.cutoff"]
+		},
+		{
+			"say": "Turn Time on ECHO while it is ringing.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "echo.time", "moved": 0.12},
+			"controls": ["knob:echo.time"],
+			"after": "Everything that is on its way bends, like a tape that somebody holds with a thumb."
+		},
+		{
+			"say": "Around 1970 people in Jamaica began to play the mixing desk like this, and dub was born: a circle, a filter and a thumb. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

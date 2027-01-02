@@ -52,6 +52,9 @@ func _look() -> void:
 		for key in ["text", "caption", "title"]:
 			if key in c and c.get(key) is String:
 				_seen[String(c.get(key)).to_upper()] = true
+		if c == main.wall:
+			for m: Dictionary in App.wall.now()["mods"]:
+				_seen[App.Wall.title(m)] = true
 		if "names" in c and c.get("names") is PackedStringArray:
 			for n in c.get("names"):
 				_seen[String(n).to_upper()] = true
@@ -165,6 +168,8 @@ func _run() -> void:
 			if not lp.solved:
 				failures.append("%s step %d: %s (it says: %s)" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next")), lp.feedback])
 				stuck = true
+			if OS.get_cmdline_user_args().has("--listen") and String(l["course"]) == "wall":
+				print("    %s step %d  wall %s" % [l["id"], idx + 1, await _hear_wall()])
 			_look()
 			_check_words(lp, "%s step %d" % [l["id"], idx + 1])
 			if _album != "" and lp.step().get("wait", "next") is Dictionary:
@@ -308,6 +313,7 @@ func _solve(lp: Node) -> void:
 	await _solve_fam(w)
 	await _solve_studio(w)
 	await _solve_theory(lp, w)
+	await _solve_wall(w)
 	if w.has("playing") and App.engine.playing != bool(w["playing"]):
 		App.toggle_play()
 	if w.has("knob"):
@@ -772,6 +778,138 @@ func _solve_studio(w: Dictionary) -> void:
 			App.release("held%d" % i)
 	if (w.has("song_at") or w.has("any_song_at")) and not App.engine.playing:
 		App.toggle_play()
+
+
+## Where a socket or a knob of the wall is, once it has been brought into view:
+## "out:wave.saw", "in:filter.in", "knob:filter.cutoff", "mod:filter", "screen:steps".
+func _on_wall(what: String, along: Vector2 = Vector2(0.5, 0.5)) -> Vector2:
+	var v: Control = main.wall
+	var id := what.get_slice(":", 1).get_slice(".", 0)
+	var name := what.get_slice(":", 1).get_slice(".", 1)
+	if not v.in_view(id):
+		v.show_module(id)
+		for i in 400:
+			await _frames(1)
+			if v._want_x < 0.0:
+				break
+	match what.get_slice(":", 0):
+		"out": return v.socket_pos(id, "o", name)
+		"in": return v.socket_pos(id, "i", name)
+		"knob": return v.knob_pos(id, name)
+		"mod": return v.title_pos(id)
+	var r: Rect2 = v.screen_rect(id)
+	return r.position + r.size * along
+
+
+func _wall_finger(from: Vector2, to: Vector2, steps: int = 6) -> void:
+	main.wall._pointer(7, from, 0)
+	for i in steps:
+		main.wall._pointer(7, from.lerp(to, (i + 1.0) / steps), 1)
+		await _frames(1)
+	main.wall._pointer(7, to, 2)
+	await _frames(1)
+
+
+## The wall: cables are pulled, knobs turned and buttons pressed as a finger would.
+func _solve_wall(w: Dictionary) -> void:
+	var v: Control = main.wall
+	var wall = App.wall
+	for id: String in w.get("wall_mods", []):
+		if App.Wall.index_of(wall.now(), id) < 0:
+			main.panels.open("wall_add")
+			await _frames(2)
+			wall.add(App.Wall.kind_of(id))
+			main.panels.close()
+			await _frames(1)
+	if w.has("wall_mods"):
+		return                               # (whatever else the step asks for comes with the next round)
+	var cables: Array = w.get("wall_cable", []) if w.get("wall_cable", []) is Array else [w["wall_cable"]]
+	if int(w.get("wall_more", 0)) > cables.size():                  # "first this one, then that one"
+		cables = (App.hint.get("controls", []) as Array).filter(func(h: String) -> bool: return h.begins_with("out:")).map(func(h: String) -> String:
+			return h.trim_prefix("out:") + " > " + String(w["wall_cable"]).get_slice(" > ", 1))
+	if w.has("wall_mods") or cables.any(func(c: String) -> bool: return c.begins_with("tide2") and App.Wall.index_of(wall.now(), "tide2") < 0):
+		v._pointer(7, await _on_wall("mod:tide"), 0)
+		v._pointer(7, await _on_wall("mod:tide"), 2)
+		await _frames(1)
+		v._bubble.copy_btn.hit.emit()
+		await _frames(2)
+	for c: String in cables:
+		var from := c.get_slice(" > ", 0).replace("wave.*", "wave.saw").replace("clock.*", "clock.beat")
+		var to := c.get_slice(" > ", 1).replace("out.*", "out.left").replace("envelope.*", "envelope.gate")
+		if wall.has_cable(c):
+			continue
+		if v.in_view(from.get_slice(".", 0)) and v.in_view(to.get_slice(".", 0)):
+			var a := await _on_wall("out:" + from)
+			var b := await _on_wall("in:" + to)
+			await _wall_finger(a, b)
+		else:                                  # too far apart: a tap at each end
+			for end: String in ["out:" + from, "in:" + to]:
+				var at := await _on_wall(end)
+				v._pointer(7, at, 0)
+				v._pointer(7, at, 2)
+				await _frames(1)
+	for c: String in (w.get("wall_no_cable", []) if w.get("wall_no_cable", []) is Array else [w["wall_no_cable"]]):
+		var at := await _on_wall("in:" + c.get_slice(" > ", 1))
+		await _wall_finger(at, await _on_wall("mod:" + c.get_slice(" > ", 1).get_slice(".", 0)))
+	for k: String in w.get("wall_knobs", {}):
+		wall.set_knob(k.get_slice(".", 0), App.Wall.place_in(App.Wall.kind_of(k.get_slice(".", 0)), "knobs", k.get_slice(".", 1)), (float(w["wall_knobs"][k][0]) + float(w["wall_knobs"][k][1])) * 0.5)
+	if w.has("wall_knob"):
+		var k := String(w["wall_knob"][0] if w["wall_knob"] is Array else w["wall_knob"])
+		var at := await _on_wall("knob:" + k)
+		var down: bool = w.has("below") or (not w.has("above") and wall.knob(k) > 0.5)
+		for i in 12:                            # a little at a time, as far as it has to go
+			await _wall_finger(at, at + Vector2(0, 40.0 if down else -40.0))
+			if main.lessons.solved or main.lessons._knob_is(wall.knob(k), main.lessons._knob_then(k), w):
+				break
+	if w.has("wall_amount"):
+		var a := String(w["wall_amount"])
+		var at := await _on_wall("in:" + a)
+		if wall.sel_plug.is_empty():
+			v._pointer(7, at, 0)
+			v._pointer(7, at, 2)
+			await _frames(1)
+		var now: float = wall.amount(a.get_slice(".", 0), a.get_slice(".", 1))
+		if float(w.get("below", 0.0)) < 0.0:
+			v._bubble.turn_btn.hit.emit()
+		elif w.has("above") and w.has("below"):
+			wall.set_amount(a.get_slice(".", 0), a.get_slice(".", 1), (float(w["above"]) + float(w["below"])) * 0.5)
+		elif w.has("above"):
+			wall.set_amount(a.get_slice(".", 0), a.get_slice(".", 1), float(w["above"]) + 0.1)
+		else:
+			wall.set_amount(a.get_slice(".", 0), a.get_slice(".", 1), now + (0.25 if now < 0.5 else -0.25))
+	if w.has("wall_bars"):
+		await _wall_finger(await _on_wall("screen:steps", Vector2(0.06, 0.75)), await _on_wall("screen:steps", Vector2(0.94, 0.1)), 12)
+	for i in int(w.get("wall_lamps", 0)):
+		var at := await _on_wall("screen:steps", Vector2((i * 3 + 0.5) / 8.0, 0.93))
+		v._pointer(7, at, 0)
+		v._pointer(7, at, 2)
+	if w.has("wall_finger"):
+		v._pointer(7, await _on_wall("screen:finger", Vector2(0.3, 0.8)), 0)
+		for i in 60:
+			v._pointer(7, await _on_wall("screen:finger", Vector2(0.3 + 0.006 * i, 0.5 + 0.4 * sin(i * 0.2))), 1)
+			await get_tree().create_timer(0.03).timeout
+		v._pointer(7, await _on_wall("screen:finger"), 2)
+	if w.has("wall_check"):
+		v.tools["check"].hit.emit()
+	if w.has("wall_told"):
+		v._pointer(7, await _on_wall("mod:" + String(w["wall_told"])), 0)
+		v._pointer(7, await _on_wall("mod:" + String(w["wall_told"])), 2)
+	if w.has("wall_open"):
+		wall.open("dice")
+	if w.has("wall_on") and wall.is_on() != bool(w["wall_on"]):
+		await _secs(0.3)
+		App.stop()
+
+
+## How loud the wall is, and how bright, for a moment.
+func _hear_wall() -> String:
+	await _secs(0.4)
+	var high := 0.0
+	var until := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		high = maxf(high, App.engine.part_now[App.WALL_PART])
+	return "%.3f" % high
 
 
 ## The first knob that does something here.

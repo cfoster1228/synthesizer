@@ -1,0 +1,43 @@
+{
+	"name": "Bells in the hall",
+	"about": "One wave shakes another: that rings like metal. RHYTHM spreads five strokes over sixteen steps. Press PLAY",
+	"bpm": 92,
+	"key": 5,
+	"scale": "major pentatonic",
+	"rows": [
+		["clock", "rhythm", "dice", "scale", "wave", "level"],
+		["wave2", "envelope2", "level2", "envelope", "room", "out"]
+	],
+	"set": {
+		"rhythm.hits": 0.3125,
+		"rhythm.of": 1.0,
+		"dice.range": 0.8,
+		"dice.repeat": 0.35,
+		"wave.tune": 0.75,
+		"wave2.tune": 1.0,
+		"envelope2.attack": 0.0,
+		"envelope2.decay": 0.42,
+		"envelope.attack": 0.0,
+		"envelope.decay": 0.72,
+		"room.size": 0.78,
+		"room.mix": 0.45,
+		"level.level": 0.62
+	},
+	"cables": [
+		"clock.sixteenth > rhythm.next",
+		"rhythm.hit > dice.next",
+		"dice.value > scale.in",
+		"scale.out > wave.pitch",
+		"scale.out > wave2.pitch",
+		"rhythm.hit > envelope.hit",
+		"rhythm.hit > envelope2.hit",
+		"wave2.sine > level2.in",
+		"envelope2.out > level2.by",
+		"level2.out > wave.bell 55",
+		"wave.sine > level.in",
+		"envelope.out > level.by",
+		"level.out > room.in",
+		"room.left > out.left",
+		"room.right > out.right"
+	]
+}

@@ -1,0 +1,52 @@
+{
+	"name": "The wall plays itself",
+	"about": "CLOCK walks over eight steps, once for a bass and once for a tune. Press PLAY",
+	"bpm": 112,
+	"key": 9,
+	"scale": "minor",
+	"rows": [
+		["clock", "steps", "wave", "filter", "level", "mix"],
+		["envelope", "steps2", "string", "echo", "out"]
+	],
+	"set": {
+		"steps.range": 0.0,
+		"steps.bars": [0.0, 0.0, 1.0, 0.0, 0.714, 0.714, 0.429, 0.571],
+		"steps.lamps": "x.xx.xxx",
+		"steps2.range": 0.5,
+		"steps2.bars": [0.5, 0.643, 0.786, 1.0, 0.786, 0.643, 0.571, 0.286],
+		"steps2.lamps": "xx.xx.x.",
+		"wave.tune": 0.0,
+		"wave.fat": 0.3,
+		"filter.cutoff": 0.3,
+		"filter.reso": 0.45,
+		"envelope.attack": 0.0,
+		"envelope.decay": 0.4,
+		"envelope.sustain": 0.25,
+		"envelope.release": 0.2,
+		"string.ring": 0.62,
+		"string.bright": 0.75,
+		"echo.time": 0.85,
+		"echo.mix": 0.35,
+		"mix.one": 1.0,
+		"mix.two": 1.0,
+		"level.level": 1.0
+	},
+	"cables": [
+		"clock.eighth > steps.next",
+		"clock.bar > steps.start",
+		"steps.pitch > wave.pitch",
+		"steps.gate > envelope.gate",
+		"wave.saw > filter.in",
+		"envelope.out > filter.cutoff 50",
+		"filter.low > level.in",
+		"envelope.out > level.by",
+		"level.out > mix.one",
+		"clock.sixteenth > steps2.next",
+		"clock.bar > steps2.start",
+		"steps2.pitch > string.pitch",
+		"steps2.gate > string.in",
+		"string.out > echo.in",
+		"echo.out > mix.two",
+		"mix.out > out.left"
+	]
+}

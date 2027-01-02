@@ -10,11 +10,12 @@ manual is the reference for when you want to look something up.
 │ SYNTH │  notes strip: what you play, or the lesson teacher   │  REC  │
 │ DRUM  ├───────────────────────┬──────────────────────────────┤  PLAY │
 │ FAM   │        screen         │   page  page  page  page     │  STOP │
-│ SEQ   │ (tap it for visuals)  │   knob  knob  knob  knob     │  LOOP │
-│ SONG  ├───────────────────────┴──────────────────────────────┤ CLICK │
-│ TAPE  │  a row of controls that changes with the mode        │ tempo │
-│ FX    ├──────────────────────────────────────────────────────┤  MENU │
-│ MIX   │  keys, pads, steps, the song, or the faders          │       │
+│ WALL  │ (tap it for visuals)  │   knob  knob  knob  knob     │  LOOP │
+│ SEQ   ├───────────────────────┴──────────────────────────────┤ CLICK │
+│ SONG  │  a row of controls that changes with the mode        │ tempo │
+│ TAPE  ├──────────────────────────────────────────────────────┤  MENU │
+│ FX    │  keys, pads, steps, the song, or the faders          │       │
+│ MIX   │                                                      │       │
 └───────┴──────────────────────────────────────────────────────┴───────┘
 ```
 
@@ -37,9 +38,10 @@ twice more leaves the app, so an accidental swipe while playing does nothing.
 
 ## How it fits together
 
-Everything you play is one of eight **parts**: the drums, four note tracks
-(**A, B, C, D**), FAM's voice, its kick, and your own hands on the keys. The
-drums, the tracks and FAM live in **patterns** of one, two or four bars.
+Everything you play is one of nine **parts**: the drums, four note tracks
+(**A, B, C, D**), FAM's voice, its kick, the wall, and your own hands on the
+keys. The drums, the tracks and FAM live in **patterns** of one, two or four
+bars. The **wall** is an instrument you plug together yourself.
 **SONG** strings patterns into a whole piece, **MIX** has a fader for every
 part. The **tape** is the other way to work: it records what you hear, layer on
 layer, like a cassette recorder. Use either, or both.
@@ -47,7 +49,7 @@ layer, like a cassette recorder. Use either, or both.
 Not sure where to begin? **MENU, Styles** opens finished little pieces, from
 jungle to trance. Take one apart.
 
-## The eight modes
+## The nine modes
 
 ### SYNTH: play and shape sounds
 
@@ -264,6 +266,88 @@ knob on the MAKER page to choose one; the other three shape it.
 | Bits | Counts in binary: every number is a rhythm |
 | Rolls | A steady beat with a drum roll in it |
 
+### WALL: modules and cables
+
+Here the instrument doesn't exist until you build it. Small boxes, each with one
+job, hang in two rows, and cables carry the sound itself from one to the next. The
+course *The wall* (MENU, Lessons) starts with the first cable.
+
+- **Plug**: drag from one socket to another, or tap one and then the other. Something
+  comes out of the sockets on a light field, and something goes into the dark ones. An
+  output can feed many cables, an input takes one.
+- **Pull out**: drag a plug away and let go beside the sockets. Let go on another one,
+  and it moves there.
+- **Tap a plug** for its slider: how strongly this cable pulls. Left of the middle, or
+  with **+ / -**, it pulls the other way, and the cable is striped.
+- **Knobs**: drag up and down. One that is only on or off takes a tap.
+- **Tap a module's name** to read what it is for, to COPY it or to REMOVE it. **Hold the
+  name** to lift the module off and hang it somewhere else.
+- **Slide** the wall with a finger beside the sockets, **two fingers** bring it closer, two
+  quick taps show all of it.
+
+Colors help the eye: **red** is sound, **green** which note, **yellow** when, **blue** a
+slow movement. They are not a rule. Every cable fits every socket, circles too.
+
+| Button | |
+|---|---|
+| ADD | All the modules there are |
+| WALLS | Sixteen ready-made walls to take apart, an empty one, and your own. In an empty project they bring their tempo and key along; where there is music already, they join in at yours. *Keep the wall you have now* gives yours a name; it is a text file under MENU, Mods |
+| CHECK | Follows the cables back from OUT and says in words why nothing is heard |
+| UNDO | Takes back cables, knobs, modules, and whole walls |
+| POWER | The wall on or off. A wall can sound without anybody playing it: then STOP, while no music plays, turns it off as well |
+| KEYS | Shows the keys, which play the wall here, and OCT + and OCT - |
+
+| Who plays | |
+|---|---|
+| NOTES | The keys, or a track of SEQ, or FAM: which note, how long, how hard. Its round plate is a key too |
+| CLOCK | Bars, beats, eighths and sixteenths, while PLAY is on, or always |
+| STEPS | Eight notes in a row. Drag the bars, tap the lamps |
+| RHYTHM | So many hits over so many steps, as evenly as possible |
+| DIVIDE | Every second blip, every fourth, or as few as you like |
+| HITS | What the drum machine plays, a socket for every pad |
+
+| What sounds | |
+|---|---|
+| WAVE | Sine, saw and square at once. *Bend* makes vibrato, *Bell* metal |
+| NOISE | A hiss, the sea, and crackling |
+| STRING | Plucked by a gate, rubbed by any sound |
+| DRUM, SAMPLE | A drum of the kit; one of your recordings, or a piece of it |
+| LISTEN | Any other part of Sprocket, or the tape. With *Direct* off it is only heard through the wall |
+
+| What shapes it | |
+|---|---|
+| LEVEL | A door for sound. Whatever goes into *By* opens it |
+| FILTER | Takes highs or lows away, or all but the middle |
+| FOLD | Makes plain waves rich |
+| TIMES | Two sounds multiplied: clangs and robots |
+| MOUTH | Aah, eh, ee, oh, ooh |
+
+| What moves it | |
+|---|---|
+| ENVELOPE | A hill for every note, or for every blip at *Hit* |
+| TIDE | A wave too slow to hear, free or in time with the music |
+| FINGER | A field to draw on |
+| TILT | How you hold the phone, and how you shake it. On a computer the mouse does it |
+
+| Chance and rules | |
+|---|---|
+| DICE | A number by chance at every blip. *Repeat* makes it remember the last eight; *Coin* lets some blips through |
+| SCALE | Moves anything to the nearest note of the key |
+| CHORD | One note in, four notes of a chord out. Each wants a WAVE of its own |
+| SLIDE | Nothing may jump |
+| PLUS, ABOVE, SWITCH | Adds and moves; a wave becomes a rhythm; one guest speaks at a time |
+
+| Where it goes | |
+|---|---|
+| ECHO, ROOM, CHORUS | In time with the music; from a cupboard to a cathedral; one becomes many |
+| GRAINS | Cuts the sound into crumbs. *Freeze* holds the last moment |
+| MIX, SCOPE | Four in, one out; a picture of what runs through a cable |
+| CODE | A module you write yourself, as a formula. The panel has eight to begin with |
+| OUT | The way to your ears. There is one, and it stays |
+
+The wall belongs to the project like everything else. It has a fader in MIX, a button in
+every section of SONG, its own file when you export every part, and REC records it.
+
 ### SEQ: note patterns
 
 Four tracks, **A to D**, each with a sound of its own. **TRACK** goes to the
@@ -335,7 +419,7 @@ Tap a block to work on it. PLAY plays the song from there.
 
 | Control | What it does |
 |---|---|
-| DRUMS, A to D, FAM, KICK | Who plays in this section. Dark ones rest |
+| DRUMS, A to D, FAM, KICK, WALL | Who plays in this section. Dark ones rest |
 | ADD, COPY, DELETE, arrows | New section, the same again, away with it, earlier or later |
 | NAME | Its name, and everything about its end |
 | LOOP | Stay in the chosen section |
@@ -433,7 +517,7 @@ RISER, then CUT, then BOOM on the "one": that's a drop.
 
 ### MIX: balance
 
-A fader for each of the eight parts, and one for each tape track. Tap a name to
+A fader for each of the nine parts, and one for each tape track. Tap a name to
 mute it. The picture shows the stage from the hall: left and right, near and
 far, how wide and how loud.
 
@@ -448,7 +532,7 @@ far, how wide and how loud.
 
 | Page | |
 |---|---|
-| **Lessons** | Five courses: *Play*; *Music theory*, with [practice rounds](#practice-rounds); *Talk about sound*; *The genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Two of them have a word list. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Lessons** | Six courses: *Play*; *Music theory*, with [practice rounds](#practice-rounds); *The wall*; *Talk about sound*; *The genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Three of them have a word list; the one of *The wall* says what its modules are called elsewhere. Starting a lesson saves what you were working on and plays in a fresh project |
 | **Styles** | 24 small finished pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and a pop tune for two bees. Your project can be written down as one too |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
 | **Export** | A finished stereo WAV: the song from SONG, the loop (as many rounds as you choose) or, with LOOP off, the whole tape. For other music programs also every part as its own WAV, in one zip, and the notes as a MIDI file. On a phone, **Share** passes it to any other app |
@@ -520,8 +604,9 @@ What the maps show, and where it comes from: [Know the genres](GENRES.md).
 | Q W E R T Y, A S D F G H | The twelve pads, in FX mode. B turns to the other twelve |
 | Space / Enter / Backspace | Play or stop / record / stop, twice to rewind |
 | Tab | Next knob page |
-| Left / Right | Choose a knob. Up / Down turns it |
-| Ctrl+Z, Ctrl+Y | Take back, and do again: patterns, dice, the last take |
+| Left / Right | Choose a knob. Up / Down turns it. In WALL they are those of the module whose name you tapped |
+| Ctrl+Z, Ctrl+Y | Take back, and do again: patterns, dice, the wall, the last take |
+| Delete | In WALL: the chosen module or cable |
 | Ctrl+C, Ctrl+V | Copy and paste a pattern |
 | Esc | Silence everything |
 | F11 | Full screen |
@@ -549,9 +634,15 @@ or press PLAY; it takes the sound back when the other app lets go.
 there. The editor checks a screen before running it and says if something is
 wrong.
 
+**The wall is silent.** CHECK says why. Most of the time nobody opens a LEVEL
+(nothing plays NOTES, or PLAY is off), or nothing is plugged into OUT.
+
+**Something hums and won't stop.** That is the wall. Press STOP once more, or
+POWER in WALL.
+
 **"The fast sound engine could not be loaded"** (in Set-up, on a computer).
 Sprocket then plays through its original engine, written in GDScript: five
-ways of making sounds, one note track, drums and tape, but no SONG, FAM,
+ways of making sounds, one note track, drums and tape, but no WALL, SONG, FAM,
 styles or FX pads. See
 [DESIGN.md](DESIGN.md#the-two-sound-engines) for which systems have a
 compiled one.

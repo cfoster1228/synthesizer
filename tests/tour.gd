@@ -6,7 +6,8 @@ extends "res://tests/studio.gd"
 ##   godot --path . -- --tour=/tmp/shots:input,files         only those checks
 ##                                       (input, studio, sound, strip, pointers, exercise, files, speed, shots,
 ##                                       monkey: a minute of taps without a plan,
-##                                       rooms: the pictures of version 0.3, road: every step of that course)
+##                                       rooms: the pictures of version 0.3, road: every step of that course,
+##                                       readme: the pictures for docs/phone.png and docs/layout.png)
 ##   ... --phone=2424x1080@420,130                           in the phone layout
 
 const Theory = preload("res://core/music/theory.gd")
@@ -39,6 +40,8 @@ func _run() -> void:
 		await check_input()
 	if parts.has("studio"):
 		await check_studio()
+	if parts.has("fingers_wall"):
+		await check_wall()
 	if parts.has("hardware"):
 		await check_hardware()
 	if parts.has("monkey"):
@@ -70,12 +73,18 @@ func _run() -> void:
 		await _tricks_shots()
 	if parts.has("plugs"):
 		await _plugs_shots()
+	if parts.has("wall"):
+		await _wall_shots()
+	if parts.has("walls"):
+		await _ready_walls()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
 		await _studio_shots()
 	if parts.has("maps"):
 		await _genre_shots()
+	if parts.has("readme"):
+		await _readme_shots()
 	if parts.has("shots"):
 		await _shots()
 	for s in Draw.trimmed:
@@ -834,6 +843,167 @@ func _tricks_shots() -> void:
 
 
 ## The patch bay of a sound.
+## The wall in all its states.
+func _wall_shots() -> void:
+	App.new_project()
+	App.set_mode("wall")
+	main.info._toast_until = 0
+	await wait(0.4)
+	await _shot("wall_first")
+	App.press("t", 57)
+	await wait(0.5)
+	await _shot("wall_played")
+	App.release("t")
+	App.wall.sel = "filter"
+	main.wall._show_bubble()
+	main.wall._mods["filter"].queue_redraw()
+	await wait(0.2)
+	await _shot("wall_bubble")
+	App.wall.sel = ""
+	App.wall.sel_plug = ["filter", "cutoff"]
+	main.wall._show_bubble()
+	main.wall._cables.queue_redraw()
+	await wait(0.2)
+	await _shot("wall_plug")
+	App.wall.sel_plug = []
+	App.wall.armed = ["wave", "o", "square"]
+	main.wall._show_bubble()
+	await wait(0.2)
+	await _shot("wall_armed")
+	App.wall.armed = []
+	main.wall._check()
+	await wait(0.2)
+	await _shot("wall_check")
+	main.wall._say_nothing()
+	main.wall.show_keys(true)
+	await wait(0.3)
+	await _shot("wall_keys")
+	main.wall.show_keys(false)
+	App.settings.erase("wall_keys")
+	main.panels.open("wall_add")
+	await wait(0.3)
+	await _shot("wall_add")
+	main.panels.open("walls")
+	await wait(0.3)
+	await _shot("wall_list")
+	main.panels.close()
+	App.wall.clear()
+	var row := 0
+	for kind: String in App.Wall.ORDER:
+		if kind != "out":
+			App.wall.add(kind, row)
+			row = 1 - row
+	App.wall.sel = ""
+	main.wall._show_bubble()
+	App.toggle_play()
+	for i in 8:
+		main.wall._slide_to(Vector2(i * main.wall._room().x * 0.95, 0))
+		await wait(0.2)
+		await _shot("wall_all_%d" % i)
+	App.stop()
+	App.wall.open("dice")
+	App.toggle_play()
+	for look in ["daylight", "terminal"]:
+		App.set_theme(look)
+		await wait(0.6)
+		await _shot("wall_" + look)
+	App.set_theme("dusk")
+	App.stop()
+	App.wall.add("code")
+	App.wall.sel = "code"
+	main.panels.open("wall_code")
+	await wait(0.3)
+	await _shot("wall_code")
+	main.panels.close()
+	App.new_project()
+
+
+## Every wall that comes with Sprocket, running.
+func _ready_walls() -> void:
+	App.new_project()
+	App.set_mode("wall")
+	for w: Dictionary in App.wall.list():
+		if w["mine"]:
+			continue
+		App.wall.open(w["id"])
+		main.info._toast_until = 0
+		if w["id"] != "drone" and w["id"] != "rain":
+			App.toggle_play()
+		App.press("t", 60)
+		await wait(1.3)
+		await _shot("ready_%s" % w["id"])
+		App.release("t")
+		App.stop()
+	App.new_project()
+
+
+## What the README shows: a sound, a beat, a song, a wall, the mixer, the pads, FAM and a lesson.
+func _readme_shots() -> void:
+	App.library.apply_style(App.library.find_style("storm"))
+	App.set_mode("synth")
+	App.library.use_sound("Super Saw")
+	App.set_octave(4)
+	App.press("t", 64)
+	App.press("y", 67)
+	App.press("u", 71)
+	main.info._toast_until = 0
+	await wait(0.5)
+	await _shot("readme_1_synth")
+	App.release_all()
+	App.library.apply_style(App.library.find_style("storm"))
+	main.info._toast_until = 0
+	App.toggle_play()
+	App.set_mode("drum")
+	main._set_big(true)
+	await wait(0.6)
+	await _shot("readme_2_drum")
+	main._set_big(false)
+	App.stop()
+	App.set_mode("song")
+	App.toggle_play()
+	App.engine.seek(int(24 * 16 * App.engine.samples_per_step()))
+	await wait(1.3)
+	await _shot("readme_3_song")
+	App.set_mode("mix")
+	App.set_page(3)
+	App.select_part(2)
+	await wait(0.7)
+	await _shot("readme_5_mix")
+	App.set_mode("fx")
+	App.set_fx_bank(1)
+	App.fx_pad("t", 0)
+	await wait(0.6)
+	await _shot("readme_6_fx")
+	App.fx_release("t")
+	App.set_fx_bank(0)
+	App.new_project()
+	App.set_mode("wall")
+	App.wall.open("big")
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(1.6)
+	await _shot("readme_4_wall")
+	App.new_project()
+	App.dice = App.Dice.new(5)
+	App.roll("groove")
+	App.set_mode("fam")
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(1.0)
+	await _shot("readme_7_fam")
+	App.stop()
+	await main.lessons.start("theory_11_tune")
+	main.lessons._enter(3)
+	main.info._toast_until = 0
+	await wait(0.8)
+	await _shot("readme_8_lesson")
+	main.lessons.stop()
+	main.panels.open("about")
+	await wait(0.3)
+	await _shot("readme_about")
+	main.panels.close()
+
+
 func _plugs_shots() -> void:
 	App.new_project()
 	App.set_mode("synth")

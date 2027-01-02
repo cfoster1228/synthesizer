@@ -1,0 +1,37 @@
+{
+	"groups": [
+		{"name": "On the wall", "words": [
+			{"word": "Module", "means": "One box with one job. A wall is made of them.", "lesson": "wall_01_first_cable"},
+			{"word": "Output", "means": "A socket on a light field: something comes out of it, and it may feed many cables.", "lesson": "wall_01_first_cable"},
+			{"word": "Input", "means": "A dark socket: something goes in. It takes one cable.", "lesson": "wall_01_first_cable"},
+			{"word": "Patch", "means": "All the cables of a wall together, and also the sound they make. People write them down like recipes.", "lesson": "wall_13_yours"},
+			{"word": "Gate", "means": "A signal that is either on or off: on for as long as a key is down.", "lesson": "wall_02_door"},
+			{"word": "Pitch", "means": "Which note, as a height. In the boxes of the real world one octave is one volt.", "lesson": "wall_02_door"},
+			{"word": "Amount", "means": "How strongly a cable pulls, and which way.", "lesson": "wall_04_taking_away"}
+		]},
+		{"name": "What others call it", "words": [
+			{"word": "WAVE", "means": "An oscillator, or VCO.", "lesson": "wall_01_first_cable"},
+			{"word": "LEVEL", "means": "An amplifier, or VCA.", "lesson": "wall_02_door"},
+			{"word": "ENVELOPE", "means": "The same, or ADSR: attack, decay, sustain, release.", "lesson": "wall_03_hills"},
+			{"word": "FILTER", "means": "The same, or VCF. Reso is resonance.", "lesson": "wall_04_taking_away"},
+			{"word": "TIDE", "means": "An LFO, a low frequency oscillator.", "lesson": "wall_05_tides"},
+			{"word": "STEPS", "means": "A step sequencer.", "lesson": "wall_06_by_itself"},
+			{"word": "DICE", "means": "Random voltage, or sample and hold. With Repeat it is what people call a Turing machine.", "lesson": "wall_07_luck"},
+			{"word": "SCALE", "means": "A quantizer.", "lesson": "wall_07_luck"},
+			{"word": "RHYTHM", "means": "A Euclidean sequencer.", "lesson": "wall_08_circles_of_hits"},
+			{"word": "DIVIDE", "means": "A clock divider."},
+			{"word": "SLIDE", "means": "Portamento, slew or lag."},
+			{"word": "FOLD", "means": "A wavefolder."},
+			{"word": "TIMES", "means": "A ring modulator."},
+			{"word": "GRAINS", "means": "Granular synthesis."},
+			{"word": "PLUS, ABOVE", "means": "Helpers: a mixer with an offset, and a comparator."}
+		]},
+		{"name": "What you can do with it", "words": [
+			{"word": "Vibrato", "means": "A tide on the pitch.", "lesson": "wall_05_tides"},
+			{"word": "Tremolo", "means": "A tide on the loudness.", "lesson": "wall_05_tides"},
+			{"word": "FM", "means": "One wave shakes another, as fast as a note: bells and electric pianos.", "lesson": "wall_10_bells"},
+			{"word": "Feedback", "means": "Something is plugged into itself and goes round.", "lesson": "wall_11_round"},
+			{"word": "Self-playing", "means": "Also called generative: the wall goes on without you, and never quite repeats itself.", "lesson": "wall_07_luck"}
+		]}
+	]
+}

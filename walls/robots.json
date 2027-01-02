@@ -1,0 +1,44 @@
+{
+	"name": "Robots in a choir",
+	"about": "A saw learns to speak, and TIMES gives it a cold. Turn Size for a child or a giant. Press PLAY",
+	"bpm": 100,
+	"key": 7,
+	"scale": "minor",
+	"rows": [
+		["clock", "steps", "wave", "mouth", "times", "level"],
+		["dice", "wave2", "envelope", "chorus", "out"]
+	],
+	"set": {
+		"steps.range": 0.0,
+		"steps.bars": [0.0, 0.286, 0.571, 0.286, 0.714, 0.571, 0.286, 0.0],
+		"steps.lamps": "xxx.xxx.",
+		"wave.tune": 0.25,
+		"wave.fat": 0.3,
+		"wave2.tune": 0.1042,
+		"dice.range": 1.0,
+		"dice.repeat": 0.5,
+		"mouth.vowel": 0.5,
+		"envelope.attack": 0.12,
+		"envelope.sustain": 0.8,
+		"envelope.release": 0.2,
+		"level.level": 1.0,
+		"chorus.mix": 0.5,
+		"out.level": 1.0
+	},
+	"cables": [
+		"clock.eighth > steps.next",
+		"clock.bar > steps.start",
+		"steps.pitch > wave.pitch",
+		"wave.saw > mouth.in",
+		"clock.eighth > dice.next",
+		"dice.smooth > mouth.vowel 50",
+		"mouth.out > times.one",
+		"wave2.square > times.two",
+		"times.out > level.in",
+		"steps.gate > envelope.gate",
+		"envelope.out > level.by",
+		"level.out > chorus.in",
+		"chorus.left > out.left",
+		"chorus.right > out.right"
+	]
+}

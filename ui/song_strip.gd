@@ -107,7 +107,6 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var chain: Array = App.song["chain"]
 	var widths := _widths()
-	var dark := App.color("button_text_on")
 	Draw.box(self, Rect2(Vector2.ZERO, size), App.color("panel_lo"), 10.0)
 	var x := 4.0 - _scroll
 	var bar: float = App.engine.pos / (App.engine.samples_per_step() * Cfg.STEPS)
@@ -125,7 +124,9 @@ func _draw() -> void:
 		@warning_ignore("integer_division")
 		tint = tint.darkened(0.12 * (int(s["pat"]) / 4))
 		var chosen: bool = i == App.sel_section
-		Draw.box(self, r, tint.darkened(0.0 if chosen else 0.22), 8.0, 3.0 if chosen else 0.0, App.color("label"))
+		tint = tint.darkened(0.0 if chosen else 0.22)
+		var dark: Color = App.ink(App.color("button_text_on"), tint)
+		Draw.box(self, r, tint, 8.0, 3.0 if chosen else 0.0, App.color("label"))
 		var inside: bool = App.engine.song_on and bar >= start and bar < start + of and (App.engine.playing or chosen)
 		if inside:
 			var part := (bar - start) / of
@@ -138,7 +139,13 @@ func _draw() -> void:
 		var off: Array = s["off"]
 		var q := 0
 		for part in Chain.SECTION_PARTS:
-			var empty := Patterns.drums_empty(pat) if part == 0 else (Patterns.lane_empty(pat, part - 1) if part < 5 else _fam_quiet(pat, part - 5))
+			var empty := true
+			if part == App.WALL_PART:
+				empty = not App.wall.plays()
+			elif part == 0:
+				empty = Patterns.drums_empty(pat)
+			else:
+				empty = Patterns.lane_empty(pat, part - 1) if part < 5 else _fam_quiet(pat, part - 5)
 			if empty:
 				continue
 			var p := r.position + Vector2(11.0 + q * 11.0, 50.0)

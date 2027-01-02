@@ -49,6 +49,7 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 | **The ruler** | A strip to slide on instead of keys: one tone without gaps, vibrato at the upper edge, and numbers instead of note names |
 | **DRUM** | 14 kits out of 40 kinds of drum, patterns of up to four bars with accents, rolls, chance and swing, and rhythm makers |
 | **FAM** | A second synth voice and a kick, by David Amo: draw notes, loudness, repeats and chance with a finger, plug in patch cables, or roll the dice |
+| **WALL** | An instrument you build yourself: 36 kinds of modules in two rows, joined by cables that carry the sound. Sixteen ready-made walls to take apart, and CODE, a module you write as a formula |
 | **SEQ** | Four note tracks with chords, accents and slides, a big grid to draw in that knows the chord of every moment, the same as sheet music, and CATCH, which writes down what you play and how you turn the knobs |
 | **SONG** | Patterns in a row, with parts that rest, filters that open, fills and builds in between |
 | **TAPE** | Four tracks: record, layer, undo a take, loop a section or run straight on. And the old tricks: backwards, half speed, double speed, fades, copies, four tracks bounced onto one |
@@ -58,9 +59,10 @@ The first run opens the lesson list. Lesson 1 takes three minutes.
 | **Styles** | 24 finished little pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and one pop tune played by two bees |
 | **Lessons** | Twenty-nine interactive lessons, from "what is a note" to a finished, exported song |
 | **Music theory** | A second course, twenty-seven lessons: reading rhythms and notes, why some notes get along, keys and moods, chords that move, and writing tunes of your own, with a coach who listens. And six kinds of practice rounds for eyes, ears and fingers, with new questions every time |
-| **Talk about sound** | A third one, thirteen short listening lessons: compare two versions, learn the word for the difference |
-| **Know the genres** | A fourth one, fifteen lessons on how songs are put together: maps of whole tracks to play, tap and rebuild, for atmospheric breakcore and six styles around it |
-| **Jungle to trance** | A fifth one, twenty-three lessons with your hands on the controls: from the chopped break to the storm lead, then through house, acid and techno, and at the end your own track |
+| **The wall** | A third one, thirteen lessons: from the first cable to a wall that plays by itself, drums from nothing, bells, and echoes that go round in circles |
+| **Talk about sound** | A fourth one, thirteen short listening lessons: compare two versions, learn the word for the difference |
+| **Know the genres** | A fifth one, fifteen lessons on how songs are put together: maps of whole tracks to play, tap and rebuild, for atmospheric breakcore and six styles around it |
+| **Jungle to trance** | A sixth one, twenty-three lessons with your hands on the controls: from the chopped break to the storm lead, then through house, acid and techno, and at the end your own track |
 | **Theory on screen** | The strip along the top names every note, interval and chord you play |
 | **Mods** | Every screen is a small script you can replace, right on the phone; colors, lessons, sounds, kits and whole pieces of music are plain text files |
 | **Home-made controllers** | An ESP32 with four knobs, or wires in a row of bananas, can play it over Wi-Fi. MIDI keyboards work on a computer |
@@ -75,7 +77,7 @@ keyboard.
 - [Music theory handbook](docs/THEORY.md): the reference that goes with the lessons
 - [Words for sound](docs/SOUND_WORDS.md): the vocabulary of *Talk about sound*, and how to give a note
 - [Know the genres](docs/GENRES.md): the styles of the two genre courses side by side, their layers, lengths and sources
-- [Modding guide](docs/MODDING.md): write your own screens, colors, lessons, sounds and styles
+- [Modding guide](docs/MODDING.md): write your own screens, colors, lessons, sounds, styles and walls
 - [Controllers you build yourself](hardware/README.md): sketches for an ESP32 and the words Sprocket understands
 - [Design notes and roadmap](docs/DESIGN.md): how it is built, what was tested, what comes next
 
@@ -88,8 +90,9 @@ core/            the instrument: song, modes, files
   music/         scales and chords, notes on paper, the tune coach, practice rounds
 ui/              the on-screen device and the lesson player
 mods/            the built-in screens and color themes (copy these!)
-lessons/         five courses, one file per lesson; songs.json and audio/ are what two of them play
+lessons/         six courses, one file per lesson; songs.json and audio/ are what two of them play
 styles/          24 pieces of music as text, for MENU, Styles and the course Jungle to trance
+walls/           sixteen walls of modules and cables, as text, for WALLS in WALL
 native/          the sound engine in C; native/amo is David Amo's code
 addons/          the same engine, compiled
 android/         icon, signing key, and the virtual-phone test
@@ -102,7 +105,8 @@ tests/           automatic checks (see docs/DESIGN.md)
 
 GitHub builds it: open **Actions**, **Android app**, **Run workflow**. After
 about ten minutes the finished `sprocket.apk` is at the bottom of that run's
-page, tried out on a virtual phone.
+page, tried out on a virtual phone. Pushing to a branch named after a version,
+like `v0.7`, does the same.
 
 Or on a computer: in Godot, **Project, Export, Android**. Godot needs its
 Android export set up once

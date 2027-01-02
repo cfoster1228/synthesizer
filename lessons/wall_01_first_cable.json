@@ -1,0 +1,83 @@
+{
+	"id": "wall_01_first_cable",
+	"course": "wall",
+	"unit": "1 · Cables",
+	"title": "The first cable",
+	"minutes": 5,
+	"summary": "Nothing hums until you connect it.",
+	"steps": [
+		{
+			"say": "In SYNTH the way a sound takes is built in. On the wall you lay it yourself, cable by cable. Two modules hang here: WAVE hums all the time, OUT leads to your ears. Nothing joins them, so it is silent.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["wall", {"name": "First cable", "rows": [["wave", "out"], []], "set": {"out.level": 0.6}, "cables": []}]
+			],
+			"controls": ["mod:wave", "mod:out"]
+		},
+		{
+			"say": "Every ring is a socket. Something comes out of the ones on a light field, and something goes into the dark ones. Press on Saw, pull the cable over to Left on OUT, and let go.",
+			"wait": {"wall_cable": "wave.saw > out.left"},
+			"controls": ["out:wave.saw", "in:out.left"],
+			"after": "A saw wave: loud, buzzing, and it never stops by itself. The wall does what its cables say, no more and no less."
+		},
+		{
+			"say": "Turn Tune on WAVE: drag it up or down.",
+			"wait": {"wall_knob": "wave.tune"},
+			"controls": ["knob:wave.tune"],
+			"after": "At the start it swings 262 times in a second. Faster is higher, slower is lower."
+		},
+		{
+			"say": "Now from Sine to Left. An input takes one cable only, so the old one makes way.",
+			"wait": {"wall_cable": "wave.sine > out.left"},
+			"controls": ["out:wave.sine", "in:out.left"],
+			"after": "Round and soft. A sine is the plainest tone there is."
+		},
+		{
+			"say": "There is a second way to plug, good when the sockets are far apart: tap one, then the other. Tap Square, then Left.",
+			"wait": {"wall_cable": "wave.square > out.left"},
+			"controls": ["out:wave.square", "in:out.left"],
+			"after": "Hollow, like a clarinet. One wave, three ways to come out of it."
+		},
+		{
+			"say": "An output can feed as many cables as you like, and OUT has two ears. Run Saw into Right.",
+			"wait": {"wall_cable": "wave.saw > out.right"},
+			"controls": ["out:wave.saw", "in:out.right"],
+			"after": "With headphones on, each ear has a wave of its own."
+		},
+		{
+			"say": "Out with both of them: drag the plug at Left away and let go where there is no socket. Then the one at Right.",
+			"wait": {"wall_no_cable": ["* > out.left", "* > out.right"]},
+			"controls": ["in:out.left", "in:out.right"],
+			"after": "Silence. You can't break anything here, and UNDO brings back whatever you took away."
+		},
+		{
+			"say": "When you hear nothing and don't know why, ask CHECK. It walks back from OUT along the cables until it finds the gap.",
+			"wait": {"wall_check": true},
+			"controls": ["wall_check"],
+			"after": "Remember that button. It has patience."
+		},
+		{
+			"say": "The colors help your eyes: red is sound, green is which note, yellow is when, blue is a slow movement. But every cable fits every socket, and the odd ones are often the best. Any red one into OUT, please.",
+			"wait": {"wall_cable": "wave.* > out.*"},
+			"otherwise": {"cables": ["wave.sine > out.left"]},
+			"controls": ["out:wave.sine", "out:wave.saw", "out:wave.square"],
+			"after": "There it is again."
+		},
+		{
+			"say": "A hum that never ends can be a nuisance. When no music plays, STOP turns the whole wall off, and POWER brings it back. Press STOP.",
+			"wait": {"wall_on": false},
+			"controls": ["stop"],
+			"after": "Quiet. In the next lesson the wall learns to wait for you."
+		}
+	]
+}

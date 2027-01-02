@@ -1,4 +1,6 @@
-"""Draws Sprocket's app icon: a toothed wheel with a wave cut through it.
+"""Draws Sprocket's app icon: a toothed wheel, and in it two sockets with a cable that
+hangs between them. That it smiles was an accident, and the reason to keep it.
+The same sign inside the app is drawn by logo() in ui/draw.gd.
 Run it again after changing anything:  python3 android/icons/draw_icons.py
 Needs: pip install cairocffi"""
 import math, os
@@ -20,12 +22,18 @@ def wheel(c, r):
     c.close_path()
 
 
-def wave(c, half, amp):
-    n = 80
-    for i in range(n + 1):
-        x = -half + 2 * half * i / n
-        y = -amp * math.sin(2 * math.pi * i / n) * math.cos(math.pi * (i / n - 0.5)) ** 0.6
-        (c.move_to if i == 0 else c.line_to)(x, y)
+def cable(c, r, ink):
+    """Two sockets and a cable that hangs between them."""
+    x, y = r * 0.25, -r * 0.13
+    c.set_line_width(r * 0.13)
+    c.set_source_rgb(*(ink or CORAL))
+    c.move_to(-x, y)
+    c.curve_to(-x * 0.9, r * 0.44, x * 0.9, r * 0.44, x, y)
+    c.stroke()
+    for s in (-1, 1):
+        c.arc(s * x, y, r * 0.125, 0, 2 * math.pi)
+        c.set_source_rgb(*(ink or GOLD))
+        c.fill()
 
 
 def draw(path, size, background, foreground, scale, mono=False, corner=0.0):
@@ -49,7 +57,7 @@ def draw(path, size, background, foreground, scale, mono=False, corner=0.0):
         c.push_group()
         c.rotate(math.radians(22.5))
         c.set_line_join(cairo.LINE_JOIN_ROUND)
-        c.set_source_rgb(*((1, 1, 1) if mono else GOLD))
+        c.set_source_rgb(*((1, 1, 1) if mono else MINT))
         wheel(c, r)
         c.fill_preserve()
         c.set_line_width(r * 0.09)
@@ -63,9 +71,7 @@ def draw(path, size, background, foreground, scale, mono=False, corner=0.0):
         c.set_operator(cairo.OPERATOR_OVER)
         c.set_line_cap(cairo.LINE_CAP_ROUND)
         c.set_line_width(r * 0.13)
-        c.set_source_rgb(*((1, 1, 1) if mono else CORAL))
-        wave(c, r * 0.4, r * 0.27)
-        c.stroke()
+        cable(c, r, (1, 1, 1) if mono else None)
         c.pop_group_to_source()
         c.paint()
     s.write_to_png(os.path.join(HERE, path))

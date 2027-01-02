@@ -22,6 +22,7 @@ const Patterns = preload("res://core/patterns.gd")
 const Moves = preload("res://core/moves.gd")
 const Plugs = preload("res://core/patch_cables.gd")
 const Chain = preload("res://core/chain.gd")
+const Wall = preload("res://core/wall.gd")
 const Theory = preload("res://core/music/theory.gd")
 
 const DRUM_ROWS := {"kick": 0, "snare": 1, "hat": 2, "open": 3, "clap": 4, "tom": 5, "extra": 6, "bell": 7}
@@ -240,7 +241,7 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 	# the kick is the loudest thing in this music, but the rest wants to be heard
 	song["parts"]["drums"]["level"] = 0.66
 	song["master"] = 0.9
-	for name in ["drums", "keys"]:
+	for name in ["drums", "keys", "wall"]:
 		for q in style.get(name + "_part", {}):
 			song["parts"][name][q] = style[name + "_part"][q]
 	if style.get("pump") is Array:
@@ -265,6 +266,11 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		if end == 0 and more.has("end"):
 			errors.append("there is no ending called \"%s\"" % more["end"])
 		song["chain"].append(Chain.section(int(c[1]) - 1, int(c[2]), String(c[0]), off, {"opens": 1, "closes": 2}.get(more.get("filter", ""), 0), end))
+	if style.get("wall") is Dictionary:          # written as in walls/; it is on unless it says "on": false
+		var wrong: Array = []
+		song["wall"] = Wall.from_file(style["wall"], wrong)
+		song["wall"]["on"] = bool(style["wall"].get("on", true))
+		errors.append_array(PackedStringArray(wrong))
 	song["pattern"] = clampi(int(style.get("start", 1)) - 1, 0, Cfg.PATTERNS - 1)
 	song["loop_bars"] = maxi(4, Patterns.bars(song["patterns"][song["pattern"]]))
 	song["lane"] = 0
@@ -323,7 +329,8 @@ static func from_song(song: Dictionary, library, name: String) -> Dictionary:
 		for q in ["level", "pan", "width", "send", "mute", "pump"]:
 			t[q] = _short(p[q])
 		out["tracks"][Patterns.TRACK_NAMES[lane]] = t
-	for part in ["drums", "keys"]:
+	var walled: bool = bool(song["wall"]["on"]) or not Wall.same(song["wall"], Wall.starter())
+	for part in ["drums", "keys", "wall"] if walled else ["drums", "keys"]:
 		var p := {}
 		for q in ["level", "pan", "width", "send", "mute", "pump"]:
 			p[q] = _short(song["parts"][part][q])
@@ -350,6 +357,10 @@ static func from_song(song: Dictionary, library, name: String) -> Dictionary:
 		if not more.is_empty():
 			row.append(more)
 		out["chain"].append(row)
+	if walled:
+		out["wall"] = Wall.to_file(song["wall"])
+		out["wall"].erase("about")
+		out["wall"]["on"] = bool(song["wall"]["on"])
 	return out
 
 

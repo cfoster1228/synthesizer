@@ -1,0 +1,44 @@
+{
+	"name": "Echo in a circle",
+	"about": "These cables go round: what comes out of the echo is filtered, folded and goes in again. Press PLAY",
+	"bpm": 96,
+	"key": 4,
+	"scale": "minor pentatonic",
+	"rows": [
+		["clock", "dice", "scale", "string", "mix", "echo"],
+		["divide", "tide", "filter", "fold", "room", "out"]
+	],
+	"set": {
+		"divide.every": 0.1333,
+		"dice.range": 0.8,
+		"string.ring": 0.5,
+		"string.bright": 0.8,
+		"echo.time": 0.85,
+		"echo.again": 0.0,
+		"echo.mix": 0.6,
+		"filter.cutoff": 0.52,
+		"filter.reso": 0.35,
+		"tide.speed": 0.25,
+		"fold.fold": 0.15,
+		"mix.one": 0.8,
+		"mix.two": 0.74,
+		"room.mix": 0.3,
+		"room.size": 0.6
+	},
+	"cables": [
+		"clock.eighth > divide.in",
+		"divide.every > dice.next",
+		"dice.value > scale.in",
+		"scale.out > string.pitch",
+		"divide.every > string.in",
+		"string.out > mix.one",
+		"mix.out > echo.in",
+		"echo.echo > filter.in",
+		"tide.sine > filter.cutoff 35",
+		"filter.band > fold.in 100",
+		"fold.out > mix.two",
+		"echo.out > room.in",
+		"room.left > out.left",
+		"room.right > out.right"
+	]
+}

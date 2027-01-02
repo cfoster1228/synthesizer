@@ -1,0 +1,81 @@
+{
+	"id": "wall_12_through",
+	"course": "wall",
+	"unit": "4 · Your own wall",
+	"title": "Everything through the wall",
+	"minutes": 7,
+	"summary": "The wall has ears: send the drums through it.",
+	"steps": [
+		{
+			"say": "The wall can listen. LISTEN brings any part of Sprocket here: the drums, a track, your tape. There is a beat ready. Press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 112],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "snare", "....x.......x..."],
+				["beat", "hat", "x.x.x.x.x.x.x.x."],
+				["drum_on", true],
+				["wall", {
+					"name": "Through",
+					"rows": [["listen", "filter", "echo", "out"], ["finger"]],
+					"set": {
+						"filter.cutoff": 0.5, "filter.reso": 0.4, "echo.time": 0.77, "echo.again": 0.45, "echo.mix": 0.5,
+						"out.level": 0.9
+					}
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Nothing of that goes through the wall yet."
+		},
+		{
+			"say": "Sound of LISTEN into In on FILTER, and Low into Left on OUT.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["listen.sound > filter.in", "filter.low > out.left"]},
+			"controls": ["out:listen.sound", "in:filter.in", "out:filter.low", "in:out.left"],
+			"after": "Now you hear them twice: as they are, and through the wall."
+		},
+		{
+			"say": "Direct says whether the drums are also heard as they are. A tap on the knob turns it off.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "listen.direct", "below": 0.4},
+			"controls": ["knob:listen.direct"],
+			"after": "Now there is only one way out, and it goes through your filter."
+		},
+		{
+			"say": "FINGER is a field to draw on. Run Up into Cutoff, and then draw up and down on the field for a while.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "finger.up > filter.cutoff", "wall_finger": 1.5},
+			"controls": ["out:finger.up", "in:filter.cutoff", "screen:finger"],
+			"after": "Every DJ has this knob. Yours is as big as you like."
+		},
+		{
+			"say": "Across is still free. Run it into Reso, and draw again: one finger, two knobs.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "finger.across > filter.reso", "wall_finger": 1.5},
+			"controls": ["out:finger.across", "in:filter.reso", "screen:finger"]
+		},
+		{
+			"say": "And some echo, as a place to get lost in: Low into In on ECHO, and Out of ECHO into Left on OUT.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["filter.low > echo.in", "echo.out > out.left"]},
+			"controls": ["out:filter.low", "in:echo.in", "out:echo.out", "in:out.left"],
+			"after": "Draw on the field while it runs. That is a performance."
+		},
+		{
+			"say": "The wall is a part like all the others: it has a fader in MIX, a button in every section of SONG, and REC puts it on tape, movements and all. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}
