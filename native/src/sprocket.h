@@ -102,6 +102,9 @@ enum {
 enum { ST_IDLE, ST_ATTACK, ST_DECAY, ST_SUSTAIN, ST_RELEASE };
 enum { NOTE_LEGATO = 1, NOTE_ACCENT = 2 };      /* slide over from the note before; hit harder */
 #define STRING_LEN 4096
+/* patch cables: each socket can have one, from any source. They pull at every note by itself */
+enum { SRC_NONE, SRC_NOTE, SRC_TOUCH, SRC_VOLUME, SRC_SNAP, SRC_WOBBLE, SRC_TIDE, SRC_STAIRS, SRC_RANDOM, SRC_KICK, SRC_COUNT };
+enum { SOCK_PITCH = 8, SOCK_LEVEL, SOCKETS };   /* the first eight are the knobs */
 
 typedef struct {
     int active, gate, note;
@@ -120,6 +123,7 @@ typedef struct {
     double sph[7], swoop;
     float hp1, hp2, lad[4], form[8], accent, fcut;
     int from, to, dir, fade;            /* the slice of the chopper, and which way it runs */
+    float luck, snap, level;            /* for the cables: this note's chance, its first moment, how loud it just was */
     float dl[STRING_LEN], dl2[STRING_LEN];
 } voice_t;
 
@@ -140,6 +144,11 @@ typedef struct {
     int sample_len;
     pcg_t rng;
     uint32_t nrng;
+    int ncables, src[SOCKETS];          /* what is plugged in where, and how strongly it pulls (-1 to 1) */
+    float amt[SOCKETS];
+    float kick, tide, stairs;           /* sources from outside: the last kick, a wave of four bars, a new height each step */
+    double bend;                        /* what the cables do to the pitch right now */
+    uint32_t notes;                     /* notes so far; each has a chance of its own */
 } synth_t;
 
 void synth_init(synth_t *s);
@@ -151,6 +160,9 @@ void synth_note_off(synth_t *s, int note);
 void synth_all_off(synth_t *s);
 void synth_panic(synth_t *s);
 int synth_render(synth_t *s, float *out, int n);
+void synth_set_cables(synth_t *s, const float *pairs);      /* for every socket: source, amount */
+float synth_source(const synth_t *s, const voice_t *v, int which);
+float chance_of(uint32_t n);                                /* -1 to 1, always the same for the same number */
 double synth_knob_time(double x, double lo, double hi);
 #define VOICE_GAIN 0.32
 /* voices.c: the engines added in version 0.3 */
@@ -231,6 +243,10 @@ typedef struct {
     int undo_track, undo_all, take_open;
     uint8_t undo_has[TAPE_CHUNKS];
     float *undo[TAPE_CHUNKS];
+    /* ... or what was there before a trick, which can be about all tracks at once */
+    uint32_t trick_mask;
+    uint8_t trick_has[TRACKS][TAPE_CHUNKS];
+    float *trick[TRACKS][TAPE_CHUNKS];
     /* silent pieces kept ready, so recording never waits for memory */
     float *pool[POOL];
     int npool;
@@ -323,10 +339,22 @@ typedef struct {
     float vel, len, lock_val[LOCKS];    /* locks: 0-7 the sound's knobs, 8-11 envelope, 12-15 motion */
 } nstep_t;
 typedef struct { uint8_t hit, rat, cond; float vel; } dstep_t;     /* hit: 0 off, 1 on, 2 accent; vel 0 = as usual */
+
+/* knobs that move by themselves while a pattern plays: some for each note track, as a line through points */
+#define MOVES 8
+#define MOVE_RES 4              /* points for each sixteenth */
+#define MOVE_POINTS (PSTEPS * MOVE_RES)
+enum { MV_SOUND = 0, MV_ENV = 8, MV_MOTION = 12, MV_FX = 16, MV_FX2 = 20, MV_PART = 24, MV_COUNT = 28 };
+typedef struct {
+    int id;                     /* which knob, see above; those of the part: level, pan, width, space */
+    float v[MOVE_POINTS];       /* 0 to 1, or less than 0: the knob stays where it is */
+} move_t;
 typedef struct {
     int bars, len[LANES];               /* a lane may be shorter than the pattern and drift against it */
     dstep_t drums[DRUMS][PSTEPS];
     nstep_t notes[LANES][PSTEPS];
+    int nmoves[LANES];
+    move_t moves[LANES][MOVES];
 } pat_t;
 
 /* everything that has a fader of its own */
@@ -335,6 +363,8 @@ typedef struct {
     float level, pan, width, send;      /* send: how much of it reaches the Space */
     int mute, pump;                     /* pump: gives way to the kick */
     float peak, gain;                   /* gain: what is applied right now; it never jumps */
+    uint32_t moving;                    /* bit i: this one of level, pan, width, send is moved by the pattern ... */
+    float mv[4];                        /* ... to here */
     float wd[1024];                     /* a short delay that makes one sound two sides wide */
     int wi;
     float wh;
@@ -360,7 +390,12 @@ typedef struct {
     arp_t arp;
     int slot;                           /* which of the project's sounds it plays */
     float k[8], envk[4], mot[4];        /* the sound as it is without a step's own knobs */
+    float fxp[2][4];                    /* its effects, as they are set */
     int locked, step;                   /* step: what is playing, for the display */
+    uint32_t lockmask;                  /* bit i: this knob belongs to the step right now */
+    uint32_t moving, grabbed;           /* bit i: the pattern moves this knob; a finger is on it, and the movement waits */
+    float now[MV_COUNT];                /* where the movements have brought the knobs */
+    int pipes_wait;                     /* blocks until the pipes may be tuned again */
     int sliding;                        /* the last step runs into the next one */
     uint32_t round;                     /* how often it has been through its steps */
 } lane_t;
@@ -433,6 +468,7 @@ typedef struct {
     float pump_amt, pump_time;
     int pump_src;                       /* 0: the kick drums, 1: every beat */
     double pump_pos;                    /* samples since the last kick */
+    float thump, thump_now;             /* 1 when a kick hits, then falling: a source for the cables */
     float pump_gain;
     uint32_t fam_c[2];                  /* steps played so far: FAM's voice, FAM's kick */
     fpend_t pend[FPEND];
@@ -485,6 +521,7 @@ void engine_pull(engine_t *e, float *stereo, int frames);    /* for the sound ca
 void engine_house(engine_t *e);                              /* now and then from the main thread */
 
 double engine_cmd(engine_t *e, int op, double a, double b, double c, double d);
+int engine_trick(engine_t *e, int what, int track, int64_t from, int64_t to, int64_t step);
 int engine_put(engine_t *e, int op, int index, const float *data, int n);
 /* asks how many floats a fetch will give (out = NULL), then gives them */
 int engine_fetch(engine_t *e, int op, int a, int b, int c, int d, float *out);
@@ -507,8 +544,10 @@ enum {
     OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
     OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
     OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
-    OP_PART, OP_PUMP, OP_SONG_ON,
+    OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
 };
+/* what can be done to a stretch of tape afterwards, see engine_trick() */
+enum { TRICK_BACK, TRICK_HALF, TRICK_DOUBLE, TRICK_TURN, TRICK_FADE_IN, TRICK_FADE_OUT, TRICK_AGAIN, TRICK_BOUNCE, TRICKS };
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE };
 enum {
     F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
@@ -518,13 +557,14 @@ enum {
 };
 enum {
     PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
-    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT,
+    PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES,
 };
 enum {
     GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
     GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
+    GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES,
 };
 /* PUT_PATCH: index 0 the keys, 1-4 the lanes; numbers: engine, slot, volume, 8 knobs, 4 envelope, 4 motion, 4 arp,
- * effect 1 and its 4 knobs, effect 2 and its 4 knobs, many notes or one (see mono) */
-#define PATCH_NUMS (3 + 8 + 4 + 4 + 4 + 5 + 5 + 1)
+ * effect 1 and its 4 knobs, effect 2 and its 4 knobs, many notes or one (see mono), and for each socket what is
+ * plugged in and how strongly */
+#define PATCH_NUMS (3 + 8 + 4 + 4 + 4 + 5 + 5 + 1 + 2 * SOCKETS)

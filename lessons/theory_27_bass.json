@@ -1,0 +1,126 @@
+{
+	"id": "theory_27_bass",
+	"course": "theory",
+	"unit": "F · Tunes of your own",
+	"title": "The bass decides",
+	"minutes": 6,
+	"summary": "Why the lowest note names the chord, and how a bass line leads on.",
+	"steps": [
+		{
+			"say": "The right hand plays C, E and G both times. Only the lowest note is different. Listen.",
+			"wait": {"both": true},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["octave", 3]
+			],
+			"ab": [
+				{"name": "C below", "do": [["score", {"kind": "voices", "columns": 1, "chords": [[48, 60, 64, 67]]}]], "demo": [[[36, 48, 60, 64, 67], 1.8]]},
+				{"name": "A below", "do": [["score", {"kind": "voices", "columns": 1, "chords": [[45, 60, 64, 67]]}]], "demo": [[[33, 45, 60, 64, 67], 1.8]]}
+			],
+			"after": "C major, and A minor 7. The lowest note decides what all the others mean."
+		},
+		{
+			"say": "So a bass has one duty: to say the root when a chord begins. Write one. Tap GRID, and put the root on beat 1 of every bar.",
+			"wait": {"melody": ["roots"], "need": 2},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "seq"],
+				["tempo", 100],
+				["key", 0],
+				["scale", "major"],
+				["lock", true],
+				["chord", 0],
+				["metronome", false],
+				["bars", 4],
+				["loop", true, 0, 4],
+				["note_track", "a"],
+				["sound", "Bass Guitar"],
+				["notes", "a", ""],
+				["note_track", "c"],
+				["sound", "Eighties Piano"],
+				["notes", "c", "C4+E4+G4:16 A3+C4+E4:16 F3+A3+C4:16 G3+B3+D4:16"],
+				["part_level", "c", 0.5],
+				["beat", "kick", "x.......x.x....."],
+				["beat", "snare", "....x.......x..."],
+				["beat", "hat", "x.x.x.x.x.x.x.x."],
+				["note_track", "b"],
+				["sound", "Grand Piano"],
+				["octave", 4],
+				["rewind"],
+				["note_track", "a"],
+				["octave", 1],
+				["play"]
+			],
+			"score": {"kind": "tune", "empty": "The bass goes here."},
+			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"],
+			"after": "Plain, and right. Hundreds of songs get by with no more than that."
+		},
+		{
+			"say": "Its second duty is to lead on. End every bar on a neighbor of the root that comes next: E or G before F, for example.",
+			"wait": {"melody": ["roots", "walks"], "need": 5},
+			"do": [["play"]],
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"],
+			"after": "A walking bass, in miniature."
+		},
+		{
+			"say": "In between, the fifth of the chord and its octave are always right. Fill it up to twelve notes.",
+			"wait": {"melody": ["roots", "walks"], "least": 12, "need": 9},
+			"score": {"kind": "tune"},
+			"controls": ["grid_open", "bar1", "bar2", "bar3", "bar4"]
+		},
+		{
+			"say": "When it plays matters as much as what. The same four roots ON the kicks, and BETWEEN them.",
+			"wait": {"both": true},
+			"do": [
+				["grid", false],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "hat", "..x...x...x...x."],
+				["tempo", 122],
+				["play"]
+			],
+			"score": {"kind": "tune"},
+			"ab": [
+				{"name": "On", "do": [["notes", "a", "C2:2 .:2 C2:2 .:2 C2:2 .:2 C2:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2 .:2"]]},
+				{"name": "Between", "do": [["notes", "a", ".:2 C2:2 .:2 C2:2 .:2 C2:2 .:2 C2:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 A1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 F1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2 .:2 G1:2"]]}
+			],
+			"after": "One marches, the other one dances."
+		},
+		{
+			"say": "A last trick: let the bass walk down the stairs while the chords stay simple. C, G/B, Am, Am/G, F, G, C. HEAR IT.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["octave", 3]
+			],
+			"score": {"text": "C3+C4+E4+G4:h B2+B3+D4+G4 | A2+C4+E4+A4 G2+C4+E4+A4 | F2+A3+C4+F4 G2+B3+D4+G4 | C3+C4+E4+G4:w", "clef": "grand", "above": [[0, "C"], [24, "G/B"], [48, "Am"], [72, "Am/G"], [96, "F"], [120, "G"], [144, "C"]]},
+			"demo": "score"
+		},
+		{
+			"say": "That is the whole course: when, how high, why, and what comes next. The practice rounds keep it fresh. And from now on, every piece you hear is a lesson.",
+			"wait": "next"
+		}
+	]
+}

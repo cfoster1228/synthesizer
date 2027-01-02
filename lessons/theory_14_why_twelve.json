@@ -1,0 +1,66 @@
+{
+	"id": "theory_14_why_twelve",
+	"course": "theory",
+	"unit": "C · Why notes get along",
+	"title": "Why twelve?",
+	"minutes": 5,
+	"summary": "Go up by fifths again and again, and the whole keyboard falls out.",
+	"steps": [
+		{
+			"say": "Why are there twelve notes and not ten? After the octave, the fifth is the smoothest pair there is. So let's only climb by fifths and see where that leads. Play C, then G.",
+			"wait": {"walk": [0, 7]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"kind": "circle", "words": ["One fifth: C to G,", "seven half steps up."]},
+			"controls": ["score"],
+			"after": "It doesn't matter in which octave. A G is a G."
+		},
+		{
+			"say": "From G the next fifth is D, then A, then E. Play them or tap them on the circle.",
+			"wait": {"walk": [7, 2, 9, 4]},
+			"score": {"kind": "circle", "seen": {"0": true, "7": true}, "path": [[0, 1]], "words": ["G, D, A, E.", "Each a fifth above", "the one before."]}
+		},
+		{
+			"say": "Five notes: C G D A E. Put them in order and you get C D E G A. You have played on those before. What are they?",
+			"wait": {"choose": 1},
+			"score": {"kind": "circle", "seen": {"0": true, "7": true, "2": true, "9": true, "4": true}, "path": [[0, 1], [1, 2], [2, 3], [3, 4]], "words": ["C G D A E", "in order: C D E G A"]},
+			"choices": ["a major chord", "the pentatonic scale", "the blues"],
+			"wrong": "Count them: penta means five.",
+			"after": "Folk songs all over the world use it. Now you know why."
+		},
+		{
+			"say": "Add one more at each end, F on the left and B on the right.",
+			"wait": {"walk": [5, 0, 7, 2, 9, 4, 11]},
+			"score": {"kind": "circle", "words": ["F C G D A E B"]},
+			"after": "Seven neighbors: all the white keys, the major scale. Nobody had to choose them one by one."
+		},
+		{
+			"say": "And on, from B: F#, C#, G#, Eb, Bb, F ... and C.",
+			"wait": {"walk": [11, 6, 1, 8, 3, 10, 5, 0]},
+			"score": {"kind": "circle", "key": true, "words": ["B F# C#", "G# Eb Bb", "F and home."]},
+			"after": "After twelve fifths you are back at C. The circle closes, and that is why there are twelve."
+		},
+		{
+			"say": "It closes almost. Twelve pure fifths overshoot by a quarter of a half step. Every tuning in history was a way to hide that gap. Today we share it out: each fifth on a keyboard is a tiny bit too small.",
+			"wait": "next",
+			"score": {"kind": "circle", "key": true, "words": ["1.5 to the 12th = 129.75", "2 to the 7th = 128", "So close!"]}
+		},
+		{
+			"say": "The black keys are five neighbors on the circle as well: F# C# G# Eb Bb. So they are a pentatonic scale, too. Play only black keys, whatever you like, ten notes.",
+			"wait": {"notes": 10},
+			"score": {"kind": "circle", "words": ["Black keys only.", "Nothing can go wrong."]},
+			"after": "The easiest trick for anyone who says they can't play the piano."
+		}
+	]
+}

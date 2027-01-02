@@ -4,22 +4,94 @@ extends Node
 ##   godot --headless --path . -- --solve
 ## Prints one line per lesson and "SOLVER OK" or "SOLVER FAILED" at the end.
 ## With --lazy as well it first waits a moment at each step and names the
-## tasks that are done before anyone did anything.
+## tasks that are done before anyone did anything. With --pictures=<folder>
+## (and a screen) every step is photographed as it begins and once it is solved.
+## With --words it also compares the texts with the screen: every WORD IN
+## CAPITALS has to be written on something that can be seen during the step.
+##   godot --headless --path . -- --solve=practice             every kind of practice round, at every level
+##   godot --headless --path . -- --solve=practice,notes,echo  only these kinds
+
+const Theory = preload("res://core/music/theory.gd")
+const Notation = preload("res://core/music/notation.gd")
+const Melody = preload("res://core/music/melody.gd")
+const Pictures = preload("res://ui/pictures.gd")
+const Styles = preload("res://core/styles.gd")
+const Practice = preload("res://core/music/practice.gd")
 
 const STEP_TIMEOUT := 45.0
 
 var main: Control
 var arg := ""
 var _n := 0
+var _album := ""
+var _words := false
+var _calls := 0
+var _seen := {}                     # everything written on the controls during this step
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pictures="):
+			_album = a.get_slice("=", 1)
+			DirAccess.make_dir_recursive_absolute(_album)
+			RenderingServer.render_loop_enabled = false      # only the photographs need drawing
+	_words = OS.get_cmdline_user_args().has("--words")
 	_run.call_deferred()
+
+
+## Everything that is written on a control right now.
+func _look() -> void:
+	if not _words:
+		return
+	var todo: Array = [main]
+	while not todo.is_empty():
+		var c = todo.pop_back()
+		if c is CanvasItem and not (c as CanvasItem).visible:
+			continue
+		todo.append_array(c.get_children())
+		for key in ["text", "caption", "title"]:
+			if key in c and c.get(key) is String:
+				_seen[String(c.get(key)).to_upper()] = true
+		if "names" in c and c.get("names") is PackedStringArray:
+			for n in c.get("names"):
+				_seen[String(n).to_upper()] = true
+
+
+func _check_words(lp: Node, where: String) -> void:
+	if not _words or not lp.active():
+		return
+	var also: PackedStringArray = ["BPM", "WAV", "MIDI", "GFAM", "DNA", "OK", "HEAR IT", "NEXT", "SKIP", "USB", "FM", "LFO", "GPU", "II", "III", "IV", "VI", "TB", "PAD", "PADS"]
+	for side in (2 if lp.has_ab() else 0):
+		also.append(lp.ab_name(side))
+	for c in lp.choices():
+		also.append(String(c).to_upper())
+	var find := RegEx.create_from_string("\\b[A-Z][A-Z&+/-]+(?: [A-Z0-9][A-Z0-9&+/-]*)*\\b")
+	var everything := " ".join(_seen.keys())
+	for m in find.search_all(lp.words()):
+		var w := m.get_string()
+		if w.length() < 2 or also.has(w) or everything.contains(w):
+			continue
+		if Array(w.split(" ")).all(func(part: String) -> bool: return also.has(part) or everything.contains(part)):
+			continue                                     # two buttons named one after the other
+		print("NOT ON THE SCREEN  %s: %s" % [where, w])
+
+
+func _photo(title: String) -> void:
+	if _album == "":
+		return
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_album, title])
+	RenderingServer.render_loop_enabled = false
 
 
 func _frames(count: int = 2) -> void:
 	for i in count:
 		await get_tree().process_frame
+	_calls += 1
+	if _words and _calls % 6 == 0:
+		_look()
 
 
 func _secs(s: float) -> void:
@@ -51,6 +123,9 @@ func _run() -> void:
 	var only: PackedStringArray = []
 	if arg.contains("="):
 		only = arg.split("=")[1].split(",")
+	if only.has("practice"):
+		await _rounds(lp, only)
+		return
 	for l in lp.lessons:
 		if not only.is_empty() and not Array(only).any(func(o: String) -> bool: return String(l["id"]).begins_with(o)):
 			continue
@@ -63,13 +138,22 @@ func _run() -> void:
 		while lp.active() and not lp.completed:
 			var idx: int = lp.index
 			total += 1
+			if OS.get_cmdline_user_args().has("--steps"):
+				print("    step %d of %s: %s" % [idx + 1, l["id"], JSON.stringify(lp.step().get("wait", "next"))])
 			var waited := 0.0
 			var tried := 0.0
+			_seen = {}
+			if _words:
+				await _frames(3)
+				_look()
 			if lazy:                              # a task must not solve itself
 				var asks = lp.step().get("wait", "next")
 				await _secs(1.2)
 				if lp.solved and asks is Dictionary:
 					easy.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(asks)])
+			if _album != "":
+				await _secs(0.7)
+				await _photo("%s_%02da" % [l["id"], idx + 1])
 			await _solve(lp)
 			while not lp.solved and waited < STEP_TIMEOUT:
 				await _frames(1)
@@ -79,8 +163,12 @@ func _run() -> void:
 					tried = 0.0
 					await _solve(lp)
 			if not lp.solved:
-				failures.append("%s step %d: %s" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next"))])
+				failures.append("%s step %d: %s (it says: %s)" % [l["id"], idx + 1, JSON.stringify(lp.step().get("wait", "next")), lp.feedback])
 				stuck = true
+			_look()
+			_check_words(lp, "%s step %d" % [l["id"], idx + 1])
+			if _album != "" and lp.step().get("wait", "next") is Dictionary:
+				await _photo("%s_%02db" % [l["id"], idx + 1])
 			if lp.active() and lp.index == idx and not lp.completed:
 				lp.next()
 			await _frames(1)
@@ -101,6 +189,60 @@ func _run() -> void:
 		failures.append("the project in progress was not set aside")
 	App.delete_project("my-own")
 	print("%d steps tried, %d failed" % [total, failures.size()])
+	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
+	App.shutdown(0 if failures.is_empty() else 1)
+
+
+## Every kind of practice round at every level, answered wrongly first and then
+## rightly. Two rounds in a row must not ask the same things.
+func _rounds(lp: Node, only: PackedStringArray) -> void:
+	var failures: Array = []
+	for kind: Array in Practice.KINDS:
+		if only.size() > 1 and not only.has(String(kind[0])):
+			continue
+		var asked := ""
+		for level in range(1, Practice.levels(kind[0]) + 1):
+			lp.set_practice_level(kind[0], level)
+			await lp.practice(kind[0])
+			await _frames(2)
+			var questions := JSON.stringify(lp.current["steps"])
+			if questions == asked:
+				failures.append("%s, level %d asks what the round before asked" % [kind[0], level])
+			asked = questions
+			var n: int = lp.step_count()
+			var done := 0
+			while lp.active() and not lp.completed and done < n:
+				var idx: int = lp.index
+				await _secs(0.1)
+				if lp.solved:
+					failures.append("%s, level %d, question %d solves itself" % [kind[0], level, idx + 1])
+				if _album != "" and idx < 2:
+					await _secs(0.6)
+					await _photo("%s_%d_%d" % [kind[0], level, idx + 1])
+				await _solve(lp)
+				var waited := 0.0
+				var tried := 0.0
+				while lp.active() and lp.index == idx and not lp.completed and waited < STEP_TIMEOUT:
+					await _frames(1)
+					waited += get_process_delta_time()
+					tried += get_process_delta_time()
+					if tried > 4.0 and not lp.solved:    # the test machine can stumble, too
+						tried = 0.0
+						print("  once more: %s %d, %s" % [kind[0], level, lp.feedback])
+						await _solve(lp)
+				if waited >= STEP_TIMEOUT:
+					failures.append("%s, level %d, question %d is stuck: %s (it says: %s)" % [kind[0], level, idx + 1, JSON.stringify(lp.step()), lp.feedback])
+					break
+				done += 1
+			print("%-10s level %d  %d of %d  %s" % [kind[0], level, done, n, lp.verdict])
+			if _album != "":
+				await _photo("%s_%d_end" % [kind[0], level])
+			lp.stop()
+			App.stop()
+			App.release_all()
+	for f in failures:
+		print("FAILED ", f)
+	App.delete_project("my-own")
 	print("SOLVER OK" if failures.is_empty() else "SOLVER FAILED")
 	App.shutdown(0 if failures.is_empty() else 1)
 
@@ -142,7 +284,7 @@ func _solve(lp: Node) -> void:
 			"key":
 				App.set_key(int(v))
 			"scale":
-				App.set_scale(String(v))
+				App.set_scale(String(v[0]) if v is Array else String(v))
 			"octave":
 				App.set_octave(int(v))
 			"fx":
@@ -165,6 +307,7 @@ func _solve(lp: Node) -> void:
 	await _frames(1)
 	await _solve_fam(w)
 	await _solve_studio(w)
+	await _solve_theory(lp, w)
 	if w.has("playing") and App.engine.playing != bool(w["playing"]):
 		App.toggle_play()
 	if w.has("knob"):
@@ -189,8 +332,7 @@ func _solve(lp: Node) -> void:
 			target = maxf(float(w["below"]) - 0.08, 0.0)
 		App.set_knob(i, target)
 	if w.has("any_knob"):
-		var cur := float(App.knob_info()[0]["value"])
-		App.set_knob(0, cur + (0.3 if cur < 0.6 else -0.3))
+		_turn_any()
 	if w.has("note"):
 		await _tap(int(w["note"]))
 	if w.has("seq"):
@@ -331,8 +473,232 @@ func _solve(lp: Node) -> void:
 		await App.export_wav(OS.get_user_data_dir().path_join("solver_export.wav"), 1)
 
 
+func _strike(notes: Array, frames: int = 3) -> void:
+	var srcs: Array = []
+	for n in notes:
+		_n += 1
+		srcs.append("solver%d" % _n)
+		App.press(srcs[-1], int(n))
+	await _frames(frames)
+	for s in srcs:
+		App.release(s)
+	await _frames(1)
+
+
+## The keys of a chord by its name, "Dm7" or "C/E", as close to the last one as possible.
+func _keys_of(name: String, last: Array) -> Array:
+	if int(App.song["chord"]) > 0:                               # one key is enough
+		return [60 + Styles.note(name.left(2 if name.length() > 1 and name[1] in ["#", "b"] else 1) + "4") % 12]
+	var root_name := name.get_slice("/", 0)
+	var letter := root_name.left(2) if root_name.length() > 1 and root_name[1] in ["#", "b"] else root_name.left(1)
+	var quality := root_name.substr(letter.length()).replace("(add9)", " add9").replace("(maj7)", " maj7")
+	var root := 60 + Styles.note(letter + "4") % 12
+	var notes: Array = Theory.chord_shape(quality).map(func(iv) -> int: return root + int(iv))
+	if name.contains("/"):
+		var bass: int = Styles.note(name.get_slice("/", 1) + "4") % 12
+		while int(notes[0]) % 12 != bass:
+			notes.append(int(notes.pop_front()) + 12)
+		return notes
+	if last.is_empty():
+		return notes
+	var best := notes
+	var far := 999
+	for turn in notes.size():
+		for shift in [-12, 0]:
+			var form: Array = []
+			for k in notes.size():
+				form.append(int(notes[k]) + (12 if k < turn else 0) + shift)
+			if Pictures.distance(last, form) < far:
+				far = Pictures.distance(last, form)
+				best = form
+	return best
+
+
+## Reading, tapping, answering, leading chords and writing tunes.
+func _solve_theory(lp: Node, w: Dictionary) -> void:
+	if w.has("choose"):
+		if w["choose"] is bool:
+			lp.choose(0)
+		else:
+			var right := int(w["choose"])
+			lp.choose((right + 1) % lp.choices().size())         # a wrong answer first
+			if lp._s.has("chosen"):
+				push_error("a wrong answer was accepted")
+			await _frames(1)
+			lp.choose(right)
+	if w.has("read"):
+		await _tap(61)                                           # a mistake must not get through
+		for q: Dictionary in Notation.played(App.score["events"]):
+			await _strike(q["notes"])
+	if w.has("tap") or w.has("perform"):
+		if not App.engine.playing:
+			App.toggle_play()
+		var want := Notation.played(App.score["events"])
+		var total: float = App.score_length()
+		var was: float = App.score_tick()
+		var next := 0                                            # start with a fresh round
+		var waited := 0.0
+		while App.score_tick() >= was - total * 0.5 and waited < 20.0:
+			was = App.score_tick()
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+		while next < want.size() and waited < 40.0:
+			var now: float = App.score_tick()
+			if now >= float(want[next]["at"]) - 0.1 and now < total - 0.01:
+				if w.has("perform"):
+					for n in want[next]["notes"]:
+						App.press("solver_p%d" % next, int(n))
+				elif App.mode == "drum":
+					App.hit_drum(1)
+				else:
+					App.press("solver_p%d" % next, 72)
+				App.release("solver_p%d" % next)
+				next += 1
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+		while not lp.solved and waited < 44.0:
+			waited += get_process_delta_time()
+			await get_tree().process_frame
+	if w.has("place"):
+		for n in w["place"]:
+			lp.staff_hit(int(n) + 2)                             # beside it first
+			lp.staff_hit(int(n))
+			await _frames(1)
+	if w.has("walk"):
+		for pc in w["walk"]:
+			await _tap(60 + int(pc) % 12)
+	if w.has("chord_is"):
+		await _strike(_keys_of(String(w["chord_is"]) if w["chord_is"] is String else String(w["chord_is"][0]), []), 4)
+	if w.has("chords"):
+		var last: Array = []
+		for name in w["chords"]:
+			last = _keys_of(String(name), last)
+			await _strike(last, 4)
+	if w.has("path"):
+		for i in int(w["path"]) - 1:
+			await _strike(_keys_of(["C", "F", "G", "Am"][i % 4], []), 4)
+		await _strike(_keys_of("Dm", []), 4)
+		if lp.solved:
+			push_error("the path was accepted without its end")
+		await _strike(_keys_of(String(w.get("end", "C")), []), 4)
+	if w.has("pairs"):
+		for i in int(w["pairs"]):
+			await _strike([60, 62 + i], 4)
+	if w.has("paper"):
+		if not App.big:
+			main._set_big(true)
+		main.set_paper(bool(w["paper"]))
+	if w.has("melody") or w.has("ticks"):
+		_write_tune(w.get("melody", ["lands", "steps", "peak", "returns", "breathes", "home"]), int(w.get("least", 16 if w.has("ticks") else 0)))
+
+
+## A tune that keeps every rule: notes of the chord where it counts, steps in
+## between. Only as many notes as the step asks for.
+func _write_tune(rules: Array, least: int) -> void:
+	var pat: Dictionary = App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var steps: int = App.Patterns.steps(pat)
+	var under := Melody.harmony(pat, lane)
+	var bass: bool = rules.has("roots") or rules.has("walks")
+	for i in steps:
+		var st = App.Patterns.note_at(pat, lane, i)
+		if st != null:
+			for n in (st["n"] as Array).duplicate():
+				App.toggle_note(i, int(n))
+	var key := int(App.song["key"])
+	var scale := String(App.song["scale"])
+	@warning_ignore("integer_division")
+	var bars := steps / 16
+	var at := (36 if bass else 64) + key
+	for b in bars:
+		var c: Dictionary = under[b * 2]
+		var places: Array = [0, 4, 8, 10] if not bass else [0, 8, 12]
+		if least == 0 and rules.size() == 1 and rules[0] in ["lands", "roots"]:
+			places = [0]
+		elif least == 0 and bass:
+			places = [0, 12]
+		for q in places.size():
+			var step: int = b * 16 + int(places[q])
+			var n := at
+			if bass:
+				var nxt: Dictionary = under[((b + 1) % bars) * 2]
+				n = 36 + int(c["root"]) if int(places[q]) < 12 else 36 + int(nxt["root"]) - 1
+				if int(places[q]) == 12 and not Theory.in_scale(n, key, scale):
+					n -= 1
+			elif int(places[q]) % 8 == 0:
+				var best := 99
+				for m in range(at - 7, at + 8):
+					if Melody.fits(m, under[b * 2 + int(places[q]) / 8]) and Theory.in_scale(m, key, scale) and absi(m - at) < best:
+						best = absi(m - at)
+						n = m
+			else:
+				var way := 1 if at < 68 + key else -1    # not too high: there is one summit only
+				n = at + way
+				while not Theory.in_scale(n, key, scale):
+					n += way
+			if b == 1 and q == 1 and not bass:
+				n = 76 + key
+			if b == bars - 1 and q == places.size() - 1 and places.size() > 1 and not bass:
+				n = 60 + key if rules.has("home") or not rules.has("open") else 62 + key
+			App.toggle_note(step, n)
+			at = n if not (b == 1 and q == 1) else 67 + key
+
+
 ## Styles, tracks and songs.
+## Turn a knob while CATCH is on and the music plays, or draw its line.
+func _move_a_knob(key: String) -> void:
+	var id: int = App.Moves.KEYS.find(key)
+	var track := int(App.song["lane"])
+	if App.catching and App.engine.playing:
+		App.grab_move(track, id)
+		for i in 30:
+			App.set_knob_home(track, id, 0.2 + 0.6 * i / 29.0)
+			await get_tree().create_timer(0.03).timeout
+		App.release_move(track, id)
+		return
+	if not App.add_move(id):
+		push_error("no room for another movement")
+		return
+	main.lines.knob = id
+	await _frames(2)
+	var view: Control = main.lines
+	var side: float = view._side()
+	for i in 33:                             # a finger from the bottom left to the top right
+		var at := Vector2(side + 2.0 + (view.size.x - side - 4.0) * i / 32.0, view.size.y * (0.9 - 0.8 * i / 32.0))
+		view._pointer(7, at, 0 if i == 0 else 1)
+		await _frames(1)
+	view._pointer(7, Vector2(view.size.x - 2.0, view.size.y * 0.1), 2)
+
+
 func _solve_studio(w: Dictionary) -> void:
+	if w.has("plug"):                    # a finger pulls the cable from one to the other
+		var bay: Control = main.bay
+		var from: Vector2 = bay._source_pos(App.Plugs.source_index(String(w["plug"][1])))
+		var to: Vector2 = bay._socket_pos(bay._sockets().find(String(w["plug"][0])))
+		bay._pointer(7, from, 0)
+		bay._pointer(7, to, 1)
+		await _frames(1)
+		bay._pointer(7, to, 2)
+	if w.has("tricks"):
+		App.set_tricks(bool(w["tricks"]))
+	if w.has("trick"):
+		for i in int(w.get("times", 1)):
+			App.tape_trick(String(w["trick"][0] if w["trick"] is Array else w["trick"]))
+			await _frames(1)
+	if w.has("catching") and App.catching != bool(w["catching"]):
+		App.set_catch(bool(w["catching"]))
+	if w.has("moves_view"):
+		main._set_big(true)
+		main.set_lines(bool(w["moves_view"]))
+	if w.has("moves"):
+		await _move_a_knob(String(w["moves"]))
+	if w.has("overruled"):
+		App.grab_knob(0)
+		for i in 10:
+			var v := float(App.knob_info()[0]["value"])
+			App.set_knob(0, v + (0.06 if v < 0.5 else -0.06) if i == 0 else v + (0.06 if v < 0.5 else -0.06))
+			await _frames(1)
+		App.release_knob(0)
 	for key in ["hear", "silent"]:
 		if w.has(key):
 			for part in String(w[key]).split(" ", false):
@@ -397,6 +763,8 @@ func _solve_studio(w: Dictionary) -> void:
 	if w.has("arp_on"):
 		App.set_knob(0, 1.0 / 6.0)
 	if w.has("held"):
+		if w.has("any_knob"):
+			_turn_any()
 		for i in int(w["held"]):
 			App.press("held%d" % i, 60 + 3 * i)
 		await _frames(4)
@@ -404,6 +772,15 @@ func _solve_studio(w: Dictionary) -> void:
 			App.release("held%d" % i)
 	if (w.has("song_at") or w.has("any_song_at")) and not App.engine.playing:
 		App.toggle_play()
+
+
+## The first knob that does something here.
+func _turn_any() -> void:
+	for i in 4:
+		if not App.knob_info()[i].get("off", false):
+			var cur := float(App.knob_info()[i]["value"])
+			App.set_knob(i, cur + (0.3 if cur < 0.6 else -0.3))
+			return
 
 
 ## FAM and the FX pads.

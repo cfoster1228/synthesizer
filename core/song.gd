@@ -12,6 +12,7 @@ const Rack = preload("res://core/rack.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Chain = preload("res://core/chain.gd")
 const Sounds = preload("res://core/sounds.gd")
+const Plugs = preload("res://core/patch_cables.gd")
 
 ## The sound engines, in the engine's own order. `knobs` beyond the first four
 ## appear on the MORE page. The first five are there in every version.
@@ -191,6 +192,7 @@ static func repair_sound(slot: Dictionary) -> Dictionary:
 		arp[3] = clampf(float(arp[3]), 0.05, 1.0)
 	slot["trim"] = clampf(float(slot["trim"]), 0.05, 8.0)
 	slot["mono"] = clampi(int(slot["mono"]), 0, 2) if typeof(slot["mono"]) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL] else 0
+	slot["cables"] = Plugs.repair(slot.get("cables"))
 	return slot
 
 
@@ -206,6 +208,7 @@ static func pack_sound(slot: Dictionary, index: int) -> PackedFloat32Array:
 		for i in 4:
 			out.append(float(slot[part[1]][i]))
 	out.append(float(slot.get("mono", 0)))
+	out.append_array(Plugs.pack(slot.get("cables")))
 	return out
 
 

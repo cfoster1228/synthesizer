@@ -43,7 +43,7 @@
 			"hide_keys": true
 		},
 		{
-			"say": "That is the whole alphabet of music: C, C#, D, D#, E, F, F#, G, G#, A, A#, B. You don't need to memorize it today. The strip up here names what you play whenever lessons are off.",
+			"say": "That is the whole alphabet of music: C, C#, D, Eb, E, F, F#, G, G#, A, Bb, B. Nothing to memorize today. Whenever lessons are off, the strip up here names what you play, and picks the sharp or the flat that fits your key.",
 			"wait": "next"
 		}
 	]

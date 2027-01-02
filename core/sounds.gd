@@ -51,6 +51,8 @@ const LIST := [
 	["Bass Guitar", "Bass", "string", [0.2, 0.7, 0.3, 0.0], [0.0, 0.5, 1.0, 0.12], [0.5, 0.0, 0.0, 0.0], [4, 0.0, 0.0, 0.17, 0.9], OFF, 2, 5.06, "Four strings, two fingers"],
 	["Double Bass", "Bass", "string", [0.05, 0.62, 0.05, 0.0], [0.0, 0.5, 1.0, 0.2], [0.5, 0.0, 0.0, 0.0], [4, 0.0, 0.0, 0.12, 1.0], OFF, 2, 3.44, "Plucked, standing up"],
 	["Slap Bass", "Bass", "glass", [0.15, 0.62, 0.22, 0.0], [0.0, 0.62, 0.25, 0.08], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 2, 2.02, "Thumb on the string, 1985"],
+	["Undertow", "Bass", "sawmill", [0.33, 0.7, 0.36, 0.2, 0.05, 0.5, 0.0, 0.3], [0.03, 0.5, 0.95, 0.16], [0.28, 0.0, 0.0, 0.08], [5, 0.2, 0.4, 0.3, 0.4], OFF, 2, 1.35, "Sinks and rises with the tide, every four bars"],
+	["Chatter Bass", "Bass", "choir", [0.5, 0.3, 0.0, 0.2], [0.0, 0.5, 1.0, 0.1], [0.61, 0.0, 0.0, 0.1], [6, 0.25, 0.6, 0.35, 0.7], OFF, 2, 1.27, "Talks with its mouth full"],
 	# ------------------------------------------------------------------ lead
 	["Singing Lead", "Lead", "sawmill", [0.33, 0.45, 0.62, 0.3, 0.25, 0.0, 0.0, 0.15], [0.03, 0.4, 0.75, 0.3], [0.6, 0.3, 0.0, 0.25], [1, 0.55, 0.4, 0.5, 0.3], OFF, 5, 0.87, "Slides from note to note"],
 	["Storm Lead", "Lead", "duo", [0.8878, 0.49, 0.723, 0.505, 0.3334, 0.6667, 0.744, 0.0], [0.0, 0.95, 0.3, 0.02], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 2, 1.53, "Play it low: a growling saw, a square high above it, dirt"],
@@ -72,6 +74,7 @@ const LIST := [
 	["Hornet", "Lead", "buzz", [0.72, 0.0, 0.45, 0.0, 0.0, 0.95, 0.62, 0.2], [0.0, 0.3, 1.0, 0.0], [0.83, 0.25, 0.0, 0.0], OFF, OFF, 4, 2.76, "Thin, loud and in a bad mood"],
 	["Mosquito", "Lead", "buzz", [0.95, 0.35, 0.85, 0.0, 0.0, 1.0, 0.0, 0.0], [0.15, 0.3, 1.0, 0.1], [0.78, 0.45, 0.0, 0.12], OFF, OFF, 5, 1.09, "It is three in the morning"],
 	["Theremin", "Lead", "pipes", [0.0, 1.0, 0.06, 0.0], [0.45, 0.5, 1.0, 0.35], [0.8, 0.42, 0.0, 0.35], [1, 0.55, 0.35, 0.5, 0.2], OFF, 4, 0.64, "Played without touching it. Or on the RULER"],
+	["Old Synth", "Lead", "duo", [0.256, 0.5, 0.64, 0.22, 0.3334, 0.3334, 0.15, 0.2], [0.02, 0.5, 0.7, 0.28], [0.55, 0.0, 0.0, 0.06], [1, 0.45, 0.3, 0.5, 0.2], OFF, 4, 1.77, "No two notes quite in tune, as in the seventies"],
 	["Harmonica", "Lead", "draw", [0.0, 0.95, 0.2, 0.3, 0.0, 0.0, 0.18, 0.02], [0.5, 0.6, 0.8, 0.2], [0.78, 0.16, 0.0, 0.0], OFF, OFF, 4, 0.83, "A train goes by, far away"],
 	["Tenor Sax", "Lead", "draw", [0.0, 0.66, 0.28, 0.3, 0.0, 0.0, 0.12, 0.04], [0.18, 0.45, 0.87, 0.2], [0.78, 0.2, 0.0, 0.08], OFF, OFF, 3, 1.14, "Late, and the street is wet"],
 	["School Recorder", "Lead", "draw", [0.0, 0.56, 0.3, 0.04, 0.0, 0.0, 0.2, 0.1], [0.38, 0.7, 0.93, 0.12], [0.8, 0.06, 0.0, 0.0], OFF, OFF, 5, 0.58, "Every parent knows it"],
@@ -100,6 +103,9 @@ const LIST := [
 	["Pizzicato", "Pluck", "storm", [0.3, 0.6, 0.5, 0.05, 0.35, 0.0, 0.1, 0.0], [0.0, 0.55, 0.0, 0.2], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 4, 2.32, "The violins tiptoe"],
 	["Funky Clav", "Pluck", "string", [0.75, 0.32, 0.6, 0.0], [0.0, 0.5, 1.0, 0.02], [0.5, 0.0, 0.0, 0.0], [4, 0.7, 0.35, 0.5, 0.9], [5, 0.45, 0.5, 0.4, 0.4], 3, 3.55, "Keep your left hand busy"],
 	["Xylophone", "Pluck", "glass", [0.695, 0.873, 0.071, 0.44], [0.0, 0.67, 0.0, 0.3], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 5, 1.33, "Bones in a hurry"],
+	["Folk Guitar", "Pluck", "string", [0.7, 0.62, 0.4, 0.14], [0.0, 0.5, 1.0, 0.35], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 4, 1.89, "Soft where you touch it softly, and no two plucks alike"],
+	["Glass Rain", "Pluck", "glass", [0.5, 0.34, 0.25, 0.15], [0.0, 0.6, 0.0, 0.5], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.5, 0.6, 0.35], OFF, 5, 1.36, "Every drop hits another glass"],
+	["Disco Tom", "Pluck", "pipes", [0.0, 1.0, 0.08, 0.0], [0.0, 0.46, 0.0, 0.25], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.25, 0.6, 0.15], OFF, 3, 2.56, "Every key is a drum that falls"],
 	# ------------------------------------------------------------------- pad
 	["Soft Pad", "Pad", "sawmill", [0.36, 0.6, 0.45, 0.1, 0.15, 0.2, 0.05, 0.0], [0.6, 0.6, 0.8, 0.65], [0.25, 0.0, 0.25, 0.0], [2, 0.2, 0.6, 0.5, 0.6], OFF, 4, 0.93, "Warm and slow"],
 	["Trance Pad", "Pad", "storm", [0.55, 0.9, 0.62, 0.05, 0.0, 0.25, 0.25, 0.0], [0.62, 0.6, 0.95, 0.65], [0.2, 0.0, 0.12, 0.0], [2, 0.2, 0.5, 0.5, 0.5], [1, 0.75, 0.45, 0.5, 0.22], 4, 1.15, "Wide as the sky"],
@@ -113,6 +119,8 @@ const LIST := [
 	["Dark Drone", "Pad", "draw", [0.5, 0.35, 0.2, 0.0, 0.7, 0.5, 0.1, 0.3], [0.6, 0.5, 1.0, 0.6], [0.15, 0.03, 0.3, 0.0], [5, 0.08, 0.7, 0.6, 0.7], OFF, 2, 0.71, "Hold one low note. That is the song"],
 	["Wine Glasses", "Pad", "glass", [0.037, 0.071, 0.98, 0.99], [0.57, 0.5, 0.8, 0.6], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 5, 0.77, "A wet finger on the rim"],
 	["Warped Tape", "Pad", "storm", [0.35, 0.7, 0.45, 0.0, 0.0, 0.15, 0.15, 0.1], [0.45, 0.5, 0.9, 0.5], [0.42, 0.35, 0.1, 0.0], [2, 0.25, 0.5, 0.5, 0.5], [3, 0.8, 0.85, 0.1, 0.3], 4, 1.19, "It lay in the car all summer"],
+	["Tidal Pad", "Pad", "storm", [0.5, 0.85, 0.44, 0.1, 0.0, 0.25, 0.2, 0.0], [0.58, 0.6, 0.95, 0.65], [0.25, 0.0, 0.0, 0.0], [2, 0.2, 0.5, 0.5, 0.5], [1, 0.75, 0.4, 0.5, 0.2], 4, 1.15, "Comes in and goes out, once in four bars"],
+	["Breathing Pad", "Pad", "storm", [0.42, 0.8, 0.7, 0.05, 0.0, 0.2, 0.25, 0.0], [0.45, 0.6, 0.95, 0.5], [0.25, 0.0, 0.0, 0.0], [2, 0.2, 0.5, 0.5, 0.4], OFF, 4, 1.25, "Steps aside for every kick"],
 	# ------------------------------------------------------------------ keys
 	["Warm Keys", "Keys", "sawmill", [0.22, 0.15, 0.55, 0.12, 0.3, 0.0, 0.0, 0.0], [0.02, 0.5, 0.55, 0.35], [0.5, 0.0, 0.0, 0.0], [2, 0.3, 0.4, 0.4, 0.4], OFF, 4, 2.13, "Good for finding out"],
 	["Glass Bell", "Keys", "glass", [0.65, 0.55, 0.5, 0.4], [0.0, 0.75, 0.0, 0.6], [0.5, 0.0, 0.0, 0.0], [1, 0.55, 0.35, 0.6, 0.25], OFF, 5, 0.95, "Rings for a long time"],
@@ -132,6 +140,7 @@ const LIST := [
 	["Rock Organ", "Keys", "pipes", [0.7, 1.0, 0.6, 0.7], [0.0, 0.3, 1.0, 0.06], [0.9, 0.1, 0.1, 0.0], [6, 0.35, 0.6, 0.2, 0.6], [2, 0.85, 0.35, 0.2, 0.5], 3, 0.88, "Turned up until it growls"],
 	["Vibraphone", "Keys", "glass", [0.412, 0.097, 0.4, 0.028], [0.1, 0.9, 0.0, 0.45], [0.5, 0.0, 0.0, 0.0], [7, 0.02, 0.45, 0.9, 0.95], OFF, 4, 1.00, "Little motors turning under the bars"],
 	["Tower Bells", "Keys", "glass", [0.25, 0.5, 0.94, 0.08], [0.0, 0.93, 0.0, 0.85], [0.5, 0.0, 0.0, 0.0], OFF, OFF, 3, 0.84, "Noon in a small town"],
+	["Touch Piano", "Keys", "glass", [0.15, 0.2, 0.5, 0.06], [0.0, 0.74, 0.1, 0.3], [0.5, 0.0, 0.0, 0.0], [2, 0.25, 0.35, 0.4, 0.35], OFF, 4, 1.06, "Purrs when you are gentle and barks when you are not"],
 	# ----------------------------------------------------------------- voice
 	["Aah", "Voice", "sampler", [0.0, 1.0, 0.5, 1.0], [0.05, 0.3, 1.0, 0.3], [0.55, 0.1, 0.0, 0.0], OFF, OFF, 4, 1.19, "One sung note, spread over the keys"],
 	["Diva Stab", "Voice", "choir", [0.25, 0.62, 0.1, 0.3], [0.0, 0.42, 0.1, 0.15], [0.6, 0.15, 0.0, 0.0], [1, 0.42, 0.4, 0.6, 0.3], OFF, 4, 4.00, "Half a word, over and over"],
@@ -143,6 +152,8 @@ const LIST := [
 	["Kazoo", "Voice", "buzz", [0.6, 0.0, 0.55, 0.0, 0.0, 0.85, 0.55, 0.0], [0.25, 0.3, 0.95, 0.08], [0.82, 0.2, 0.0, 0.05], [9, 0.2, 0.25, 0.7, 0.35], OFF, 4, 2.11, "Hum into it"],
 	["Alien Visitor", "Voice", "choir", [0.5, 0.75, 0.1, 0.2], [0.3, 0.5, 0.9, 0.35], [0.6, 0.3, 0.5, 0.3], [8, 0.35, 0.3, 0.6, 0.55], [1, 0.55, 0.45, 0.5, 0.3], 4, 1.94, "Take me to your mixer"],
 	["Hollow Log", "Voice", "buzz", [0.116, 0.013, 0.388, 0.05, 0.247, 0.562, 0.161, 0.5], [0.33, 0.57, 0.5, 0.3], [0.62, 0.0, 0.45, 0.0], OFF, OFF, 2, 1.90, "A long tube and a lot of breath"],
+	["Nonsense Singer", "Voice", "choir", [0.5, 0.52, 0.12, 0.45], [0.05, 0.5, 1.0, 0.25], [0.56, 0.08, 0.0, 0.05], [2, 0.2, 0.4, 0.5, 0.35], OFF, 4, 1.77, "A new vowel for every note"],
+	["Gibberish", "Voice", "choir", [0.5, 0.6, 0.04, 0.05], [0.0, 0.5, 1.0, 0.06], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.25, 0.6, 0.15], OFF, 4, 1.38, "Talks very fast and says nothing"],
 	# ----------------------------------------------------------------- noise
 	["Rave Stab", "Noise", "swarm", [0.55, 0.2, 0.8, 0.1, 0.2, 0.5, 0.6, 0.6], [0.0, 0.4, 0.0, 0.15], [0.5, 0.0, 0.0, 0.0], [1, 0.4, 0.3, 0.5, 0.2], OFF, 3, 3.16, "One finger, a whole warehouse"],
 	["Siren", "Noise", "sawmill", [0.4, 0.2, 0.8, 0.2, 0.0, 0.0, 0.0, 0.2], [0.05, 0.4, 1.0, 0.3], [0.3, 1.0, 0.0, 0.0], [1, 0.75, 0.55, 0.5, 0.35], OFF, 5, 0.54, "Up and down, up and down"],
@@ -157,6 +168,8 @@ const LIST := [
 	["Old Telephone", "Noise", "glass", [0.85, 0.35, 0.98, 0.9], [0.0, 0.5, 1.0, 0.25], [0.5, 0.0, 0.0, 0.0], [7, 0.1, 1.0, 0.55, 0.05], OFF, 6, 0.67, "Somebody answer that"],
 	["Bubbles", "Noise", "swarm", [0.0, 1.0, 0.5, 0.1, 0.22, 0.0, 0.0, 0.0], [0.0, 0.24, 0.0, 0.05], [0.5, 0.0, 0.0, 0.0], [1, 0.2, 0.4, 0.6, 0.3], OFF, 6, 2.39, "The fish are fine"],
 	["Crickets", "Noise", "buzz", [0.5, 0.0, 0.9, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.3, 1.0, 0.1], [1.0, 0.0, 0.9, 0.0], [7, 0.5, 1.0, 0.35, 0.2], OFF, 7, 1.33, "A warm night, nobody awake"],
+	["Film Computer", "Noise", "pipes", [0.0, 1.0, 0.0, 0.12], [0.0, 0.5, 1.0, 0.06], [0.5, 0.0, 0.0, 0.0], [1, 0.42, 0.25, 0.6, 0.15], OFF, 5, 0.57, "Thinking. Please wait"],
+	["Flying Saucer", "Noise", "pipes", [0.0, 1.0, 0.1, 0.06], [0.35, 0.5, 1.0, 0.5], [0.72, 0.0, 0.0, 0.1], [1, 0.55, 0.5, 0.5, 0.35], OFF, 5, 0.55, "Hovers over the field behind the house"],
 ]
 
 ## Kits: eight drums each, always in the same order (kick, snare, hat, open
@@ -211,6 +224,23 @@ const MONO: PackedStringArray = [
 ## And these are tied as well: the tone goes on and only its pitch changes.
 const TIED: PackedStringArray = ["Bumblebee", "Honeybee", "Hornet", "Mosquito", "Theremin"]
 
+## Patch cables that come with a sound, see core/patch_cables.gd.
+const CABLES := {
+	"Undertow": {"k2": ["tide", 0.3], "k7": ["tide", 0.2]},
+	"Chatter Bass": {"k0": ["wobble", 0.5], "k2": ["snap", 0.35]},
+	"Old Synth": {"k2": ["random", 0.06], "pitch": ["random", 0.09]},
+	"Folk Guitar": {"k0": ["random", 0.1], "k2": ["touch", 0.45], "pitch": ["random", 0.06]},
+	"Glass Rain": {"k0": ["random", 0.45], "k1": ["random", -0.14]},
+	"Disco Tom": {"pitch": ["snap", 0.95]},
+	"Tidal Pad": {"k0": ["tide", -0.15], "k2": ["tide", 0.3]},
+	"Breathing Pad": {"level": ["kick", -0.9]},
+	"Touch Piano": {"k1": ["touch", 0.42]},
+	"Nonsense Singer": {"k0": ["random", 0.6]},
+	"Gibberish": {"k0": ["stairs", 0.6], "pitch": ["stairs", 0.3]},
+	"Film Computer": {"pitch": ["stairs", 1.0]},
+	"Flying Saucer": {"pitch": ["wobble", 0.5], "level": ["wobble", 0.35]},
+}
+
 
 ## A line of the list as a sound a project can hold.
 static func make(row: Array) -> Dictionary:
@@ -221,6 +251,7 @@ static func make(row: Array) -> Dictionary:
 		"name": row[0], "engine": row[2], "k": k, "env": (row[4] as Array).duplicate(), "mot": (row[5] as Array).duplicate(),
 		"fx": int(row[6][0]), "fxp": (row[6] as Array).slice(1), "fx2": int(row[7][0]), "fxp2": (row[7] as Array).slice(1),
 		"arp": [0, 3, 1, 0.6], "trim": float(row[9]), "wave": [], "mono": 2 if TIED.has(row[0]) else int(MONO.has(row[0])),
+		"cables": CABLES.get(row[0], {}).duplicate(true),
 	}
 
 

@@ -33,7 +33,7 @@ func update(dt: float) -> void:
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "BUZZER")
 	var right := w - 74.0
 	# the pulse: one thin peak, then a long rest

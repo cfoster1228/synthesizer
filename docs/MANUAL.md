@@ -53,7 +53,7 @@ jungle to trance. Take one apart.
 
 | Control | What it does |
 |---|---|
-| SOUND | The eight sounds of this project. Tap the name for the list of 123, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
+| SOUND | The eight sounds of this project. Tap the name for the list of 136, sorted into Bass, Lead, Pluck, Pad, Keys, Voice and Noise, and to build one from nothing |
 | EFFECT | One effect of ten. A second one waits on the page EFFECT 2 |
 | OCTAVE | Slides the keys lower or higher |
 | LOCK | Scale lock: keys outside the scale play the nearest scale note |
@@ -66,7 +66,8 @@ When the chosen sound belongs to a track of the pattern, the box says so
 Knob pages: **SOUND** (and **MORE**) are the sound's own knobs. **ENVELOPE**
 is Attack, Decay, Sustain, Release. **MOTION** is Speed (of the wobble),
 Vibrato (pitch wobble), Wobble (tone or loudness wobble) and Glide (sliding
-between notes). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
+between notes). **CABLES** lets other things turn the knobs, see
+[Patch cables](#patch-cables). **EFFECT** and **EFFECT 2** hold the knobs of the two effects,
 which come one after the other. **ARP** takes the keys you hold and plays them
 one after the other: up, down, both, by dice, in the order you pressed them,
 or all together as a rhythm. While it is off, **Keys** next to it has three settings:
@@ -125,6 +126,36 @@ or all together as a rhythm. While it is off, **Keys** next to it has three sett
 
 **To keep a sound of your own**, open the list, give it a name under *Keep this
 sound* and save. It turns up in every project, under *Mine*.
+
+#### Patch cables
+
+The page CABLES is a patch bay for the chosen sound. What is plugged in there keeps
+turning a knob while a note sounds, and every note has cables of its own, so the notes of
+a chord can go different ways.
+
+- **Drag** from the top row to the bottom row, or tap one and then the other.
+- **AMOUNT** is how strongly the chosen cable pulls. Left of the middle it pulls the other
+  way, and the cable is striped. Tap a plug to choose its cable.
+- **Pull** the plug away to take it out. A new cable pushes an old one out of its socket.
+- A tap on a source says what it does, and its light shows what it is doing.
+
+| Source | Gives |
+|---|---|
+| Note | How high the key is |
+| Touch | How hard it was hit: on the screen, further down on the key is harder |
+| Volume | The loudness of the note, as ENVELOPE shapes it |
+| Snap | The first moment of a note, then nothing |
+| Wobble | A wave, as fast as SPEED |
+| Tide | A wave so slow that it takes four bars |
+| Stairs | A new height by chance on every step |
+| Random | A new height by chance for every note |
+| Kick | Each hit of a kick drum |
+
+Below are the sound's own knobs, its **Pitch** (up to an octave, and fine for small
+amounts) and its **Level**. Good first tries: Wobble to Cutoff, Random a little to Pitch for
+an old synth that drifts, Kick to Level for a pad that makes room for the drums, Snap to
+Pitch for a drum. Thirteen sounds in the list come with cables, from Tidal Pad to Film
+Computer. Cables are kept with the sound.
 
 #### The ruler
 
@@ -242,7 +273,9 @@ next one.
   step and the selection moves on. Tap the selected step again to deselect.
 - **ERASE STEP** clears the selected step. With nothing selected the button
   reads **CLEAR** and empties the track.
-- **GRID**, **CATCH**, **PATTERN** and **BAR** work as in DRUM.
+- **GRID**, **CATCH**, **PATTERN** and **BAR** work as in DRUM. CATCH is in SYNTH
+  and MIX as well, and it writes down more than notes, see
+  [Knobs that remember](#knobs-that-remember).
 
 | Page | For the selected step |
 |---|---|
@@ -269,6 +302,31 @@ is a note of the scale; the home note has a green row.
   **1 BAR** makes the pattern two or four bars long.
 - **LOWER** and **HIGHER** move the window. A mark at the edge means there are
   notes outside it.
+- When other tracks are playing, the line above the squares names their
+  **chord** for every half bar, and the squares whose note belongs to it are
+  greener than the rest. On beats 1 and 3 those are the safe places for a tune.
+- **SCORE** prints the track as sheet music, with the same chords above it. Tap
+  it again to go back to the squares. How to read it: MENU, Lessons, *Music
+  theory*.
+- **MOVES** shows how the knobs of the track move, see below.
+
+#### Knobs that remember
+
+A pattern can turn knobs by itself, the way a hand would: up to eight for each of
+the tracks A to D. There are two ways to teach it.
+
+- **With a hand.** Press CATCH and PLAY, and turn a knob in SYNTH, or a fader or a
+  knob of the PART page in MIX. From then on the pattern does the same again every time
+  it comes by. Only the stretch during which your finger was on the knob is written down.
+- **With a line.** In the big grid of SEQ, tap **MOVES**. On the left are the knobs that
+  move, and **+ KNOB** for another one. Draw in the field: left to right is time, up is
+  further round. The dashed line is where the knob stands by itself, and that is what
+  counts wherever nothing is drawn. ERASE takes the chosen line away, CLEAR all of them.
+
+A knob with a movement has a small wave beside it and turns on the screen while music
+plays. Turn it yourself and it follows your finger; let go, and the pattern takes over
+again. Movements belong to the pattern, so the same track can do something else in
+another one. They are in the exports and in projects saved as a style.
 
 ### SONG: patterns in a row
 
@@ -307,6 +365,7 @@ are not re-recorded.
 | MUTE | Silences the selected track |
 | UNDO | Removes the most recent recording (or brings back an erased track) |
 | ERASE | Empties the selected track |
+| TRICKS | Opens the [tape tricks](#tape-tricks) in the place of the keys |
 | COUNT-IN | Four clicks before recording starts from stopped |
 | rewind | Back to the start (of the loop, when LOOP is on) |
 | EXPORT | Makes an audio file |
@@ -327,6 +386,22 @@ loop's Start bar and Length in bars.
 
 A typical sketch: a beat on track 1; bass on track 2; chords on track 3;
 melody on track 4; balance in MIX; perform the FX; export.
+
+#### Tape tricks
+
+What can be done once something is recorded. They work on the selected track, in the
+bars of the loop (the page LOOP moves it, and it counts even while LOOP is off). Your
+patterns and sounds are not touched. UNDO takes back the last one.
+
+| Trick | |
+|---|---|
+| BACKWARDS | The last sound comes first. Again, and it is as before |
+| HALF SPEED | The first half of the loop fills all of it, an octave lower |
+| DOUBLE SPEED | The whole loop twice, an octave higher |
+| EARLIER, LATER | Pushed by one step. What falls out at one end comes in at the other |
+| FADE IN, FADE OUT | Out of nothing, or into it, over the length of the loop |
+| AGAIN | Copies the loop behind itself, on all tracks, with the FX pads that were recorded. The loop is twice as long afterwards |
+| ALL ON ONE | Puts everything you hear from the tape onto the selected track, as loud as it was, and empties the others. Muted tracks stay as they are |
 
 ### FX: play the whole mix
 
@@ -373,7 +448,7 @@ far, how wide and how loud.
 
 | Page | |
 |---|---|
-| **Lessons** | Four courses: *Play the instrument*; *Talk about sound*, which has a word list of its own; *Know the genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Starting a lesson saves what you were working on and plays in a fresh project |
+| **Lessons** | Five courses: *Play*; *Music theory*, with [practice rounds](#practice-rounds); *Talk about sound*; *The genres*, with maps of whole songs; and *Jungle to trance*, where you build them. Two of them have a word list. Starting a lesson saves what you were working on and plays in a fresh project |
 | **Styles** | 24 small finished pieces to take apart, from jungle and hardcore over trance, house and acid to techno, electro and future bass, and a pop tune for two bees. Your project can be written down as one too |
 | **Project** | Name, save, open, delete, start over. **Send this project** packs everything into one `.sprocket` file for another phone or computer; **Open a project file** unpacks one |
 | **Export** | A finished stereo WAV: the song from SONG, the loop (as many rounds as you choose) or, with LOOP off, the whole tape. For other music programs also every part as its own WAV, in one zip, and the notes as a MIDI file. On a phone, **Share** passes it to any other app |
@@ -389,9 +464,35 @@ A project is a folder of ordinary files, and a `.sprocket` file is an
 ordinary zip of that folder: rename it to `.zip` on a computer and you can
 open each tape track in any audio editor.
 
+### Practice rounds
+
+At the top of *Music theory*. A round has six or eight questions, made up on the
+spot, and takes two or three minutes.
+
+| Round | What you do | Levels |
+|---|---|---|
+| Read notes | Play four notes from the staff | 5: from one octave to both staves and signatures |
+| Tap rhythms | Tap a bar or two in time with the click | 5: from quarters to triplets |
+| Hear the number | Four chords set the key, then one note: which number of the scale? | 4 |
+| Hear the distance | Two notes: how far apart? | 4 |
+| Hear the chord | Major, minor, or something else? | 4 |
+| Play it back | A few notes by ear | 5: from three notes to seven |
+
+Seven of eight right at the first try lead to the next level, fewer than half
+lead back. *Easier* and *Harder* change it by hand. HEAR IT repeats a question as
+often as you like, and the keys stay dark while you are supposed to use your ears.
+
+### Sheets and pictures in lessons
+
+Some lessons put a sheet in the place of the screen and the knobs. It can be
+music, where the glow is the next note to play and green means done, or a picture
+that follows your keys: the overtones of two notes, the twelve notes in fifths,
+the seven chords of a key, the way from one chord to the next. Where the frame
+glows, the sheet itself can be tapped.
+
 ### Maps of songs
 
-In *Know the genres* a map takes the place of the keys. Time runs from left to right, every layer of the
+In *The genres* a map takes the place of the keys. Time runs from left to right, every layer of the
 song has a row, and a row is colored in the bars where its layer plays.
 
 - **Tap a section** (or anywhere in it) to play from its start. LOOP then repeats that section.

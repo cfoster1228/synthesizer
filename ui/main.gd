@@ -23,8 +23,15 @@ const Phone = preload("res://core/phone.gd")
 const Shapes = preload("res://core/shapes.gd")
 const SongMap = preload("res://ui/song_map.gd")
 const Grid = preload("res://ui/grid.gd")
+const LinesView = preload("res://ui/lines_view.gd")
+const Tricks = preload("res://ui/tricks.gd")
+const PatchBay = preload("res://ui/patch_bay.gd")
+const Moves = preload("res://core/moves.gd")
 const SongStrip = preload("res://ui/song_strip.gd")
 const Faders = preload("res://ui/faders.gd")
+const Score = preload("res://ui/score.gd")
+const Melody = preload("res://core/music/melody.gd")
+const Notation = preload("res://core/music/notation.gd")
 const Patterns = preload("res://core/patterns.gd")
 const Chain = preload("res://core/chain.gd")
 
@@ -56,6 +63,16 @@ var grid: Grid
 var grid_bar: Control
 var strip: SongStrip
 var faders: Faders
+## A sheet of music in place of the screen and the knobs, and the buttons for an answer.
+var score: Score
+var choices: Control
+## The big grid shows the track as sheet music instead of squares, or the
+## movements of its knobs.
+var paper := false
+var lines_on := false
+var lines: LinesView
+var tricks: Tricks                   # what can be done to the tape afterwards
+var bay: PatchBay                    # the patch cables of the sound
 
 ## True for the phone layout.
 var compact := false
@@ -69,6 +86,7 @@ var _rec_state := -1
 var _play_state := -1
 var _tray := Rect2()
 var _bezel := Rect2()
+var _sheet := Rect2()
 var _leave_at := 0
 var _touched_at := 0
 var _awake := true
@@ -95,9 +113,13 @@ func _ready() -> void:
 	add_child(info)
 	screen = ScreenView.new()
 	add_child(screen)
+	bay = PatchBay.new()                     # (under the names of the pages, which stay where they are)
+	add_child(bay)
 	for i in 4:
 		var k := W.Knob.new(i)
 		k.turned.connect(func(v: float): App.set_knob(i, v))
+		k.taken.connect(App.grab_knob.bind(i))
+		k.let_go.connect(App.release_knob.bind(i))
 		add_child(k)
 		knobs.append(k)
 	tabs = W.Tabs.new()
@@ -139,6 +161,9 @@ func _ready() -> void:
 	cables = W.Cables.new()
 	dice = W.DiceBox.new()
 	fxpads = W.FxPads.new()
+	tricks = Tricks.new()
+	lines = LinesView.new()
+	lines.want_knob.connect(func(): panels.open("moves"))
 	grid = Grid.new()
 	grid_bar = Control.new()
 	grid_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,7 +176,12 @@ func _ready() -> void:
 	song_map.cell_hit.connect(lessons.map_cell)
 	song_map.flip_hit.connect(lessons.map_flip)
 	song_map.copy_hit.connect(lessons.map_copy)
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, grid, song_map]:
+	score = Score.new()
+	score.staff_hit.connect(lessons.staff_hit)
+	score.picture_hit.connect(lessons.picture_hit)
+	choices = Control.new()
+	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks, grid, lines, song_map, score, choices]:
 		add_child(c)
 
 	panels = Panels.new()
@@ -268,9 +298,10 @@ func arrange(area: Vector2) -> void:
 	# the middle, from the bottom up
 	var x := l + rail + gap + (3.0 if compact else 6.0)
 	var w := r - rail - gap - (3.0 if compact else 6.0) - x
-	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders]:
+	for c: Control in [keys, ruler, pads, lanes, cables, dice, fxpads, strip, faders, tricks]:
 		_put(c, Rect2(x, b - bed, w, bed))
 	_put(context, Rect2(x, b - bed - gap - row, w, row))
+	_put(choices, Rect2(x, b - bed - gap - row, w, row))
 	_put(song_map, Rect2(x, b - bed - gap - row, w, bed + gap + row))      # needs all the room it can get
 	_put(info, Rect2(x, t, w, notes))
 	var top := t + notes + gap
@@ -284,13 +315,39 @@ func arrange(area: Vector2) -> void:
 	var kw := (_tray.size.x - 6.0) / 4.0
 	for k in 4:
 		_put(knobs[k], Rect2(_tray.position.x + 3.0 + k * kw, top + tab_h + 3.0, kw, mid - tab_h - 5.0))
+	_sheet = Rect2(x, top, w, mid)
+	_put(bay, Rect2(x + 1.0, top + 2.0, knobs[2].position.x - x - 3.0, mid - 4.0))
+	bay.head = tab_h + 1.0
+	bay.head_width = _tray.position.x - x - 4.0
+	_place_score()
 	# the big grid takes the place of everything in the middle
 	_put(grid_bar, Rect2(x, top, w, row))
 	_put(grid, Rect2(x, top + row + gap, w, b - top - row - gap))
+	_put(lines, grid.get_rect())
 	_size_keys()
 	_build_context()
 	panels.place(Rect2(l, t, r - l, b - t), compact)
 	queue_redraw()
+
+
+func _place_score() -> void:
+	_put(score, _bezel if bool(App.score.get("half", false)) else _sheet)
+
+
+## Buttons for an answer, in place of the row under the screen.
+func _build_choices() -> void:
+	for c in choices.get_children():
+		choices.remove_child(c)
+		c.queue_free()
+	var names: Array = lessons.choices()
+	var items: Array = []
+	for i in names.size():
+		var b := _btn(String(names[i]), "choice%d" % i, func(): lessons.choose(i))
+		b.font_size = 15 if compact else 17
+		items.append([b, 22.0 + ThemeDB.fallback_font.get_string_size(String(names[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x])
+	var before := ctx
+	_row(items, choices)
+	ctx = before
 
 
 ## How many white keys: as many as fit while each stays wide enough, unless a
@@ -308,7 +365,10 @@ func _size_keys() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), App.color("body"))
-	if App.big:
+	if App.big or (score.visible and not bool(App.score.get("half", false))):
+		return                                  # the sheet covers both
+	if bay.visible:
+		Draw.box(self, _sheet, App.color("panel"), 10.0 if compact else 14.0)
 		return
 	# the screen sits in a bezel; the knobs in a shallow tray
 	Draw.box(self, _bezel, App.color("panel_lo"), 10.0 if compact else 14.0, 2.0, App.color("edge"))
@@ -434,6 +494,8 @@ func _build_context() -> void:
 			items.append([_btn("MUTE", "mute", func(): App.toggle_mute(int(App.song["track"]))), 54, "mute"])
 			items.append([_btn("UNDO", "undo", App.undo_take), 54])
 			items.append([_btn("ERASE", "erase", func(): App.erase_track(int(App.song["track"]))), 58])
+			if App.mode == "tape" and App.engine.FULL:
+				items.append([_btn("TRICKS", "tricks", func(): App.set_tricks(not App.tricks_open)), 62, "tricks"])
 			items.append([_btn("COUNT-IN", "count_in", func(): App.set_count_in(not bool(App.song["count_in"]))), 78, "count"])
 			var rew := _btn("", "rewind", func():
 				App.engine.rewind()
@@ -464,19 +526,69 @@ func _build_grid_bar() -> void:
 		for i in Patterns.bars(App.cur_pattern()):
 			items.append([_btn(str(i + 1), "bar%d" % (i + 1), func(): App.set_bar(i)), 34, "bar%d" % i])
 	if App.mode == "seq":
-		var lower := _btn("LOWER", "lower", func(): App.set_octave(int(App.song["octave"]) - 1))
-		var higher := _btn("HIGHER", "higher", func(): App.set_octave(int(App.song["octave"]) + 1))
-		items.append([lower, 58])
-		items.append([higher, 58])
+		if lines_on:
+			items.append([_btn("ERASE", "move_erase", func():
+				if lines.knob >= 0:
+					App.erase_move(lines.knob)), 54])
+		else:
+			items.append([_btn("LOWER", "lower", func(): App.set_octave(int(App.song["octave"]) - 1)), 56])
+			items.append([_btn("HIGHER", "higher", func(): App.set_octave(int(App.song["octave"]) + 1)), 58])
+			items.append([_btn("SCORE", "paper", func(): set_paper(not paper)), 54, "paper"])
+		if App.engine.FULL:
+			items.append([_btn("MOVES", "moves", func(): set_lines(not lines_on)), 56, "moves"])
 	else:
 		items.append([_btn("VARY", "vary", App.vary_pattern), 50])
 	items.append([_btn("UNDO", "pat_undo", App.undo_pattern), 50])
-	items.append([_btn("PLAY", "play", App.toggle_play), 50, "play"])
+	if not compact or App.mode != "seq":             # on a phone the one at the edge has to do
+		items.append([_btn("PLAY", "play", App.toggle_play), 50, "play"])
 	_row(items, grid_bar)
+
+
+func set_paper(on: bool) -> void:
+	if on and lines_on:
+		set_lines(false)
+	paper = on
+	_show_surface()
+	_refresh_context()
+
+
+## The movements of the track's knobs in place of its notes.
+func set_lines(on: bool) -> void:
+	lines_on = on
+	if on:
+		paper = false
+		lines.find_bar()
+	_build_context()
+	_show_surface()
+	_refresh_context()
+
+
+## The chosen track of the pattern as it would be printed.
+func _print_pattern() -> void:
+	var pat := App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var above: Array = []
+	var under := Melody.harmony(pat, lane)
+	for h in under.size():
+		var word := String((under[h] as Dictionary).get("name", ""))
+		if word != "" and (above.is_empty() or above[-1][1] != word):
+			above.append([h * 24, word])
+	var bars := Patterns.bars(pat)
+	var events := Notation.from_pattern(pat, lane)
+	for ev: Dictionary in events:
+		@warning_ignore("integer_division")
+		ev["chord"] = under[mini(int(ev["at"]) / 24, under.size() - 1)]
+	score.own = {"kind": "notes", "events": events, "lines": 2 if bars > 2 else 1,
+		"names": true, "above": above, "line": true, "pattern": true}
+	_put(score, grid.get_rect())
+	score.refresh()
 
 
 func _set_big(on: bool) -> void:
 	App.big = on
+	if not on:
+		paper = false
+		lines_on = false
 	if on and App.mode == "seq":
 		_find_octave()
 	_build_context()
@@ -530,7 +642,13 @@ func _on_lesson() -> void:
 
 
 func _on_changed(what: String) -> void:
+	if lines.visible:
+		lines.queue_redraw()
+	if bay.visible:
+		bay.queue_redraw()
 	match what:
+		"moves":
+			pass
 		"mode":
 			_build_context()
 			_refresh_all()
@@ -539,6 +657,8 @@ func _on_changed(what: String) -> void:
 			_refresh_all()
 			queue_redraw()
 		"page", "knobs":
+			if what == "page":
+				_show_surface()                  # one page has a patch bay instead of knobs
 			_refresh_knobs()
 			if App.mode == "synth":
 				_refresh_context()               # the effect button follows the page
@@ -551,6 +671,14 @@ func _on_changed(what: String) -> void:
 		"map":
 			_show_surface()
 			song_map.queue_redraw()
+		"score":
+			_place_score()
+			_show_surface()
+			score.refresh()
+			queue_redraw()
+		"choices":
+			_build_choices()
+			_show_surface()
 		"chain":
 			_refresh_context()
 			strip.queue_redraw()
@@ -559,6 +687,8 @@ func _on_changed(what: String) -> void:
 				_build_context()               # a button for each bar
 			_refresh_context()
 			grid.queue_redraw()
+			if score.visible:
+				score.refresh()                # a tune is looked at while it is written
 		"layout", "ruler":
 			_show_surface()
 			_refresh_context()
@@ -582,6 +712,8 @@ func _on_changed(what: String) -> void:
 				ruler.refresh()
 				lanes.queue_redraw()
 				_refresh_knobs()
+				if score.visible:
+					score.refresh()
 			if what == "tape" or what == "mix" or what == "select":
 				_refresh_knobs()
 
@@ -597,21 +729,40 @@ func _show_surface() -> void:
 	var m: String = App.mode
 	_bars_shown = _bars_now()
 	var small: bool = not App.big
-	for c: Control in [screen, tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
-		c.visible = small
-	grid.visible = App.big
+	var sheet: bool = small and not App.score.is_empty() and m != "song"
+	var whole: bool = sheet and not bool(App.score.get("half", false))
+	if sheet != score.visible:
+		queue_redraw()
+	var printed: bool = App.big and paper and m == "seq"
+	score.visible = sheet or printed
+	var patching: bool = small and not sheet and m == "synth" and App.page_name() == "CABLES"
+	if patching != bay.visible:
+		queue_redraw()
+	bay.visible = patching
+	screen.visible = small and not sheet and not patching
+	for c: Control in [tabs, knobs[0], knobs[1], knobs[2], knobs[3]]:
+		c.visible = small and not whole and not (patching and (c == knobs[0] or c == knobs[1]))
+	choices.visible = small and lessons.active() and not lessons.choices().is_empty()
+	lines.visible = App.big and lines_on and m == "seq"
+	grid.visible = App.big and not printed and not lines.visible
+	if printed:
+		_print_pattern()
+	elif not score.own.is_empty():
+		score.own = {}
+		_place_score()
 	grid_bar.visible = App.big
 	var s: String = App.surface if m == "fam" else ""
 	pads.visible = m == "drum" and small
 	strip.visible = m == "song"
 	faders.visible = m == "mix"
+	tricks.visible = m == "tape" and App.tricks_open and App.engine.FULL and App.song_map.is_empty()
 	fxpads.visible = m == "fx"
 	lanes.visible = s == "steps"
 	cables.visible = s == "cables"
 	dice.visible = s == "dice"
 	song_map.visible = m == "tape" and not App.song_map.is_empty()
-	context.visible = not song_map.visible and small
-	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible)
+	context.visible = not song_map.visible and small and not choices.visible
+	keys.visible = small and not (pads.visible or fxpads.visible or lanes.visible or cables.visible or dice.visible or song_map.visible or strip.visible or faders.visible or tricks.visible)
 	ruler.visible = keys.visible and App.ruler and m != "fam"
 	keys.visible = keys.visible and not ruler.visible
 
@@ -634,6 +785,7 @@ func _refresh_all() -> void:
 func _refresh_knobs() -> void:
 	var infos: Array = App.knob_info()
 	for i in 4:
+		infos[i]["moves"] = Moves.has(App.cur_pattern(), maxi(App.knob_track(), 0), App.knob_move(i))
 		knobs[i].set_info(infos[i], i == App.sel_knob)
 	tabs.set_pages(App.pages(), App.page)
 
@@ -659,7 +811,7 @@ func _refresh_context() -> void:
 			(ctx["octave"] as W.Selector).set_text(str(int(App.song["octave"])))
 			(ctx["lock"] as W.Btn).set_lit(bool(App.song["lock"]))
 			(ctx["ruler"] as W.Btn).set_lit(App.ruler)
-			(ctx["key"] as W.Selector).set_text(Theory.pitch_class_name(int(App.song["key"])))
+			(ctx["key"] as W.Selector).set_text(Theory.key_name(int(App.song["key"]), String(App.song["scale"])))
 			(ctx["scale"] as W.Selector).set_text(String(App.song["scale"]))
 			var ch := int(App.song["chord"])
 			(ctx["chord"] as W.Btn).set_text(["CHORD", "CHORD 3", "CHORD 4"][ch])
@@ -693,6 +845,12 @@ func _refresh_context() -> void:
 						(ctx["bar%d" % i] as W.Btn).set_lit(App.bar == i)
 					if ctx.has("lane%d" % i):
 						(ctx["lane%d" % i] as W.Btn).set_lit(int(App.song["lane"]) == i)
+				if ctx.has("paper"):
+					(ctx["paper"] as W.Btn).set_lit(paper)
+			if ctx.has("moves"):
+				(ctx["moves"] as W.Btn).set_lit(lines_on)
+			if App.big and paper and App.mode == "seq":
+				_print_pattern()
 		"song":
 			if not ctx.has("rest_drums"):
 				return
@@ -726,6 +884,9 @@ func _refresh_context() -> void:
 			for t in Cfg.TRACKS:
 				(ctx["track%d" % t] as W.Btn).set_lit(t == t_sel)
 			(ctx["mute"] as W.Btn).set_lit(int(App.song["mutes"][t_sel]) != 0)
+			if ctx.has("tricks"):
+				(ctx["tricks"] as W.Btn).set_lit(App.tricks_open)
+				tricks.queue_redraw()                # one tile names the chosen track
 			(ctx["count"] as W.Btn).set_lit(bool(App.song["count_in"]))
 	info.refresh_tools()
 
@@ -754,6 +915,12 @@ func _process(_dt: float) -> void:
 		(ctx["steps"] as W.Steps).set_playhead(at)
 		if App.big:
 			grid.set_playhead(at)
+			lines.set_playhead(at)
+	# knobs that the pattern moves turn on the screen as well
+	var live: bool = not App.moving.is_empty() and knobs[0].visible
+	for i in 4:
+		var id := App.knob_move(i) if live else -1
+		knobs[i].show_moving(App.moving[id] if id >= 0 else -1.0)
 	if ctx.has("play"):
 		(ctx["play"] as W.Btn).set_lit(playing)
 	if lanes.visible:

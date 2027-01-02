@@ -47,7 +47,7 @@
 			"controls": ["knob2"]
 		},
 		{
-			"say": "Sounds can be made in other ways. Tap the name in SOUND to open the list. Near the bottom, under 'Or build one', press Glass. Then close the window.",
+			"say": "Sounds can be made in other ways. Tap the name in SOUND to open the list, slide down to 'Or build one', and press Glass. Then close the window.",
 			"wait": {"engine": "glass"},
 			"controls": ["sound"]
 		},
@@ -63,9 +63,7 @@
 		{
 			"say": "I've put sound 1 back to its starting settings. Your own sounds are saved with the project.",
 			"wait": "next",
-			"do": [
-				["reset_slot", 0]
-			]
+			"do": [["reset_slot", 0]]
 		}
 	]
 }

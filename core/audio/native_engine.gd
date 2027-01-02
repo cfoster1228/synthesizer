@@ -12,8 +12,10 @@ enum {
 	OP_PLAY, OP_STOP, OP_SEEK, OP_RECORD, OP_MIX, OP_UNDO, OP_ERASE, OP_CLEAR_TAPE, OP_TAPE_VERSION, OP_TAPE_HAS,
 	OP_TAPE_END, OP_EXPORT_BEGIN, OP_EXPORT_END, OP_FAM_ON, OP_FAM_OFF, OP_FAM_KICK, OP_FX_HELD, OP_FX_FINAL,
 	OP_AUDIO_OPEN, OP_AUDIO_CLOSE, OP_AUDIO_INFO, OP_HOUSE, OP_SET, OP_GET, OP_CLEAR_FX, OP_CAN_UNDO,
-	OP_PART, OP_PUMP, OP_SONG_ON,
+	OP_PART, OP_PUMP, OP_SONG_ON, OP_GRAB, OP_TRICK,
 }
+## What can be done to a stretch of tape afterwards, in the engine's order.
+const TRICKS: PackedStringArray = ["back", "half", "double", "turn", "fade_in", "fade_out", "again", "bounce"]
 enum {
 	F_METRONOME = 1, F_COUNT_IN, F_REC_TRACK, F_PATTERN, F_QUEUED, F_DRUM_ON, F_SEQ_ON, F_FAM_ON, F_KICK_ON,
 	F_MASTER, F_SPACE, F_ROOM, F_COMP, F_PLAYING, F_RECORDING, F_POS, F_LOOP_A, F_LOOP_B, F_COUNT_LEFT, F_STEP,
@@ -22,12 +24,12 @@ enum {
 }
 enum {
 	PUT_PATCH = 1, PUT_DRUM, PUT_LANE, PUT_DRUMS, PUT_SHAPE, PUT_SONG, PUT_TRACK, PUT_FAM_STEPS, PUT_FAM_SOUND,
-	PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT,
+	PUT_RACK, PUT_RACK2, PUT_FX_LANE, PUT_WAVE, PUT_SLOT_SAMPLE, PUT_SLOT_BEAT, PUT_MOVES,
 }
 enum {
 	GET_SCOPE = 1, GET_SLOT_SAMPLE, GET_TRACK, GET_OVERVIEW, GET_TABLE, GET_PIPES, GET_NOTICES, GET_FLASH, GET_PEAKS,
 	GET_FX_LANE, GET_FX_VIEW, GET_FAM_WAVE, GET_KICK_WAVE, GET_RACK_DEFAULTS, GET_KICK_RANGES, GET_DRUM_HIT, GET_LOUDNESS,
-	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND,
+	GET_STEPS, GET_PART_PEAKS, GET_PATCH_LOUDNESS, GET_DRUM_KIND, GET_MOVING, GET_SOURCES,
 }
 ## What OP_PART can set.
 enum { PF_LEVEL, PF_PAN, PF_WIDTH, PF_SEND, PF_PUMP, PF_MUTE }
@@ -323,6 +325,27 @@ func set_pattern_notes(i: int, lane: int, numbers: PackedFloat32Array) -> void:
 	core.put(PUT_LANE, i * 4 + lane, numbers)
 
 
+## Knobs that move by themselves, packed by core/moves.gd.
+func set_pattern_moves(i: int, lane: int, numbers: PackedFloat32Array) -> void:
+	core.put(PUT_MOVES, i * 4 + lane, numbers)
+
+
+## A finger is on a knob of this track: whatever moves it has to wait.
+func grab_knob(lane: int, id: int, on: bool) -> void:
+	core.cmd(OP_GRAB, lane, id, float(on), 0)
+
+
+## For every knob of a track (in the order of Moves.KEYS) where it has been moved to, or -1.
+func moving(lane: int) -> PackedFloat32Array:
+	return core.fetch(GET_MOVING, lane, 0, 0, 0)
+
+
+## What the sources of the patch cables give the newest note of a sound right now, from
+## index 1 on in the order of PatchCables.SOURCES. which: 0 the keys, 1 to 4 the tracks.
+func plug_sources(which: int) -> PackedFloat32Array:
+	return core.fetch(GET_SOURCES, which, 0, 0, 0)
+
+
 ## The song, bar by bar, packed by core/chain.gd.
 func set_song(numbers: PackedFloat32Array) -> void:
 	core.put(PUT_SONG, 0, numbers)
@@ -386,6 +409,12 @@ func tape_overview(t: int, from: int, to: int, cols: int) -> PackedFloat32Array:
 
 func tape_undo() -> bool:
 	return core.cmd(OP_UNDO, 0, 0, 0, 0) != 0.0
+
+
+## Do one of TRICKS to the samples `from` to `to` of a track; `step` is for "turn".
+## False if there is nothing there or no room.
+func tape_trick(what: String, t: int, from: int, to: int, step: int = 0) -> bool:
+	return core.cmd(OP_TRICK, TRICKS.find(what) + 16 * t, from, to, step) != 0.0
 
 
 func tape_erase(t: int) -> void:

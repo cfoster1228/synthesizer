@@ -19,7 +19,7 @@ func note_on(_note: int, vel: float) -> void:
 
 
 func update(dt: float) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	var fade := float(k[2])
 	if fade < 0.97:
 		_ring *= exp(-dt * 4.0 / Synth.knob_time(fade, 0.04, 6.0))
@@ -30,7 +30,7 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
-	var k: Array = s["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(s["name"]), "GLASS")
 	var ratio := Synth.FM_RATIOS[clampi(int(float(k[0]) * Synth.FM_RATIOS.size()), 0, Synth.FM_RATIOS.size() - 1)]
 	var depth := float(k[1])

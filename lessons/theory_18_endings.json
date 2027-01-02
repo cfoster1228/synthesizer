@@ -1,0 +1,88 @@
+{
+	"id": "theory_18_endings",
+	"course": "theory",
+	"unit": "E · Chords that move",
+	"title": "Full stop, comma, surprise",
+	"minutes": 6,
+	"summary": "Four ways to end a line, and telling them apart by ear.",
+	"steps": [
+		{
+			"say": "Music has punctuation marks. V followed by I is a full stop. Play IV, V, I.",
+			"wait": {"chords": ["F", "G", "C"]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["chord", 1]
+			],
+			"score": {"kind": "family"},
+			"after": "Nobody would ask whether there is more to come."
+		},
+		{
+			"say": "Stop one chord earlier, on V, and it is a question: I, IV, V.",
+			"wait": {"chords": ["C", "F", "G"]},
+			"score": {"kind": "family"},
+			"after": "Every verse that makes you wait for the chorus ends like this."
+		},
+		{
+			"say": "IV and then I is a softer ending. Church choirs sing \"Amen\" on it, and rock bands like it, too. V, IV, I.",
+			"wait": {"chords": ["G", "F", "C"]},
+			"score": {"kind": "family"}
+		},
+		{
+			"say": "And a trick: V, and then not home but its sad neighbor, vi. IV, V, vi.",
+			"wait": {"chords": ["F", "G", "Am"]},
+			"score": {"kind": "family"},
+			"after": "You were promised home and got somebody else. It works best right before the real ending."
+		},
+		{
+			"say": "Now by ear. HEAR IT plays an ending. Which one is it?",
+			"wait": {"choose": 3},
+			"do": [["chord", 0]],
+			"score": {"kind": "family"},
+			"ear": true,
+			"choices": ["full stop", "question", "amen", "surprise"],
+			"demo": [[[50, 62, 66, 69], 0.7], [[55, 62, 67, 71], 0.7], [[57, 61, 64, 69], 0.9], [[59, 62, 66, 71], 1.5]],
+			"wrong": "Listen to the last two chords only.",
+			"after": "Yes: it went to vi."
+		},
+		{
+			"say": "And this one?",
+			"wait": {"choose": 1},
+			"score": {"kind": "family"},
+			"ear": true,
+			"choices": ["full stop", "question", "amen", "surprise"],
+			"demo": [[[43, 59, 62, 67], 0.7], [[40, 59, 64, 67], 0.7], [[48, 60, 64, 67], 0.7], [[50, 57, 62, 66], 1.5]],
+			"wrong": "Does it want to go on?",
+			"after": "It hangs in the air: a question."
+		},
+		{
+			"say": "This one?",
+			"wait": {"choose": 2},
+			"score": {"kind": "family"},
+			"ear": true,
+			"choices": ["full stop", "question", "amen", "surprise"],
+			"demo": [[[53, 60, 65, 69], 0.7], [[48, 60, 64, 67], 0.7], [[46, 58, 62, 65], 0.9], [[53, 57, 60, 65], 1.5]],
+			"wrong": "It is over, but gently.",
+			"after": "Amen."
+		},
+		{
+			"say": "And the last.",
+			"wait": {"choose": 0},
+			"score": {"kind": "family"},
+			"ear": true,
+			"choices": ["full stop", "question", "amen", "surprise"],
+			"demo": [[[51, 58, 63, 67], 0.7], [[56, 60, 63, 68], 0.7], [[58, 62, 65, 68], 0.9], [[51, 58, 63, 67], 1.5]],
+			"wrong": "How does it end, open or closed?",
+			"after": "Full stop."
+		}
+	]
+}

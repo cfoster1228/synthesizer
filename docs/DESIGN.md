@@ -26,7 +26,7 @@ Version 0.4 is for playing around: a strip to slide on, and nearly fifty more so
 
 | Idea | Seen in | How Sprocket uses it |
 |---|---|---|
-| A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble |
+| A four-track tape as the way songs are built | Portable tape-style workstations | Four mono tracks; record what you hear, layer, undo. One lap of the loop per take keeps beginners out of trouble. What was done with a real tape can be done afterwards: backwards, half and double speed, fading, copying, bouncing |
 | A screen that draws what the sound is doing | The same family, and the custom-firmware scene around it | Every mode has a picture of its own knobs at work, and every screen is a replaceable script |
 | Sixteen step buttons with accents | Classic drum machines and most modern grooveboxes | One bar of sixteen at a time, shared by drums, notes and FAM |
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
@@ -45,6 +45,8 @@ What they had and Sprocket lacked, and what became of it:
 | Patterns longer than a bar, chained into songs | One, two or four bars, sixteen patterns, SONG with sections that rest, open and build |
 | A step that plays twice, sometimes, or with its own setting | Repeats, chance, slides, accents and a filter of its own for every step |
 | Playing into the pattern | CATCH |
+| A modulation matrix | Patch cables for every sound: nine sources, up to ten sockets, one page. A table of numbers would do the same, but nobody would play with it |
+| Knob movements that are recorded and edited | CATCH for the hand, MOVES for the line, in every pattern and for every knob of a track |
 | A mixer with sidechain | A fader, pan, width and Space for each part, and the PUMP |
 | Genre staples: supersaw, acid box, hoover, vocal synth, chopped breaks | Six new ways to make a sound: Storm, Acid, Swarm, Choir, Draw, Chopper |
 | An arpeggiator, a second effect | Both, for every sound |
@@ -56,7 +58,7 @@ What they had and Sprocket lacked, and what became of it:
 
 Left out on purpose: compressors and equalizers for every part (the
 styles are balanced already, and beginners would have three more pages of
-knobs), modulation matrices (FAM's cables give a taste), and plug-ins.
+knobs), and plug-ins.
 
 ### What comes from David Amo
 
@@ -150,6 +152,23 @@ lap after it started, wherever in the loop that was, and patterns that went
 onto the tape are muted. Otherwise a pattern left running would be recorded on
 top of itself each lap.
 
+**A movement belongs to the pattern, not to the sound.** When CATCH writes down how a
+knob was turned, the sound stays as it was; only the pattern knows the way. So one
+sound can lie still in the verse and open up in the next pattern. A hand on the knob
+always wins, and gives way again when it lets go. What is heard while recording was
+made with the knob where it stood, so nothing is shifted to make up for the phone's delay.
+
+**Cables pull at every note by itself.** The usual place for a modulation is the whole
+sound. Here each of the sixteen voices looks at its own sources, 1400 times a second, so
+that the notes of a chord can be as different as the strings of a guitar. Chance is not
+really chance: it is worked out from the number of the note or the step, which is why
+an export sounds the same every time.
+
+**Tape tricks are made beside the tape.** New pieces are worked out on the main
+thread and then exchanged for the old ones in one go, so the music never waits. The
+old pieces are kept until the next take or trick, and UNDO puts them back as they
+were, bit for bit.
+
 **The tape remembers FX pads as pads**, not as sound. They act on the whole
 mix, so they are stored next to the four tracks (which pads were down, every
 3 milliseconds) and can be cleared or redone without touching the music.
@@ -162,7 +181,21 @@ part.
 **Lessons use a project of their own.** Starting one saves what you were
 working on first.
 
-**A second course that is about listening.** "Talk about sound" teaches the
+**Theory is something you do.** In the course "Music theory" nothing is explained
+without a key to press. A sheet of music is a line of text (`C4:q E4 G4:h`) that the
+app prints, plays, and listens to being played. A rhythm is judged against what the
+ear hears, not against the clock of the sound engine, which is a little ahead; a tap
+may be off by about a tenth of a second. Notes are spelled by their place in the row
+of fifths around the key, which is why G major has an F# and F major a Bb. The names
+of the chords under a tune are worked out from the other tracks, half a bar at a
+time; where only a bass plays, the key decides between major and minor. The coach who
+looks at your tunes checks six plain rules, can name the note it means, and is
+content with five.
+
+**Ears are tested in the dark.** While a question is open, the keys don't light up
+during the example. They do once it is answered.
+
+**A course that is about listening.** "Talk about sound" teaches the
 words for what music sounds like, so that somebody can say what to change. It
 compares two versions with one difference between them, swaps them while the
 music runs, and then asks which is which without the names. The clips are the
@@ -172,7 +205,7 @@ nearly always seems better. They sit on the tape, so every tool of the
 instrument works on them too. Nobody has listened to them yet: that each
 version differs in the way it says was measured, not heard.
 
-**A third course with maps.** "Know the genres" is about the shape of a whole
+**A course with maps.** "The genres" is about the shape of a whole
 track, and that is hard to hear and easy to see. So the keys make way for a
 map: layers from top to bottom, bars from left to right, and a line that
 follows the music. The examples are whole songs of two to six minutes on the
@@ -188,7 +221,7 @@ whether a filter opens and how they end. That is less than a timeline can do and
 much quicker with a thumb, and it is how dance music is put together anyway: the
 same eight bars, with things taken away and given back.
 
-**Styles are text.** The 24 pieces behind the fourth course are not projects
+**Styles are text.** The 24 pieces behind "Jungle to trance" are not projects
 but short text files in a small notation (`x...x...`, `E2 . E2~ G2`). They are
 easy to read, to change by hand and to check by machine, and any project can be
 written down that way.
@@ -210,7 +243,7 @@ plain words. It is closed until somebody opens it in Set-up, there are no words
 for files, projects or settings, and long, broken or nonsensical messages are
 dropped. On Android this is the only reason the app asks for network access.
 
-**A fourth course with hands on.** "Jungle to trance" doesn't explain a style, it
+**A course with hands on.** "Jungle to trance" doesn't explain a style, it
 hands over a half-finished one with something missing: the clap, the filter, the
 second acid box. Each step waits until that is done and leaves the music running.
 The last three lessons let go of the hand: seven pairs to tell apart, one piece
@@ -230,17 +263,21 @@ Everything here was run with Godot 4.8, automatically.
 | The C engine matches the original | Both rendered the same sounds, drums and recorded song | Never more than 0.000003 apart |
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
 | The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 13 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
+| Cables, moving knobs, tape tricks | Every source into every socket of every way to make a sound; movements recorded, drawn, saved and played back; each trick compared sample by sample | A cable pulls each note by itself and in time, and a sound without cables is the same as before, bit for bit; movements come back within a hundredth of the way; a bounced tape sounds like the four tracks, undo brings back every bit |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
 | Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
-| Loudness | All 123 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
+| Loudness | All 136 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
 | Sounds named after instruments | 14 of them against [free recordings](https://github.com/sgossner/VCSL) of the real ones (Versilian Community Sample Library) | 6 to 12 decibels apart for eleven of them: saxophone, didgeridoo, vibraphone, harmonica, zither, recorder, harp, strumstick, harpsichord, both pianos. 14 to 16 for the FM piano, the pipe organ and the xylophone |
-| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave and a beat, patching a cable, two faders at once, playing into the pattern |
+| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave, a beat and the movement of a knob, patching a cable, two faders at once, playing into the pattern |
 | No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
-| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 592 steps of the 77 lessons, wrong answers included |
+| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 820 steps of the 107 lessons, wrong answers, wrong notes and tunes of its own included |
+| What it knows about music | Every key and scale spelled, every chord on every note, lines printed and read back, taps a little early and late, good and bad tunes, 1200 practice questions | All as in the book |
+| Every practice round | The same script, at every level | All 27, and no round asks what the one before asked |
+| The words of the lessons | Every WORD IN CAPITALS is looked for on the screen while its step is shown | All there |
 | Lessons point at something | Every glowing ring has a control behind it that can be seen | In all layouts |
 | Every screen | Pictures as a Pixel 10, a Pixel 11 Pro and a computer | Looked through by eye. Every lesson text and remark is also measured: letters of 13 dp or more on a phone, nothing cut off or under a button |
 | On a virtual phone | Android 14, the size and camera hole of a Pixel 10. GitHub repeats this for every build | The app installs and starts; the first lesson, the menu, scrolling, leaving and coming back work with real touches. Its self-test passes: music plays through Android's own sound path at the right speed, all control and file checks, everything new in version 0.3, the microphone question and a recording, the on-screen keyboard (the text stays above it), sharing, opening a project from the file picker, saving a copy |
@@ -248,12 +285,12 @@ Everything here was run with Godot 4.8, automatically.
 
 Not tested, because it needs real hardware:
 
-- **The two Pixels themselves.** The virtual phone has no real sound hardware
-  and draws very slowly, so the sound delay you will get, how smooth it looks,
-  and how the keys feel under a thumb are known only once it runs in your hand.
-  MENU, Set-up shows the measured delay.
-- **How it sounds.** Pitch, timing, loudness and spectra were measured, but
-  nobody has listened to it.
+- **The two Pixels themselves.** The app is played on a Pixel 10, and so far
+  nothing bad was reported. But the virtual phone has no real sound hardware and
+  draws very slowly, so the sound delay and how smooth it looks were never measured.
+  MENU, Set-up shows the delay.
+- **How it sounds.** Pitch, timing, loudness and spectra were measured. What was
+  listened to are single sounds, most of all Storm Lead.
 - **Bluetooth, headphones coming and going, a phone call in the middle.** The
   code handles them; none was tried.
 - **iPhones and iPads.** There is no app for them.
@@ -272,6 +309,9 @@ godot --path . -- --tour=/tmp/shots --phone=2424x1080@420,130     # as a Pixel 1
 # play through every lesson; --lazy also finds tasks that solve themselves
 godot --headless --path . -- --solve
 godot --headless --path . -- --solve=road --lazy
+godot --headless --path . -- --solve --words              # and compare the texts with the screen
+godot --headless --path . -- --solve=practice             # the practice rounds
+godot --path . -- --solve=theory --pictures=/tmp/album    # photograph every step, before and after
 
 # a minute of random taps (in a copy of the project, to be safe)
 godot --path . -- --tour=/tmp/shots:monkey
@@ -290,6 +330,9 @@ python3 tools/against_a_clip.py /tmp/clip.wav /tmp/ours.wav 136
 # four seconds of live sound
 godot --headless --path . --script res://tests/live_test.gd
 
+# names of notes and chords, sheet music, the rhythm judge, the tune coach
+godot --headless --path . --script res://tests/theory_test.gd
+
 # the original engine
 godot --headless --path . --script res://tests/audio_test.gd -- /tmp/sprocket_test
 ```
@@ -304,16 +347,12 @@ Roughly in the order they seem most worth doing.
 
 - Listening. The sounds, kits and styles were balanced by numbers; a pair of
   ears will want to change some.
-- Cables for every sound: plug the wobble, the loudness of a note or a random number
-  into any knob, as FAM's cables do for FAM.
-- Tape tricks: half speed, reverse, bouncing tracks together.
-- Moving knobs recorded into a pattern, not only one per step.
 - A visual for songs, to look at while they play.
 
 **Later**
 
+- A rack: a mode with modules to choose, and cables that carry the sound itself.
 - MIDI on Android (Godot has no way to hear it yet; it needs a small add-on).
-- More lessons: reading rhythms, writing a melody over the road's styles.
 - A portrait layout for phones.
 - Sound-engine mods as drop-in files, like screens are now.
 - Compressed formats for export.

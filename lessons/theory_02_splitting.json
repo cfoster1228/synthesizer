@@ -1,0 +1,80 @@
+{
+	"id": "theory_02_splitting",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Splitting the beat",
+	"minutes": 5,
+	"summary": "Eighths and sixteenths, beams, and the same bar on paper and on the step buttons.",
+	"steps": [
+		{
+			"say": "A beat can be cut in half. Two eighth notes share one beat, and a beam ties them together so you see the beat at a glance. Count \"1 and 2 and\". HEAR IT.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1]
+			],
+			"score": {"kind": "rhythm", "text": "x:q x:e x x:q x:e x", "count": true},
+			"demo": "score"
+		},
+		{
+			"say": "Tap it: long, short-short, long, short-short.",
+			"wait": {"tap": true},
+			"do": [["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x:e x x:q x:e x", "count": true}
+		},
+		{
+			"say": "Cut once more: sixteenth notes, four to a beat, with two beams. You count them \"1 e and a\". Slowly.",
+			"wait": {"tap": true},
+			"do": [["tempo", 66], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:s x x x x:q x:s x x x x:q", "count": true},
+			"after": "Sixteen of them fill a bar. Does that number look familiar?"
+		},
+		{
+			"say": "The sixteen step buttons are sixteen sixteenths. Put this bar into the machine: switch on the four steps that are written here. The KICK is selected.",
+			"wait": {"drum_steps": {"0": [0, 4, 8, 12]}},
+			"do": [["stop"], ["tempo", 84], ["select_drum", 0]],
+			"score": {"kind": "rhythm", "text": "x:q x x x", "count": true},
+			"steps": [0, 4, 8, 12],
+			"after": "A quarter note is four steps long."
+		},
+		{
+			"say": "Now this one, for the HAT. Nothing glows: count it out on the paper.",
+			"wait": {"drum_steps": {"2": [0, 4, 6, 8, 12, 14]}, "no_drum_steps": {"2": [1, 2, 3, 5, 7, 9, 10, 11, 13, 15]}},
+			"do": [["select_drum", 2]],
+			"score": {"kind": "rhythm", "text": "x:q x:e x x:q x:e x", "count": true},
+			"after": "Paper and buttons say the same thing: when."
+		},
+		{
+			"say": "PLAY, and read along while the machine plays your bar.",
+			"wait": {"playing": true, "bars": 2},
+			"do": [["loop", true, 0, 1], ["rewind"]],
+			"controls": ["play"],
+			"score": {"kind": "rhythm", "text": "x:q x:e x x:q x:e x", "count": true, "line": true}
+		},
+		{
+			"say": "A gallop: one eighth, two sixteenths. Da, da-da, da, da-da.",
+			"wait": {"tap": true},
+			"do": [["clear", "drums"], ["tempo", 72], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:e x:s x x:e x:s x x:e x:s x x:q", "count": true},
+			"after": "House hats, disco guitars and horses all do this."
+		},
+		{
+			"say": "HEAR IT plays one of these two bars. Which one?",
+			"wait": {"choose": 1},
+			"do": [["stop"], ["tempo", 84]],
+			"score": {"kind": "rhythm", "text": "x:q x:e x x:e x x:q | x:e x x:q x:q x:e x", "no_meter": true},
+			"demo": [[72, 0.36], [72, 0.36], [72, 0.71], [72, 0.71], [72, 0.36], [72, 0.36]],
+			"choices": ["the first bar", "the second bar"],
+			"wrong": "That one starts with a long note. Listen to the beginning.",
+			"after": "It starts with two quick ones."
+		}
+	]
+}

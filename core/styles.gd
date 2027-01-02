@@ -13,10 +13,14 @@ extends RefCounted
 ##                  x2 x3 x4  repeats    ?  half of the time
 ##   E2:8   the note for eight steps      .:8  nothing for eight steps
 ## A line shorter than its pattern repeats.
+## Knobs that move by themselves, see core/moves.gd:
+##   "moves": {"A": {"k2": "0:20 48:90 64:20"}}   20 percent, in a line to 90 at step 48, and back
 
 const Cfg = preload("res://core/config.gd")
 const Song = preload("res://core/song.gd")
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
+const Plugs = preload("res://core/patch_cables.gd")
 const Chain = preload("res://core/chain.gd")
 const Theory = preload("res://core/music/theory.gd")
 
@@ -151,6 +155,16 @@ static func read_pattern(p: Dictionary, errors: PackedStringArray = []) -> Dicti
 				var st = Patterns.note_at(pat, Patterns.TRACK_NAMES.find(name), step)
 				if st != null:
 					(st as Dictionary).merge(more, true)
+	for name: String in p.get("moves", {}):
+		var lane := Patterns.TRACK_NAMES.find(name)
+		for key: String in p["moves"][name]:
+			var line := Moves.from_text(String(p["moves"][name][key]), Patterns.steps(pat))
+			if lane < 0 or not Moves.KEYS.has(key):
+				errors.append("no track %s with a knob called \"%s\" that could move" % [name, key])
+			elif line.is_empty():
+				errors.append("\"%s\" does not say how a knob moves" % p["moves"][name][key])
+			elif Moves.lane(pat, lane).size() < Moves.MOST:
+				Moves.lane(pat, lane)[key] = line
 	if p.get("fam") is Dictionary:
 		pat["fam"] = (p["fam"] as Dictionary).duplicate(true)
 	return pat
@@ -212,6 +226,10 @@ static func to_song(style: Dictionary, library, errors: PackedStringArray = []) 
 		for part in ["fx", "fx2", "arp", "wave", "mono"]:
 			if t.has(part):
 				sound[part] = t[part].duplicate() if t[part] is Array else t[part]
+		if t.get("cables") is Dictionary:
+			sound["cables"] = t["cables"].duplicate(true)
+			if Plugs.repair(t["cables"]).size() != (t["cables"] as Dictionary).size():
+				errors.append("track %s has a cable that leads nowhere" % Patterns.TRACK_NAMES[lane])
 		song["slots"][lane] = Song.repair_sound(sound)
 		var p: Dictionary = song["parts"][Chain.PARTS[1 + lane]]
 		for q in ["level", "pan", "width", "send", "mute", "pump"]:
@@ -351,6 +369,10 @@ static func _same_sound(a: Dictionary, b: Dictionary) -> bool:
 			continue
 		var p = x[key]
 		var q = y.get(key)
+		if key == "cables":
+			if not Plugs.same(p, q):
+				return false
+			continue
 		if p is Array:
 			if not (q is Array) or p.size() != q.size():
 				return false
@@ -455,6 +477,16 @@ static func write_pattern(pat: Dictionary) -> Dictionary:
 		out["lens"] = (pat["lens"] as Array).map(func(v) -> int: return int(v))
 	if not fine.is_empty():
 		out["fine"] = fine
+	var moves := {}
+	for lane in Patterns.LANES:
+		for key: String in Moves.lane(pat, lane):
+			var line: Array = Moves.lane(pat, lane)[key]
+			if not Moves.is_blank(line):
+				if not moves.has(Patterns.TRACK_NAMES[lane]):
+					moves[Patterns.TRACK_NAMES[lane]] = {}
+				moves[Patterns.TRACK_NAMES[lane]][key] = Moves.to_text(line)
+	if not moves.is_empty():
+		out["moves"] = moves
 	if not Patterns.fam_empty(pat):
 		out["fam"] = pat["fam"].duplicate(true)
 	return out

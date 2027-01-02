@@ -28,7 +28,7 @@
 		},
 		{
 			"name": "Acid 2",
-			"bars": 2,
+			"bars": 4,
 			"drums": {
 				"kick":  "x...x...x...x...",
 				"clap":  "....x.......x..x",
@@ -37,7 +37,8 @@
 				"bell":  "x..x..x...x..x.."
 			},
 			"A": ["A1! A1 . A2~ A1 . C2 . A1! . G1 A1~ A2 . E2 G2~", "A1! A1 . A2~ G2 . E2 . D2! . C2 D2~ E2 . G1 G1~"],
-			"B": [".:16", ".:6 A3+C4+E4:2 .:8"]
+			"B": [".:16", ".:6 A3+C4+E4:2 .:8"],
+			"moves": {"A": {"k0": "0:34 28:52 44:62 63:36", "k1": "0:70 40:84 63:72", "k3": "0:40 24:40 44:62 63:38"}}
 		},
 		{
 			"name": "Beat",
@@ -47,12 +48,24 @@
 				"clap":  "....x.......x...",
 				"hat":   "x.x.x.x.x.x.x.x."
 			}
+		},
+		{
+			"name": "Opening",
+			"bars": 4,
+			"drums": {
+				"kick":  "x...x...x...x...",
+				"clap":  "....x.......x...",
+				"hat":   "x.x.x.x.x.x.x.x.",
+				"open":  "..x...x...x...x."
+			},
+			"A": "A1! A1 . A2~ A1 . C2 . A1! . G1 A1~ A2 . E2 G2~",
+			"moves": {"A": {"k0": "0:22 52:60 63:32", "k1": "0:66 52:86 63:74"}}
 		}
 	],
 	"chain": [
 		["Beat", 3, 4, {"end": "Fill"}],
 		["Closed", 1, 8, {"filter": "opens"}],
-		["Open", 1, 8, {"end": "Fill"}],
+		["Open", 4, 8, {"end": "Fill"}],
 		["Line two", 2, 16, {"end": "Cut"}],
 		["Only the box", 1, 8, {"off": "drums", "filter": "closes", "end": "Roll"}],
 		["Back", 2, 16]

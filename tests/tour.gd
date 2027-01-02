@@ -62,6 +62,14 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = true
 	if parts.has("list"):
 		await _check_list()
+	if parts.has("sheets"):
+		await _sheet_shots()
+	if parts.has("moves"):
+		await _moves_shots()
+	if parts.has("tricks"):
+		await _tricks_shots()
+	if parts.has("plugs"):
+		await _plugs_shots()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -344,6 +352,80 @@ func _mod_tests() -> void:
 	main.panels._reload_mods()
 	main.panels.close()
 	expect("a deleted screen is gone after reloading", not App.mods.screens.has("tour_screen"))
+
+
+## Sheets of music and the pictures that go with them.
+func _sheet_shots() -> void:
+	var lp: Node = main.lessons
+	main.panels._course = "theory"
+	main.panels._picked = ""
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("sheet_0_course")
+	main.panels._practice = "rhythm"
+	main.panels.open("learn")
+	await wait(0.2)
+	await _shot("sheet_0_practice")
+	main.panels._course = "play"
+	main.panels._practice = ""
+	main.panels.close()
+	App.set_mode("synth")
+	App.set_key(0)
+	App.set_scale("major")
+	for it in [
+		["rhythm", {"kind": "rhythm", "text": "x:q x x:e x x:q | x:h r:q x:e. x:s", "count": true}],
+		["rhythm2", {"kind": "rhythm", "text": "x:s x x x x:e x:s x r:e x x:et x x | x:e. x x:e r:q x:q~ x:e x", "count": true}],
+		["read", {"text": "C4:q E4 G4:h | C5:e B4 A4 G4 F4:q. D4:e | C4:w", "names": true, "at": 2, "marks": {0: "good", 1: "bad"}}],
+		["chords", {"text": "C4+E4+G4:h F4+A4+C5 | G4+B4+D5+F5:h. r:q | C4+E4+G4+C5:w", "above": [[0, "C"], [24, "F"], [48, "G7"], [96, "C"]]}],
+		["grand", {"text": "C3+G3+E4+C5:h G2+F4+B4 | C3:q E3 G3 C4 | E4:q G4 C5:h", "clef": "grand"}],
+		["touch", {"text": "", "clef": "treble", "touch": true, "no_meter": true, "placed": [[67, 300.0], [60, 400.0]], "ghost": 74, "ghost_x": 500.0, "ghost_mark": "bad"}],
+	]:
+		lp._put_score(it[1])
+		await wait(0.1)
+		await _shot("sheet_" + it[0])
+	App.set_key(9)
+	lp._put_score({"text": "A4:q C#5 E5 A5 | G#5:e F#5 E5 D5 C#5 B4 A4 G4 | G#4:w", "names": true})
+	await _shot("sheet_sharps")
+	App.set_key(3)
+	lp._put_score({"text": "Eb4:q G4 Bb4 Eb5 | D5:e C5 Bb4 A4 Ab4 G4 F4 E4 | Eb4:w", "numbers": true})
+	await _shot("sheet_flats")
+	App.set_key(0)
+	for it in [
+		["comb1", {"kind": "comb", "notes": [36], "teeth": 12}], ["comb5", {"kind": "comb", "notes": [60, 67]}], ["comb3", {"kind": "comb", "notes": [60, 64]}],
+		["comb2", {"kind": "comb", "notes": [60, 61]}], ["circle", {"kind": "circle", "key": true, "path": [[11, 0], [0, 1], [1, 2]], "words": ["Twelve fifths", "and you are home again."]}],
+		["fifths", {"kind": "fifths"}], ["family", {"kind": "family"}],
+		["voices", {"kind": "voices", "chords": [[60, 64, 67], [60, 65, 69], [59, 62, 67], [60, 64, 67]]}],
+	]:
+		lp._put_score(it[1])
+		await wait(0.1)
+		await _shot("sheet_" + it[0])
+	App.set_key(9)
+	App.set_scale("dorian")
+	lp._put_score({"kind": "fifths"})
+	await _shot("sheet_fifths_dorian")
+	lp._put_score({"kind": "family"})
+	App.press("x", 60)
+	App.press("y", 64)
+	App.press("z", 67)
+	await _shot("sheet_family_c")
+	App.release_all()
+	for style in ["pocket_pop", "trance", "jungle"]:
+		App.library.apply_style(App.library.find_style(style))
+		App.set_pattern(2)
+		App.set_mode("seq")
+		App.set_note_track(1)
+		lp._put_score({"kind": "tune"})
+		await _shot("sheet_tune_" + style)
+		lp._put_score({"kind": "coach"})
+		await _shot("sheet_coach_" + style)
+		lp._put_score({})
+		main._set_big(true)
+		await wait(0.1)
+		await _shot("sheet_grid_" + style)
+		main.set_paper(true)
+		await wait(0.1)
+		await _shot("sheet_paper_" + style)
+		main._set_big(false)
 
 
 ## The list of sounds: it opens where the sound in use is, and says something about every one.
@@ -671,6 +753,123 @@ func _ruler_shots() -> void:
 
 ## Pictures of what came with version 0.3: tracks, songs, new sounds, the big
 ## grid, the mixer and the panels that go with them.
+## Knobs that move by themselves.
+func _moves_shots() -> void:
+	App.new_project()
+	App.library.apply_style(App.library.find_style("acid"))
+	App.set_mode("synth")
+	App.set_page(0)
+	main.info._toast_until = 0
+	await wait(0.3)
+	await _shot("moves_synth_still")
+	var pat := App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var n: int = App.Patterns.steps(pat)
+	var cut: int = App.Song.cutoff_knob(App.engine_id())
+	App.Moves.lane(pat, lane)[App.Moves.KEYS[cut]] = App.Moves.from_text("0:15 %d:85 %d:20" % [n * 3 / 4, n], n)
+	App.Moves.lane(pat, lane)["k1"] = App.Moves.from_text("0:80 %d:30 %d-" % [n / 2, n / 2], n)
+	App.Moves.lane(pat, lane)["level"] = App.Moves.from_text("0:70 %d:100" % (n - 1), n)
+	App.send_moves(lane)
+	App.changed.emit("knobs")
+	App.toggle_play()
+	await wait(1.2)
+	await _shot("moves_synth")
+	App.set_catch(true)
+	main.info._toast_until = 0
+	await wait(0.2)
+	await _shot("moves_synth_catch")
+	App.set_catch(false)
+	App.set_mode("mix")
+	App.select_part(1 + lane)
+	App.set_page(App.pages().find("PART"))
+	main.info._toast_until = 0
+	await wait(0.4)
+	await _shot("moves_mix")
+	App.set_mode("seq")
+	main._set_big(true)
+	main.set_lines(true)
+	main.lines.knob = cut
+	main.info._toast_until = 0
+	await wait(0.5)
+	await _shot("moves_lines")
+	main.panels.open("moves")
+	await wait(0.2)
+	await _shot("moves_panel")
+	main.panels.close()
+	App.clear_pattern("notes")
+	await wait(0.2)
+	await _shot("moves_empty")
+	App.undo_pattern()
+	App.stop()
+	main._set_big(false)
+
+
+## The tape and what can be done to it.
+func _tricks_shots() -> void:
+	App.new_project()
+	App.set_mode("tape")
+	main.lessons._do(["tempo", "clips"])
+	main.lessons._do(["tape", 0, [["drums_main", 0, 4]]])
+	main.lessons._do(["tape", 1, [["tune_bells", 0, 4]]])
+	main.lessons._do(["tape", 2, [["bed_plain", 0, 4]]])
+	App.set_track(1)
+	App.set_tricks(true)
+	main.info._toast_until = 0
+	App.toggle_play()
+	await wait(0.6)
+	await _shot("tricks")
+	App.tape_trick("back")
+	await wait(0.4)
+	await _shot("tricks_back")
+	App.set_track(0)
+	App.tape_trick("half")
+	await wait(0.4)
+	await _shot("tricks_half")
+	App.tape_trick("again")
+	await wait(0.4)
+	await _shot("tricks_again")
+	App.stop()
+	App.engine.tape_clear()
+	App.set_tricks(false)
+
+
+## The patch bay of a sound.
+func _plugs_shots() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_page(App.pages().find("CABLES"))
+	main.info._toast_until = 0
+	await wait(0.3)
+	await _shot("plugs_empty")
+	App.set_plug("k0", "stairs", 0.3)
+	App.set_plug("pitch", "random", -0.2)
+	App.set_plug("level", "kick", -0.8)
+	App.set_plug("k2", "wobble", 0.45)
+	App.press("t", 64)
+	App.toggle_play()
+	main.info._toast_until = 0
+	await wait(0.7)
+	await _shot("plugs_four")
+	main.bay._told = 6
+	await wait(0.2)
+	await _shot("plugs_told")
+	main.bay._told = -1
+	main.bay._armed = 5
+	await wait(0.2)
+	await _shot("plugs_armed")
+	main.bay._armed = -1
+	App.release("t")
+	App.stop()
+	App.library.use_sound("Grand Piano")
+	App.set_plug("k1", "touch", 0.5)
+	await wait(0.3)
+	await _shot("plugs_few")
+	App.set_theme("daylight")
+	await wait(0.3)
+	await _shot("plugs_daylight")
+	App.set_theme("dusk")
+
+
 func _studio_shots() -> void:
 	App.new_project()
 	App.dice = App.Dice.new(5)

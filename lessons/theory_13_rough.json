@@ -1,0 +1,73 @@
+{
+	"id": "theory_13_rough",
+	"course": "theory",
+	"unit": "C · Why notes get along",
+	"title": "Smooth and rough",
+	"minutes": 5,
+	"summary": "Two notes, two combs: where the teeth meet, and where they rub.",
+	"steps": [
+		{
+			"say": "Two notes now, C and G together. The comb of C points up, the comb of G points down.",
+			"wait": {"chord": [60, 67]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"kind": "comb", "empty": "C and G, please."},
+			"after": "Green teeth meet. There the two notes help each other."
+		},
+		{
+			"say": "Every third tooth of C meets every second tooth of G: 3 to 2. Simple numbers mean many meetings, and that sounds smooth. Pythagoras is said to have found that out on strings, 2500 years ago.",
+			"wait": "next",
+			"score": {"kind": "comb", "notes": [60, 67]}
+		},
+		{
+			"say": "And now C with its next neighbor, C#.",
+			"wait": {"chord": [60, 61]},
+			"score": {"kind": "comb", "empty": "C and C#."},
+			"after": "The teeth just miss each other, and everything that almost meets rubs. You can hear it: a flutter, a grinding."
+		},
+		{
+			"say": "Try others. Hold C and any second key: five different ones, and watch the meter on the right.",
+			"wait": {"pairs": 5},
+			"score": {"kind": "comb", "empty": "C and another key."}
+		},
+		{
+			"say": "Which is smoother, C with F or C with F#? Listen, or play them.",
+			"wait": {"choose": 0},
+			"score": {"kind": "comb", "empty": "C and F, then C and F#."},
+			"choices": ["C and F", "C and F#"],
+			"demo": [[[60, 65], 1.3], [-1, 0.3], [[60, 66], 1.3]],
+			"wrong": "Look at the meter while you hold them.",
+			"after": "4 to 3 against 45 to 32. Your ear does the arithmetic."
+		},
+		{
+			"say": "Low down, everything is rougher. Play C and E here first.",
+			"wait": {"chord": [60, 64]},
+			"score": {"kind": "comb", "empty": "C and E."}
+		},
+		{
+			"say": "And the same two notes two octaves lower.",
+			"wait": {"chord": [36, 40]},
+			"do": [["octave", 2]],
+			"score": {"kind": "comb", "empty": "C and E, far down."},
+			"after": "Mud. That is why a bass plays one note at a time and leaves the thirds to higher hands."
+		},
+		{
+			"say": "Rough isn't wrong. Smooth stands still, rough wants to go somewhere. HEAR IT: first the one, then the other. Music needs both, and the coming lessons are about how one turns into the other.",
+			"wait": "next",
+			"do": [["octave", 4]],
+			"score": {"kind": "comb", "notes": [59, 65]},
+			"demo": [[[43, 59, 62, 65], 1.5], [[48, 60, 64, 67], 1.9]]
+		}
+	]
+}

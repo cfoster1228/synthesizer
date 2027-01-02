@@ -3,6 +3,7 @@ extends Control
 ## mods, set-up and credits, plus the pickers for sounds. Built from ordinary
 ## Godot controls, big enough for a finger, and scrollable by dragging.
 
+const Practice = preload("res://core/music/practice.gd")
 const Cfg = preload("res://core/config.gd")
 const Song = preload("res://core/song.gd")
 const Phone = preload("res://core/phone.gd")
@@ -13,6 +14,7 @@ const Mods = preload("res://core/mods.gd")
 const Fx = preload("res://core/audio/fx.gd")
 const Sounds = preload("res://core/sounds.gd")
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 
 const PAGES := [
@@ -51,6 +53,7 @@ var _compact := false
 var _laps := 4
 var _picked := ""
 var _course := "play"
+var _practice := ""                 # the practice round whose card is open
 var _group := "Bass"
 var _fresh := true                  # just opened, not rebuilt after a tap
 var _style := ""
@@ -252,6 +255,7 @@ func open(which: String) -> void:
 		"effect": _build_effect()
 		"kit": _build_kit()
 		"pattern": _build_pattern()
+		"moves": _build_moves()
 		"section": _build_section()
 		"styles": _build_styles()
 		"famsound": _build_fam_sounds()
@@ -579,6 +583,26 @@ func _build_pattern() -> void:
 	]))
 
 
+## Which knob of the track should get a line to draw?
+func _build_moves() -> void:
+	var track := int(App.song["lane"])
+	_title.text = "A knob that moves by itself"
+	_body.add_child(_label("Pick one for track %s, then draw its line. A star: it moves already." % Patterns.TRACK_NAMES[track], true, 14))
+	for g: Array in App.movable():
+		var ids: Array = g[1]
+		var names: Array = []
+		for id: int in ids:
+			names.append(App.move_name(track, id) + ("  *" if Moves.has(App.cur_pattern(), track, id) else ""))
+		_body.add_child(_heading(g[0]))
+		_body.add_child(_choices(names, 4, -1, func(i: int):
+			if App.add_move(ids[i]):
+				main.lines.knob = ids[i]
+				close()
+				main.lines.queue_redraw()
+			else:
+				open("moves")))
+
+
 func _on_track(what: String) -> void:
 	App.remember_pattern()
 	var pat := App.cur_pattern()
@@ -689,13 +713,29 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var courses: PackedStringArray = ["play", "sound", "genres", "road"]
-	_body.add_child(_choices(["Play the instrument", "Talk about sound", "Know the genres", "Jungle to trance"], 4, courses.find(_course), func(i: int):
+	var courses: PackedStringArray = ["play", "theory", "sound", "genres", "road"]
+	var row := _choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
-		_scroll.set_deferred("scroll_vertical", 0)))
+		_scroll.set_deferred("scroll_vertical", 0))
+	if size.x > 840.0:                           # room for every name: let the long ones have more of it
+		for b: Button in row.get_children():
+			b.clip_text = false
+	_body.add_child(row)
 	match _course:
+		"theory":
+			_body.add_child(_label("How music is written down, why some notes get along, what chords do, and how to write a tune of your own. Everything is played, nothing is learned by heart. The first ten or so lessons of Play are a good start.", true, 14))
+			_body.add_child(_heading("Practice: short rounds with new questions every time"))
+			var names: Array = []
+			for kind: Array in Practice.KINDS:
+				names.append("%s, level %d" % [kind[1], lessons.practice_level(kind[0])])
+			_body.add_child(_choices(names, 3, Practice.index(_practice) if _practice != "" else -1, func(i: int):
+				_practice = String(Practice.KINDS[i][0]) if _practice != String(Practice.KINDS[i][0]) else ""
+				open("learn")))
+			if _practice != "":
+				_body.add_child(_practice_card(_practice))
+			_body.add_child(_button("Word list", open.bind("words")))
 		"sound":
 			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
 			_body.add_child(_button("Word list", open.bind("words")))
@@ -747,10 +787,30 @@ func _build_learn() -> void:
 			_scroll.scroll_vertical = maxi(int(lit.position.y) - 60, 0)
 
 
-## Every word of the second course, with a way back to the lesson that plays it.
+## What a practice round is about, its level, and a way in.
+func _practice_card(id: String) -> Control:
+	var kind: Array = Practice.KINDS[Practice.index(id)]
+	var level: int = lessons.practice_level(id)
+	var words := _label("%s Level %d of %d: %s." % [kind[2], level, Practice.levels(id), String(kind[3][level - 1]).to_lower()], false, 14)
+	var less := _button("Easier", func():
+		lessons.set_practice_level(id, level - 1)
+		open("learn"))
+	less.disabled = level <= 1
+	var more := _button("Harder", func():
+		lessons.set_practice_level(id, level + 1)
+		open("learn"))
+	more.disabled = level >= Practice.levels(id)
+	var go := _button("Start", func():
+		close()
+		lessons.practice(id))
+	go.custom_minimum_size.x = 96
+	return _row([words, less, more, go])
+
+
+## The words of a course, each with a way back to the lesson that plays it.
 func _build_words() -> void:
 	_title.text = "Word list"
-	var data = Files.read_json("res://lessons/words.json")
+	var data = Files.read_json("res://lessons/words_theory.json" if _course == "theory" else "res://lessons/words.json")
 	_body.add_child(_button("Back to the lessons", open.bind("learn")))
 	for group: Dictionary in data["groups"]:
 		_body.add_child(_heading(group["name"]))
@@ -1221,10 +1281,11 @@ func _build_about() -> void:
 		_fill(_button("MY-FAM", func(): App.show_outside("https://github.com/davidamomusic/my-fam"))),
 		_fill(_button("FM-KICK", func(): App.show_outside("https://github.com/davidamomusic/fm-kick"))),
 	]))
-	_body.add_child(_heading("Godot Engine"))
-	_body.add_child(_label("Made with Godot, free under the MIT license.", false, 14))
+	_body.add_child(_heading("Godot Engine, and the signs on the sheet music"))
+	_body.add_child(_label("Made with Godot, free under the MIT license. Clefs, notes and rests are a selection from Leland, the music font of MuseScore, free under the SIL Open Font License. They go by another name here because that license asks for it.", false, 14))
 	_body.add_child(_row([
 		_button("License of David Amo's parts", _show_text.bind("res://core/amo/LICENSE", "Mozilla Public License 2.0")),
+		_button("License of the signs", _show_text.bind("res://ui/notes.license.txt", "SIL Open Font License 1.1")),
 		_button("Godot's licenses", _show_text.bind("", "Godot Engine")),
 	]))
 

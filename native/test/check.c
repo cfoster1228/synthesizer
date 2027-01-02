@@ -27,6 +27,7 @@ static void run(engine_t *e, int blocks)
 }
 static double peak(const float *x, int n) { double p = 0; int i; for (i = 0; i < n; i++) p = fmax(p, fabs(x[i])); return p; }
 static double rms(const float *x, int n) { double s = 0; int i; for (i = 0; i < n; i++) s += x[i] * x[i]; return sqrt(s / (n ? n : 1)); }
+static double apart(const float *x, const float *y, int n) { double d = 0; int i; for (i = 0; i < n; i++) d = fmax(d, fabs(x[i] - y[i])); return d; }
 static int sane(const float *x, int n) { int i; for (i = 0; i < n; i++) if (!(fabsf(x[i]) < 8.0f)) return 0; return 1; }
 
 static const uint8_t VOICES16[16][FAM_SYN] = {
@@ -223,8 +224,8 @@ static void hit(int drum, int step, int how) { word((float)drum); word((float)st
 static void note(int step, int n, float len, int flags, int rat, int cond) { word((float)step); word(1); word(0.8f); word(len); word((float)flags); word((float)rat); word((float)cond); word(0); word((float)n); }
 static void put(engine_t *e, int op, int index) { engine_put(e, op, index, words, nw); nw = 0; }
 static void shape(engine_t *e, int pattern, int bars, int len_a) { word((float)bars); word((float)len_a); word(0); word(0); word(0); put(e, PUT_SHAPE, pattern); }
-typedef struct { int engine; float k[8], env[4], mot[4], arp[4]; int fx; float fxp[4]; float mono; } patch_t;
-static const patch_t PLAIN = {E_SAWMILL, {0.4f, 0.3f, 0.7f, 0.2f, 0.3f}, {0.02f, 0.3f, 0.7f, 0.3f}, {0.5f}, {0, 3, 1, 0.6f}, 0, {0}};
+typedef struct { int engine; float k[8], env[4], mot[4], arp[4]; int fx; float fxp[4]; float mono; float cable[2 * SOCKETS]; } patch_t;
+static const patch_t PLAIN = {E_SAWMILL, {0.4f, 0.3f, 0.7f, 0.2f, 0.3f}, {0.02f, 0.3f, 0.7f, 0.3f}, {0.5f}, {0, 3, 1, 0.6f}, 0, {0}, 0, {0}};
 static void patch(engine_t *e, int lane, const patch_t *p)
 {
     int i;
@@ -237,6 +238,7 @@ static void patch(engine_t *e, int lane, const patch_t *p)
     for (i = 0; i < 4; i++) word(p->fxp[i]);
     for (i = 0; i < 5; i++) word(0);
     word(p->mono);
+    for (i = 0; i < 2 * SOCKETS; i++) word(p->cable[i]);
     want(nw == PATCH_NUMS, "a sound is as many numbers as it says");
     put(e, PUT_PATCH, lane);
 }
@@ -734,6 +736,58 @@ static void test_slides(void)
     engine_free(e);
 }
 
+/* ---- knobs that move by themselves */
+static double bright(const float *x, int n) { double d = 0; int i; for (i = 1; i < n; i++) d += (x[i] - x[i - 1]) * (x[i] - x[i - 1]); return sqrt(d / n) / (rms(x, n) + 1e-9); }
+static void test_moves(void)
+{
+    engine_t *e = engine_new();
+    patch_t p = PLAIN;
+    double sps = SRATE * 15.0 / 120.0, a, b, c, loud, soft;
+    float at4, at12, held, now[MV_COUNT];
+    int i;
+    quiet(e, 120);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    p.k[2] = 0.3f; p.k[1] = 0; p.env[0] = 0; p.env[2] = 1; p.env[3] = 0;
+    patch(e, 1, &p);
+    note(0, 45, 16, 0, 0, 0); put(e, PUT_LANE, 0);
+    word(2); for (i = 0; i < MOVE_POINTS; i++) word(i < 64 ? i / 63.0f : -1);                       /* the filter opens over the bar */
+    word(MV_PART); for (i = 0; i < MOVE_POINTS; i++) word(i >= 32 && i < 40 ? 0.2f : -1);           /* and half way a dip in the loudness */
+    put(e, PUT_MOVES, 0);
+    got = 0;
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 4 / BLOCK)); at4 = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 8 / BLOCK)); at12 = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 4 / BLOCK) - 8);
+    a = bright(left + (int)(sps * 2), (int)sps); b = bright(left + (int)(sps * 14), (int)sps);
+    loud = rms(left + (int)(sps * 6.5), (int)sps); soft = rms(left + (int)(sps * 8.5), (int)sps);
+    printf("Moving knobs: the filter at 0.3, moved to %.2f after a quarter of the bar and to %.2f after three; %.1f times brighter at the end; the dip is %.1f dB\n", at4, at12, b / a, db(soft, loud));
+    want(fabsf(at4 - 0.25f) < 0.02f && fabsf(at12 - 0.75f) < 0.02f, "a movement is where it should be");
+    want(b > 2 * a, "and it can be heard");
+    want(fabs(db(soft, loud) + 24) < 3, "a part's loudness moves as well");
+    engine_fetch(e, GET_MOVING, 0, 0, 0, 0, now);
+    want(now[2] > 0.9f && now[3] < 0 && now[MV_PART] < 0, "the app is told which knobs are on the move");
+    CMD(OP_GRAB, 0, 2, 1, 0);                   /* a finger on the knob: the movement waits */
+    run(e, 200); held = e->lane[0].synth->k[2];
+    CMD(OP_GRAB, 0, 2, 0, 0);
+    want(held == p.k[2], "a hand is stronger than the movement");
+    p.k[3] = 0.9f; patch(e, 1, &p);             /* another knob can still be turned */
+    run(e, 30);
+    want(e->lane[0].synth->k[3] == 0.9f && e->lane[0].synth->k[2] != p.k[2], "the others can still be turned");
+    CMD(OP_STOP, 0, 0, 0, 0);
+    run(e, 40);
+    want(e->lane[0].synth->k[2] == p.k[2] && !e->lane[0].moving, "after stop every knob is back in its place");
+    /* a step that holds on to the same knob wins for as long as it lasts */
+    for (i = 0; i < 16; i += 8) { word((float)i); word(1); word(0.8f); word(8); word(0); word(0); word(0); word(i ? 1 : 0); word(45); if (i) { word(2); word(0.05f); } }
+    put(e, PUT_LANE, 0);
+    CMD(OP_SEEK, 0, 0, 0, 0);
+    CMD(OP_PLAY, 0, 0, 0, 0);
+    run(e, (int)(sps * 10 / BLOCK)); c = e->lane[0].synth->k[2];
+    run(e, (int)(sps * 9 / BLOCK));
+    want(fabs(c - 0.05) < 1e-6 && e->lane[0].synth->k[2] > 0.06f, "a step's own knob goes before the movement, until the next step");
+    want(sane(left, got), "no nonsense");
+    engine_free(e);
+}
+
 /* the longest stretch, in samples, that is quieter than `level` */
 static int gap_in(const float *x, int n, float level)
 {
@@ -1021,11 +1075,18 @@ static void test_same(void)
     double worst = 0;
     band(e);
     CMD(OP_SET, F_MASTER, 0.35, 0, 0);
+    for (k = 0; k < LANES; k++) {           /* and knobs that move */
+        static const int KNOB[4] = {2, 9, 17, MV_PART};
+        word((float)KNOB[k]);
+        for (i = 0; i < MOVE_POINTS; i++) word(i % 50 < 9 ? -1.0f : 0.5f + 0.4f * sinf(i * 0.2f));
+        put(e, PUT_MOVES, k);
+    }
     for (k = 0; k < 5; k++) {
         patch_t s = PLAIN;
         s.engine = WHAT[k];
         s.mot[1] = 0.3f;
         s.mot[2] = 0.4f;
+        for (i = 0; i < SOCKETS; i++) { s.cable[2 * i] = (float)(1 + (i + 2 * k) % (SRC_COUNT - 1)); s.cable[2 * i + 1] = i % 2 ? 0.3f : -0.2f; }
         patch(e, 1 + k % 4, &s);
         CMD(OP_SET, F_SOLO, 0, 0, 0);
         CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
@@ -1058,6 +1119,312 @@ static void test_same(void)
     engine_free(e);
 }
 
+/* ... and with everything that sits between the sounds and the way out: each effect,
+ * the pump, sweeps, held breaths, risers, finishing effects. In between the same song
+ * plays and is stopped somewhere, each time at a worse moment. */
+static void test_same_mix(void)
+{
+    static int16_t one[BLOCK * 2 * 900], two[BLOCK * 2 * 900];
+    engine_t *e = engine_new();
+    int i, k, blocks = 900, diff[SFX_COUNT] = {0}, all = 0, most = 0;
+    band(e);
+    CMD(OP_TEMPO, 170, 0, 0, 0);
+    CMD(OP_LOOP, 0, 0, 4, 0);
+    CMD(OP_SET, F_MASTER, 0.35, 0, 0);
+    CMD(OP_SET, F_SPACE, 0.4, 0, 0);
+    CMD(OP_PUMP, 0.9, 1.0, 0, 0);
+    CMD(OP_FX_FINAL, 0x1F, 0, 0, 0);
+    songbar(0, SWEEP_OPEN, END_FILL | END_CUT | END_CRASH, 0, 0, 1, 0);
+    songbar(0, SWEEP_CLOSE, END_ROLL | END_RISE, 0, 0, 1, 1);
+    songbar(0, 0, 0, 0, 0, 1, 2);
+    put(e, PUT_SONG, 0);
+    CMD(OP_SONG_ON, 1, 0, 0, 0);
+    for (k = 0; k < SFX_COUNT; k++) {
+        patch_t s = PLAIN;
+        s.fx = k;
+        s.fxp[0] = 0.4f; s.fxp[1] = 0.6f; s.fxp[2] = 0.5f; s.fxp[3] = 0.6f;
+        for (i = 0; i <= LANES; i++) patch(e, i, &s);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, one, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0);
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        run(e, 3 + 61 * k);
+        CMD(OP_NOTE_ON, 50 + k, 0.8, 0, 0);
+        run(e, 2);
+        CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+        engine_export_pcm(e, two, blocks);
+        CMD(OP_EXPORT_END, 0, 0, 0, 0);
+        CMD(OP_NOTE_OFF, 50 + k, 0, 0, 0);
+        for (i = 0; i < blocks * BLOCK * 2; i++) {
+            diff[k] += one[i] != two[i];
+            most = abs(one[i] - two[i]) > most ? abs(one[i] - two[i]) : most;
+        }
+        all += diff[k];
+    }
+    printf("  with every effect, the pump, sweeps and finishing effects:");
+    for (k = 0; k < SFX_COUNT; k++) printf(" %d", diff[k]);
+    printf(" differ, by %d at most\n", most);
+    want(all == 0, "the same song, the same file, whatever was playing before");
+    engine_free(e);
+}
+
+/* ------------------------------------------------------------ patch cables */
+
+static void plug(patch_t *p, int socket, int source, double amount) { p->cable[2 * socket] = (float)source; p->cable[2 * socket + 1] = (float)amount; }
+
+/* how loud each 20 ms of the last run was */
+static int loud(double *out, int max)
+{
+    int i, n = got / 882;
+    if (n > max) n = max;
+    for (i = 0; i < n; i++) out[i] = rms(left + i * 882, 882);
+    return n;
+}
+/* the pitch of a clean tone, from the places where it crosses zero upwards */
+static double hertz(const float *x, int n)
+{
+    int i, count = 0;
+    double first = 0, last = 0;
+    for (i = 1; i < n; i++)
+        if (x[i - 1] < 0 && x[i] >= 0) {
+            double at = i - x[i] / (double)(x[i] - x[i - 1]);
+            if (!count++) first = at;
+            last = at;
+        }
+    return count > 1 ? (count - 1) * SRATE / (last - first) : 0;
+}
+static void test_cables(void)
+{
+    static const char *NAME[E_COUNT] = {"saw mill", "glass", "string", "pipes", "sampler", "draw", "storm", "acid", "swarm", "choir", "chopper", "duo", "buzzer"};
+    static const patch_t SINE = {E_PIPES, {1.0f, 0, 0, 0}, {0.0f, 0.3f, 1.0f, 0.1f}, {0.6f}, {0, 3, 1, 0.6f}, 0, {0}, 0, {0}};
+    static float smp[SRATE], plain[SRATE];
+    engine_t *e;
+    patch_t p;
+    double d[400], lo = 1e9, hi = 0, pitch[16], a, b, worst = 0;
+    int i, j, k, n, bad = 0, steps = 0;
+
+    /* a slow wave on the level: silence and twice as loud, in turn */
+    e = engine_new(); quiet(e, 120);
+    p = SINE; plug(&p, SOCK_LEVEL, SRC_WOBBLE, 1.0);
+    patch(e, 0, &p); got = 0;
+    CMD(OP_NOTE_ON, 69, 0.8, 0, 0); run(e, 700);
+    n = loud(d, 400);
+    for (i = 5; i < n; i++) { lo = fmin(lo, d[i]); hi = fmax(hi, d[i]); }
+    printf("Cables: wobble on the level swings by %.0f dB", db(hi, lo));
+    want(db(hi, lo) > 25, "a wave can open and close the level");
+    /* the kick pushes it away */
+    engine_free(e); e = engine_new(); quiet(e, 120);
+    p = SINE; plug(&p, SOCK_LEVEL, SRC_KICK, -1.0);
+    patch(e, 0, &p);
+    CMD(OP_PART, PT_DRUMS, PF_MUTE, 1, 0);
+    hit(0, 0, 1); put(e, PUT_DRUMS, 0);
+    CMD(OP_NOTE_ON, 69, 0.8, 0, 0); CMD(OP_PLAY, 0, 0, 0, 0); run(e, 689); got = 0; run(e, 689);
+    n = loud(d, 400);
+    for (i = 1; i < n && d[i] < 0.7 * d[60]; i++) { }
+    printf(", the kick ducks it by %.0f dB and has let go after %d ms", db(d[1], d[60]), 20 * i);
+    want(d[1] < 0.35 * d[60] && d[30] > 0.85 * d[60], "the kick ducks a sound that is plugged into it");
+    /* chance: every note another pitch, the same ones each time, and two at once go different ways */
+    engine_free(e); e = engine_new(); quiet(e, 120);
+    p = SINE; plug(&p, SOCK_PITCH, SRC_RANDOM, 0.5);
+    patch(e, 0, &p);
+    for (i = 0; i < 8; i++) {
+        CMD(OP_NOTE_ON, 69, 0.8, 0, 0); got = 0; run(e, 60); pitch[i] = 12 * log2(hertz(left + 2000, got - 2000) / 220.0);
+        CMD(OP_NOTE_OFF, 69, 0, 0, 0); run(e, 300);
+        steps += i && fabs(pitch[i] - pitch[i - 1]) > 0.05;
+    }
+    for (i = 0, a = b = 0; i < 8; i++) { a = fmin(a, pitch[i]); b = fmax(b, pitch[i]); }
+    printf("; chance at 50 percent: 8 notes between %.1f and %+.1f half steps", a, b);
+    want(steps == 7 && a > -3.05 && b < 3.05 && b - a > 1.5, "chance gives every note a pitch of its own, up to three half steps away");
+    /* stairs: a new height with every sixteenth, in time */
+    engine_free(e); e = engine_new(); quiet(e, 120);
+    p = SINE; plug(&p, SOCK_PITCH, SRC_STAIRS, 1.0);
+    patch(e, 0, &p);
+    CMD(OP_NOTE_ON, 69, 0.8, 0, 0); CMD(OP_PLAY, 0, 0, 0, 0); got = 0; run(e, 689);
+    for (i = 0, steps = 0, worst = 0; i < 15; i++) {
+        double one = hertz(left + (int)(5512.5 * i) + 500, 2200), two = hertz(left + (int)(5512.5 * i) + 2900, 2200), next = hertz(left + (int)(5512.5 * (i + 1)) + 500, 2200);
+        worst = fmax(worst, fabs(12 * log2(one / two)));
+        steps += fabs(12 * log2(two / next)) > 0.3;
+    }
+    printf("\n  stairs: %d of 15 sixteenths bring a new pitch, which then holds still to %.2f half steps", steps, worst);
+    want(steps >= 12 && worst < 0.15, "stairs jump on every sixteenth and hold in between");
+    /* the first moment: a tone that falls like a drum */
+    engine_free(e); e = engine_new(); quiet(e, 120);
+    p = SINE; plug(&p, SOCK_PITCH, SRC_SNAP, 1.0);
+    patch(e, 0, &p);
+    CMD(OP_NOTE_ON, 69, 0.8, 0, 0); got = 0; run(e, 400);
+    a = hertz(left + 100, 800) / 220; b = hertz(left + 40000, 8000) / 220;
+    printf("; snap on the pitch falls from %.2f to %.2f times", a, b);
+    want(a > 1.75 && fabs(b - 1) < 0.01, "a snap falls back to the note");
+    /* height, touch, volume and the tide: they open the filter of the right notes */
+    for (k = 0; k < 2; k++) {
+        static const int SRC[2] = {SRC_NOTE, SRC_TOUCH};
+        for (j = 0; j < 2; j++) {
+            engine_free(e); e = engine_new(); quiet(e, 120);
+            p = PLAIN; p.k[2] = 0.45f; p.k[4] = 0; plug(&p, 2, SRC[k], 0.4);
+            patch(e, 0, &p);
+            CMD(OP_NOTE_ON, k ? 48 : j ? 72 : 36, k ? (j ? 1.0 : 0.2) : 0.8, 0, 0); got = 0; run(e, 300);
+            pitch[2 * k + j] = bright(left + 8000, got - 8000) / (k ? 1 : j ? 8 : 1);
+        }
+    }
+    printf("\n  brightness of a low and a high note %.3f %.3f (for its pitch), of a soft and a hard one %.3f %.3f\n", pitch[0], pitch[1], pitch[2], pitch[3]);
+    want(pitch[3] > 1.6 * pitch[2], "a harder touch is brighter");
+    /* a cable that pulls at nothing changes nothing, whatever makes the sound; and everything into everything stays sane */
+    for (i = 0; i < SRATE; i++) smp[i] = 0.6f * (float)sin(i * 0.05) * (float)exp(-i / 20000.0);
+    for (k = 0, worst = 0; k < E_COUNT; k++) {
+        double top = 0;
+        for (j = 0; j < 2; j++) {
+            engine_free(e); e = engine_new(); quiet(e, 120);
+            engine_put(e, PUT_SLOT_SAMPLE, 0, smp, SRATE);
+            p = PLAIN; p.engine = k; p.mot[1] = 0.3f; p.mot[2] = 0.3f;
+            if (j) for (i = 0; i < SOCKETS; i++) plug(&p, i, 1 + i % (SRC_COUNT - 1), 0.0);
+            patch(e, 0, &p);
+            CMD(OP_NOTE_ON, 57, 0.8, 0, 0); CMD(OP_NOTE_ON, 64, 0.8, 0, 0); got = 0; run(e, 300);
+            if (!j) memcpy(plain, left, sizeof plain); else worst = fmax(worst, apart(plain, left, 300 * BLOCK));
+        }
+        for (j = 1; j < SRC_COUNT; j++)
+            for (i = 0; i < SOCKETS; i++) {
+                engine_free(e); e = engine_new(); quiet(e, 120);
+                engine_put(e, PUT_SLOT_SAMPLE, 0, smp, SRATE);
+                p = PLAIN; p.engine = k; plug(&p, i, j, (i + j) % 2 ? 1.0 : -1.0);
+                patch(e, 0, &p);
+                hit(0, 0, 1); put(e, PUT_DRUMS, 0); CMD(OP_PART, PT_DRUMS, PF_MUTE, 1, 0); CMD(OP_PLAY, 0, 0, 0, 0);
+                CMD(OP_NOTE_ON, 45, 0.9, 0, 0); CMD(OP_NOTE_ON, 69, 0.4, 0, 0); got = 0; run(e, 120);
+                CMD(OP_NOTE_OFF, 45, 0, 0, 0); CMD(OP_NOTE_OFF, 69, 0, 0, 0); run(e, 60);
+                if (!sane(left, got)) { bad++; printf("   %s, source %d into socket %d\n", NAME[k], j, i); }
+                top = fmax(top, peak(left, got));
+            }
+        if (top > 0.98) printf("   %s comes to %.2f\n", NAME[k], top);
+    }
+    printf("  nine sources into ten sockets of thirteen kinds of sound: %d gone wrong; pulling at nothing differs by %.6f\n", bad, worst);
+    want(!bad && worst == 0, "cables never break a sound");
+    engine_free(e);
+}
+
+/* what can be done to the tape afterwards */
+static float *track(engine_t *e, int k, int n)
+{
+    static float all[TRACKS][CHUNK * 8];
+    memset(all[k], 0, sizeof all[k]);
+    engine_fetch(e, GET_TRACK, k, 8, 0, 0, all[k]);
+    return all[k] + (n & 0);
+}
+static double pitch_in(const float *x, int n, double hz)     /* how much of this pitch is in there */
+{
+    double a = 0, b = 0, w = TAU * hz / SRATE; int i;
+    for (i = 0; i < n; i++) { double h = 0.5 - 0.5 * cos(TAU * i / n); a += h * x[i] * cos(w * i); b += h * x[i] * sin(w * i); }
+    return 4.0 * sqrt(a * a + b * b) / n;
+}
+static int trick(engine_t *e, int what, int k, int a, int b, int s) { return (int)CMD(OP_TRICK, what + 16 * k, a, b, s); }
+
+static void test_tricks(void)
+{
+    enum { LEN = BLOCK * 1500, FROM = BLOCK * 400, ALL = CHUNK * 8 };
+    static float in[ALL], was[ALL], noise[ALL], mix[SRATE * 8], *x;
+    static uint32_t pads[1000];
+    engine_t *e = engine_new();
+    int i, k, n, to = FROM + LEN, undone = 1;
+    double down, up, worst = 0;
+    for (i = FROM; i < to; i++) in[i] = 0.5f * (float)sin(TAU * 1000.0 * i / SRATE);
+    srand(3);
+    for (i = 0; i < FROM + 2 * LEN + 999; i++) noise[i] = (rand() % 2001 - 1000) / 2000.0f;
+    engine_put(e, PUT_TRACK, 1, in, ALL);
+    want(!trick(e, TRICK_BACK, 0, FROM, to, 0), "an empty track has no tricks");
+    /* half speed: an octave lower and as loud; double speed: an octave higher */
+    want(trick(e, TRICK_HALF, 1, FROM, to, 0), "half speed works");
+    x = track(e, 1, 0);
+    down = pitch_in(x + FROM, LEN, 500.0);
+    worst = fmax(pitch_in(x + FROM, LEN, 1000.0), pitch_in(x + FROM, LEN, 21550.0));
+    for (i = 1, n = 0; i < LEN; i++) n += fabsf(x[FROM + i] - x[FROM + i - 1]) > 0.06f;
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), in, ALL) == 0;
+    want(trick(e, TRICK_DOUBLE, 1, FROM, to, 0), "double speed works");
+    x = track(e, 1, 0);
+    up = pitch_in(x + FROM, LEN / 2, 2000.0);
+    want(apart(x + FROM, x + FROM + LEN / 2, LEN / 2) == 0, "double speed plays it twice");
+    worst = fmax(worst, pitch_in(x + FROM, LEN / 2, 1000.0));
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), in, ALL) == 0;
+    want(fabs(down - 0.5) < 0.01 && fabs(up - 0.5) < 0.01 && worst < 0.001 && n == 0, "half and double speed change the octave and nothing else");
+    /* what is too high for double speed goes, and doesn't come back as something else */
+    for (i = FROM; i < to; i++) in[i] = 0.5f * (float)sin(TAU * 15000.0 * i / SRATE);
+    engine_put(e, PUT_TRACK, 1, in, ALL);
+    trick(e, TRICK_DOUBLE, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    printf("Tape tricks: half speed %.3f, double speed %.3f of 0.5, leftovers %.5f, 15 kHz at double speed %.4f\n", down, up, worst, rms(x + FROM, LEN));
+    want(rms(x + FROM, LEN) < 0.02, "no false tones at double speed");
+    /* backwards, turned, faded, copied: sample by sample, and nothing outside is touched */
+    engine_put(e, PUT_TRACK, 1, noise, ALL);
+    memcpy(was, track(e, 1, 0), sizeof was);
+    trick(e, TRICK_BACK, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    for (i = 0, worst = 0; i < ALL; i++) worst = fmax(worst, fabs(x[i] - (i >= FROM && i < to ? was[FROM + to - 1 - i] : was[i])));
+    want(worst == 0, "backwards is backwards");
+    trick(e, TRICK_BACK, 1, FROM, to, 0);
+    want(apart(track(e, 1, 0), was, ALL) == 0, "twice backwards is forwards");
+    trick(e, TRICK_TURN, 1, FROM, to, 5512);
+    x = track(e, 1, 0);
+    want(x[FROM + 5512] == was[FROM] && x[FROM] == was[to - 5512] && x[to] == was[to], "later by a sixteenth");
+    trick(e, TRICK_TURN, 1, FROM, to, -5512);
+    want(apart(track(e, 1, 0), was, ALL) == 0, "and earlier again");
+    trick(e, TRICK_FADE_OUT, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    want(x[FROM] == was[FROM] && x[to - 1] == 0 && fabs(x[FROM + LEN / 2] - 0.5 * was[FROM + LEN / 2]) < 0.001 && x[to] == was[to], "fade out");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    trick(e, TRICK_FADE_IN, 1, FROM, to, 0);
+    x = track(e, 1, 0);
+    want(x[FROM] == 0 && x[to - 1] == was[to - 1] && x[FROM - 1] == was[FROM - 1], "fade in");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && !trick(e, TRICK_AGAIN, 1, FROM, TAPE_MAX - 5, 0);
+    /* the whole loop once more, all tracks and the pads that were recorded */
+    for (i = 0; i < 1000; i++) pads[i] = (uint32_t)(i % 7 == 0);
+    for (i = FROM; i < to; i++) in[i] = was[i] * 0.3f;
+    engine_put(e, PUT_TRACK, 3, in, ALL);
+    memcpy(e->fx_lane + FROM / BLOCK, pads, sizeof pads);
+    e->fx_lane_used = 1;
+    want(trick(e, TRICK_AGAIN, 0, FROM, to, 0), "once more works");
+    x = track(e, 1, 0);
+    want(apart(x + to, was + FROM, LEN) == 0 && apart(x, was, to) == 0 && x[to + LEN] == was[FROM] && x[to + LEN + BLOCK] == was[to + LEN + BLOCK], "once more is the same again");
+    want(apart(track(e, 3, 0) + to, in + FROM, LEN) == 0 && !CMD(OP_TAPE_HAS, 0, 0, 0, 0), "on every track that has something");
+    want(!memcmp(e->fx_lane + to / BLOCK, pads, sizeof pads), "and with the pads");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && apart(track(e, 3, 0), in, ALL) == 0 && e->fx_lane[to / BLOCK] == 0;
+    memset(e->fx_lane, 0, TAPE_BLOCKS * sizeof *e->fx_lane);
+    /* everything onto track 1: it has to sound the same */
+    for (i = 0; i < ALL; i++) in[i] = i < 3 * SRATE ? 0.3f * (float)sin(i * 0.05) : 0.0f;
+    engine_put(e, PUT_TRACK, 0, in, ALL);
+    engine_put(e, PUT_TRACK, 2, in, ALL);
+    CMD(OP_MIX, 0, 0.5, 0, 0);
+    CMD(OP_MIX, 1, 0.3, 0, 0);
+    CMD(OP_MIX, 2, 0.9, 0, 1);              /* muted: it stays where it is */
+    CMD(OP_MIX, 3, 0.7, 0, 0);
+    CMD(OP_LOOP, 0, 0, 1, 0);
+    CMD(OP_SET, F_SPACE, 0, 0, 0);
+    CMD(OP_SET, F_METRONOME, 0, 0, 0);
+    for (k = 0; k < 2; k++) {
+        CMD(OP_STOP, 0, 0, 0, 0);
+        CMD(OP_SEEK, 0, 0, 0, 0);
+        CMD(OP_PANIC, 0, 0, 0, 0);
+        CMD(OP_PLAY, 0, 0, 0, 0);
+        got = 0;
+        run(e, 2000);
+        if (!k) {
+            memcpy(mix, left, sizeof mix);
+            CMD(OP_STOP, 0, 0, 0, 0);
+            want(trick(e, TRICK_BOUNCE, 0, 0, 0, 0), "bouncing works");
+        }
+    }
+    worst = apart(mix, left, 2000 * BLOCK);
+    printf("  everything onto one track: %.6f off the mix it was made from\n", worst);
+    want(worst < 0.0002 && CMD(OP_TAPE_HAS, 2, 0, 0, 0) && !CMD(OP_TAPE_HAS, 1, 0, 0, 0) && !CMD(OP_TAPE_HAS, 3, 0, 0, 0), "one track sounds like all of them, the muted one stays");
+    CMD(OP_UNDO, 0, 0, 0, 0);
+    undone &= apart(track(e, 1, 0), was, ALL) == 0 && apart(track(e, 0, 0), in, ALL) == 0;
+    want(undone && !CMD(OP_UNDO, 0, 0, 0, 0), "undo brings everything back, once");
+    CMD(OP_RECORD, 0, 0, 0, 0);
+    want(!trick(e, TRICK_BACK, 1, FROM, to, 0), "no tricks while the tape records");
+    engine_free(e);
+}
+
 /* anything at all, thrown at the engine: it must never crash or shout */
 static void test_storm(void)
 {
@@ -1067,7 +1434,7 @@ static void test_storm(void)
     srand(5);
     quiet(e, 130);
     for (q = 0; q < 6000; q++) {
-        int what = rand() % 24;
+        int what = rand() % 26;
         nw = 0;
         switch (what) {
         case 0: CMD(OP_NOTE_ON, rand() % 128, (rand() % 100) / 100.0, 0, 0); break;
@@ -1092,6 +1459,7 @@ static void test_storm(void)
             patch_t p;
             p.engine = rand() % E_COUNT;
             p.mono = rand() % 3;
+            for (i = 0; i < SOCKETS; i++) { p.cable[2 * i] = (float)(rand() % 3 ? 0 : rand() % (SRC_COUNT + 1)); p.cable[2 * i + 1] = (rand() % 220) / 100.0f - 1.1f; }
             for (i = 0; i < 8; i++) p.k[i] = (rand() % 101) / 100.0f;
             for (i = 0; i < 4; i++) { p.env[i] = (rand() % 101) / 100.0f; p.mot[i] = (rand() % 101) / 100.0f; p.fxp[i] = (rand() % 101) / 100.0f; }
             p.arp[0] = (float)(rand() % 7); p.arp[1] = (float)(rand() % 6); p.arp[2] = (float)(1 + rand() % 4); p.arp[3] = (rand() % 100) / 100.0f;
@@ -1103,7 +1471,16 @@ static void test_storm(void)
         case 20: { int bars = 1 + rand() % 20, sec = 0; for (i = 0; i < bars;) { int of = 1 + rand() % 4, pat = rand() % 16, end = rand() % 32, off = rand() % 256, sw = rand() % 3; for (j = 0; j < of; j++, i++) songbar(pat, sw, end, off, j, of, sec); sec++; } put(e, PUT_SONG, 0); break; }
         case 21: { static float s[4000]; for (i = 0; i < 4000; i++) s[i] = (rand() % 200) / 100.0f - 1; engine_put(e, rand() & 1 ? PUT_SLOT_SAMPLE : PUT_WAVE, rand() % 8, s, rand() % 4 ? rand() % 4000 : 0); break; }
         case 22: for (i = 0; i < 700; i++) word((float)(rand() % 256) - 40); put(e, 2 + rand() % 14, rand() % 80); break;
+        case 24:
+            for (j = 0; j < 1 + rand() % 10; j++) { word((float)(rand() % 30) - 1); for (i = 0; i < MOVE_POINTS; i++) word((rand() % 120) / 100.0f - 0.2f); }
+            put(e, PUT_MOVES, rand() % 66);
+            break;
         case 23: CMD(OP_PUMP, (rand() % 100) / 100.0, (rand() % 100) / 50.0, rand() & 1, 0); break;
+        case 25:
+            if (rand() % 3) { int at = BLOCK * (rand() % 3000); trick(e, rand() % TRICKS, rand() % 4, at, at + BLOCK * (rand() % 2000), rand() % 20000 - 9999); }
+            else if (rand() & 1) CMD(OP_UNDO, 0, 0, 0, 0);
+            else CMD(OP_RECORD, 0, 0, 0, 0);
+            break;
         }
         if (e->offline) CMD(OP_EXPORT_END, 0, 0, 0, 0);
         got = 0;
@@ -1120,6 +1497,8 @@ static void test_storm(void)
 int main(void)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
+    test_cables();
+    test_tricks();
     test_fam();
     test_loudness();
     test_timing();
@@ -1133,12 +1512,14 @@ int main(void)
     test_rack2();
     test_tracks();
     test_slides();
+    test_moves();
     test_buzz();
     test_arp();
     test_song();
     test_pump();
     test_parts();
     test_same();
+    test_same_mix();
     test_storm();
     printf("Rate converter\n");
     test_resample();

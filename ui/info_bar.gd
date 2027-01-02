@@ -91,7 +91,9 @@ func _on_clear() -> void:
 			App.clear_pattern("fam")
 			App.toast.emit("FAM's steps are cleared. UNDO on the DICE page brings them back.")
 		"seq":
-			if App.sel_step >= 0:
+			if App.big and get_parent().lines_on:
+				App.clear_pattern("moves")
+			elif App.sel_step >= 0:
 				App.clear_step(App.sel_step)
 			else:
 				App.clear_pattern("notes")
@@ -106,10 +108,6 @@ func show_toast(text: String) -> void:
 
 func _slim() -> bool:
 	return size.y < 48.0
-
-
-func _tools_width() -> float:
-	return (_clear.position.x + _clear.size.x - _pattern.position.x) if _pattern.visible else 0.0
 
 
 func refresh_tools() -> void:
@@ -128,6 +126,8 @@ func _layout() -> void:
 	_close.visible = on
 	_next.visible = on
 	_hear.visible = on and lessons.has_demo()
+	# the buttons of the pattern give way to a lesson, except when it is about CATCH
+	_catch.visible = App.engine.FULL and (App.catching or _asked("catch")) if on else App.engine.FULL and App.mode in ["drum", "seq", "synth", "mix"]
 	_back.visible = on and lessons.index > 0 and not lessons.completed
 	var two: bool = on and lessons.has_ab()
 	_a.visible = two
@@ -141,21 +141,22 @@ func _layout() -> void:
 			b.set_lit(lessons.side == i)
 			side_w = maxf(side_w, 16.0 + 8.4 * b.text.length())
 	# from the edge inwards; a button that is not needed leaves no gap
-	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_back, 34.0], [_hear, 68.0], [_pick, 76.0], [_b, side_w], [_a, side_w]]:
-		if it[0].visible:
+	for it: Array in [[_close, 34.0], [_next, 86.0 if lessons.completed else 62.0], [_back, 34.0], [_hear, 68.0], [_catch, 62.0], [_pick, 76.0], [_b, side_w], [_a, side_w]]:
+		if it[0].visible and (on or it[0] != _catch):
 			x -= float(it[1])
 			it[0].position = Vector2(x, y)
 			it[0].size = Vector2(it[1], bh)
 			x -= 5.0
 	_words_end = x - 3.0
-	_next.set_text("NEXT LESSON" if lessons.completed and lessons.next_lesson_id() != "" else ("DONE" if lessons.completed else ("NEXT" if lessons.solved else "SKIP")))
+	_next.set_text("AGAIN" if lessons.completed and lessons.is_practice() else "NEXT LESSON" if lessons.completed and lessons.next_lesson_id() != "" else ("DONE" if lessons.completed else ("NEXT" if lessons.solved else "SKIP")))
 	_next.set_lit(lessons.solved)
 	var tools: bool = not on and App.mode in ["drum", "seq", "fam"]
 	_pattern.visible = tools
 	_run.visible = tools
 	_clear.visible = tools
-	_catch.visible = tools and App.mode != "fam" and App.engine.FULL
-	if tools:
+	if on:
+		_catch.set_lit(App.catching)
+	elif tools or _catch.visible:
 		var h := size.y if _slim() else size.y - 14.0
 		var top := (size.y - h) * 0.5
 		var widths := [112.0, 60.0, 50.0, 70.0] if _slim() else [140.0, 84.0, 74.0, 104.0]
@@ -174,6 +175,19 @@ func _layout() -> void:
 	queue_redraw()
 
 
+## Does the lesson point at this button?
+func _asked(what: String) -> bool:
+	return (App.hint.get("controls", []) as Array).has(what)
+
+
+## Where the buttons of the pattern begin.
+func _tools_left() -> float:
+	for c: Control in [_pattern, _catch, _run]:
+		if c.visible:
+			return c.position.x
+	return size.x
+
+
 func _process(_dt: float) -> void:
 	# redraw only when what we show has changed
 	var sig := "%s|%s|%d|%s|%d|%d" % [
@@ -187,8 +201,8 @@ func _process(_dt: float) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	if _pattern.visible and _slim():
-		r.size.x = _pattern.position.x - 5.0
+	if _slim() and not lessons.active():
+		r.size.x = minf(size.x, _tools_left() - 5.0)
 	Draw.box(self, r, App.color("panel_lo"), 10.0)
 	if lessons.active():
 		_draw_lesson()
@@ -201,19 +215,19 @@ func _words() -> Array:
 	var notes: Array = App.sounding_notes()
 	var key := int(App.song["key"])
 	var scale_name := String(App.song["scale"])
-	var where := "%s %s" % [Theory.pitch_class_name(key), scale_name]
+	var where := "%s %s" % [Theory.key_name(key, scale_name), scale_name]
 	if notes.is_empty():
 		return [where, Theory.scale_note_names(key, scale_name), false]
+	var chord := Theory.detect_chord(notes)
 	var names: PackedStringArray = []
 	for n in notes:
-		names.append(Theory.note_name(int(n)))
+		names.append(Theory.name_in_chord(int(n), chord, true))
 	var line := "  ".join(names)
 	var detail := ""
 	if notes.size() == 1:
 		var deg := Theory.degree_of(int(notes[0]), key, scale_name)
 		detail = ("note %d of %s" % [deg + 1, where]) if deg >= 0 else ("not in %s" % where)
 	else:
-		var chord := Theory.detect_chord(notes)
 		if not chord.is_empty():
 			if String(chord["quality"]) == "interval":
 				detail = "interval: " + String(chord["words"])
@@ -230,9 +244,7 @@ func _draw_status() -> void:
 	var ink := App.color("label")
 	var dim := App.color("label_dim")
 	var words := _words()
-	var right := size.x - 10.0
-	if _pattern.visible:
-		right = _pattern.position.x - 12.0
+	var right := minf(size.x + 2.0, _tools_left()) - 12.0
 	var cy := size.y * 0.5
 	# a toothed wheel that turns while music plays
 	var z := 0.62 if _slim() else 1.0
@@ -330,6 +342,15 @@ func lesson_plan() -> Dictionary:
 		plan["note_color"] = App.color("hint")
 		plan["remark"] = false
 		plan["size"] = lesson_font_size(_toast, plan["room"])
+	elif plan["remark"] and plan["size"] < 0 and not lessons.solved and Time.get_ticks_msec() - lessons.said_at < 7000:
+		# a long hint beside a long text gets the room for itself, for a while
+		if ThemeDB.fallback_font.get_string_size(lessons.feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > size.x - 8.0 - _words_end:
+			plan["words"] = lessons.feedback
+			plan["color"] = plan["note_color"]
+			plan["note"] = ("%s   %s" % [String(cur.get("unit", "")), String(cur.get("title", ""))]).to_upper()
+			plan["note_color"] = App.color("hint")
+			plan["remark"] = false
+			plan["size"] = lesson_font_size(lessons.feedback, plan["room"])
 	if plan["remark"]:
 		plan["note_size"] = 13
 	plan["dot"] = minf(11.0, 150.0 / maxi(lessons.step_count(), 1))
@@ -344,10 +365,12 @@ func _draw_lesson() -> void:
 	var fs: int = absi(plan["size"])
 	var above: bool = plan["size"] > 0 or lessons.completed
 	if lessons.completed:
-		Draw.label(self, Vector2(10, 36), "Lesson complete.", 19, ink)
+		Draw.label(self, Vector2(10, 36), "Lesson complete." if not lessons.is_practice() else "A round done.", 19, ink)
 		var nid: String = lessons.next_lesson_id()
 		var tail := String(lessons.current.get("ending", "That was the last one. Go make something.")) if nid == "" else "Up next: " + String(lessons.lessons[lessons.lesson_index(nid)]["title"])
-		Draw.label(self, Vector2(10, 56), tail, 13, App.color("label_dim"))
+		if lessons.is_practice():
+			tail = lessons.verdict
+		Draw.fit(self, Vector2(10, 56), tail, 13, App.color("label_dim"), _words_end - 12.0, 0)
 	else:
 		var top := 17.0
 		if not above:

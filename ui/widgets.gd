@@ -272,6 +272,8 @@ class Selector extends Widget:
 ## A knob. Drag up and down (or scroll) to turn it.
 class Knob extends Widget:
 	signal turned(value: float)
+	signal taken                         # a finger has come down on it ...
+	signal let_go                        # ... and gone again
 	var index := 0
 	var value := 0.0
 	var title := ""
@@ -282,6 +284,10 @@ class Knob extends Widget:
 	## A step is held: this knob now changes only that step.
 	var holding := false
 	var locked := false
+	## The pattern moves it, and is doing so right now.
+	var moves := false
+	var moving := false
+	var _home := 0.0
 	var _drag_id := -1
 	var _drag_from := Vector2.ZERO
 	var _drag_value := 0.0
@@ -292,12 +298,14 @@ class Knob extends Widget:
 		hint_name = "knob%d" % (p_index + 1)
 
 	func set_info(info: Dictionary, is_selected: bool) -> void:
-		value = float(info.get("value", 0.0))
+		_home = float(info.get("value", 0.0))
+		value = _home
 		title = String(info.get("label", ""))
 		readout = String(info.get("text", ""))
 		steps = int(info.get("steps", 0))
 		off = bool(info.get("off", false))
 		holding = bool(info.get("holding", false))
+		moves = bool(info.get("moves", false))
 		locked = bool(info.get("locked", false))
 		selected = is_selected
 		queue_redraw()
@@ -309,6 +317,7 @@ class Knob extends Widget:
 			_drag_id = id
 			_drag_from = pos
 			_drag_value = value
+			taken.emit()
 		elif phase == MOVE and id == _drag_id:
 			var fine := 0.25 if Input.is_key_pressed(KEY_SHIFT) else 1.0
 			if steps > 24:               # many positions: a longer way, so that a finger can stop on each
@@ -317,6 +326,21 @@ class Knob extends Widget:
 			turned.emit(clampf(_drag_value + delta, 0.0, 1.0))
 		elif phase == UP and id == _drag_id:
 			_drag_id = -1
+			let_go.emit()
+
+	## Where the pattern has moved it, or -1 when it stands still.
+	func show_moving(v: float) -> void:
+		if v < 0.0 or _drag_id >= 0:
+			if moving:
+				moving = false
+				if _drag_id < 0:
+					value = _home
+				queue_redraw()
+			return
+		moving = true
+		if absf(v - value) > 0.002:
+			value = v
+			queue_redraw()
 
 	func _wheel(dir: int) -> void:
 		if not off:
@@ -334,7 +358,12 @@ class Knob extends Widget:
 			draw_arc(c, rad + 6.0, deg_to_rad(135), deg_to_rad(405), 40, Color(dim, 0.25), 3.0, true)
 			return
 		Draw.fit(self, Vector2(c.x, c.y - rad - 14.0), title.to_upper(), 12, App.color("label"), size.x - 2.0)
-		Draw.fit(self, Vector2(c.x, c.y + rad + 20.0), readout, 14, col if holding else App.color("label"), size.x - 2.0)
+		Draw.fit(self, Vector2(c.x, c.y + rad + 20.0), readout if not moving else "moves", 14, col if holding or moving else App.color("label"), size.x - 2.0)
+		if moves:                            # a little wave: this one has a life of its own
+			var wave := PackedVector2Array()
+			for i in 13:
+				wave.append(Vector2(c.x + rad + 2.0 + i, c.y - rad + 4.0 - 3.5 * sin(TAU * i / 12.0)))
+			draw_polyline(wave, App.color("hint"), 2.0, true)
 		var a0 := deg_to_rad(135.0)
 		var a1 := a0 + deg_to_rad(270.0) * value
 		draw_arc(c, rad + 6.0, a0, deg_to_rad(405.0), 48, App.color("panel_lo"), 5.0, true)
@@ -766,6 +795,10 @@ class Tabs extends Widget:
 	var _moved := false
 	var _id := -1
 
+	func _init() -> void:
+		super()
+		clip_contents = true                 # the last name may stick out
+
 	func set_pages(p_names: PackedStringArray, p_current: int) -> void:
 		var fresh := p_names != names or p_current != current
 		names = p_names
@@ -849,7 +882,6 @@ class Tabs extends Widget:
 			queue_redraw()
 
 	func _draw() -> void:
-		clip_contents = true
 		var ws := _widths()
 		var x := -_scroll
 		var want := _wanted()

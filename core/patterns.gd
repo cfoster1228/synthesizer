@@ -14,9 +14,11 @@ extends RefCounted
 ##   lens    how many steps each track goes round (0: as long as the pattern)
 ##   fam     FAM's voice and kick, see core/fam.gd (always one bar)
 ##   makers  for each drum, the rhythm maker used last and its three knobs
+##   moves   for each note track, knobs that move by themselves, see core/moves.gd
 
 const Cfg = preload("res://core/config.gd")
 const Fam = preload("res://core/fam.gd")
+const Moves = preload("res://core/moves.gd")
 
 const LANES := 4
 const TRACK_NAMES: PackedStringArray = ["A", "B", "C", "D"]
@@ -40,7 +42,7 @@ static func empty(bars: int = 1) -> Dictionary:
 		makers.append([0, 0, 0, 0])
 	return {
 		"bars": bars, "drums": rows, "dx": {}, "notes": _row(bars * Cfg.STEPS, null), "more": [[], [], []],
-		"lens": [0, 0, 0, 0], "fam": Fam.fresh(), "makers": makers,
+		"lens": [0, 0, 0, 0], "fam": Fam.fresh(), "makers": makers, "moves": Moves.empty(),
 	}
 
 
@@ -94,7 +96,7 @@ static func is_empty(pat: Dictionary) -> bool:
 	for lane in LANES:
 		if not lane_empty(pat, lane):
 			return false
-	return drums_empty(pat) and fam_empty(pat)
+	return drums_empty(pat) and fam_empty(pat) and not Moves.any(pat)
 
 
 ## Make a pattern longer or shorter. New bars repeat what was there.
@@ -128,6 +130,7 @@ static func set_bars(pat: Dictionary, n: int, repeat: bool = true) -> void:
 	for lane in LANES:
 		if int(pat["lens"][lane]) >= want:
 			pat["lens"][lane] = 0
+	Moves.set_steps(pat, before, want, repeat)
 	pat["bars"] = n
 
 
@@ -182,6 +185,7 @@ static func repair(pat: Dictionary) -> void:
 		pat["lens"] = fresh["lens"]
 	for lane in LANES:
 		pat["lens"][lane] = clampi(int(pat["lens"][lane]), 0, want)
+	Moves.repair(pat, want)
 	pat["fam"] = Fam.repair(pat.get("fam"))
 	if not (pat.get("makers") is Array) or (pat["makers"] as Array).size() != Cfg.DRUMS:
 		pat["makers"] = fresh["makers"]

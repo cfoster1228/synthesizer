@@ -472,7 +472,7 @@ func check_pointers() -> void:
 			await get_tree().process_frame
 			var where := "%s step %d" % [l["id"], i + 1]
 			var points: Array = App.hint.get("controls", [])
-			var door: bool = points.any(func(c): return String(c).get_slice("_", 0) in ["surface", "page", "mode"] and _points_at(String(c)))
+			var door: bool = points.any(func(c): return String(c).get_slice("_", 0) in ["surface", "page", "mode", "grid"] and _points_at(String(c)))
 			for c in points:
 				pointed += 1
 				if not door and not _points_at(String(c)):       # behind a door is fine
@@ -503,10 +503,14 @@ func check_pointers() -> void:
 			if not (App.hint.get("keys", []) as Array).is_empty() and not main.keys.is_visible_in_tree() and not main.ruler.is_visible_in_tree():
 				bad.append("%s: no keys to be seen" % where)
 			var w: Dictionary = lp._wait()               # and on as if it had been done
+			if w.get("choose") is bool:
+				lp.choose(0)
 			if w.has("surface"):
 				App.set_surface(String(w["surface"]))
 			if w.has("grid"):
 				main._set_big(bool(w["grid"]))
+			if w.has("moves_view"):
+				lp._do(["moves_view", w["moves_view"]])
 			if w.has("bank"):
 				App.set_fx_bank(int(w["bank"]) - 1)
 	lp.stop()
@@ -520,6 +524,12 @@ func check_pointers() -> void:
 func _points_at(what: String) -> bool:
 	if what == "screen":
 		return main.screen.is_visible_in_tree()
+	if what == "moves_add":
+		return main.lines.is_visible_in_tree()
+	if what.begins_with("trick_"):
+		return main.tricks.is_visible_in_tree()
+	if what.begins_with("plug_") or what.begins_with("socket_"):
+		return main.bay.is_visible_in_tree()
 	if what.begins_with("page_"):
 		return main.tabs.is_visible_in_tree() and main.tabs.names.has(what.substr(5))
 	if what.begins_with("part_") and main.faders.is_visible_in_tree() and App.Chain.PARTS.has(what.substr(5)):

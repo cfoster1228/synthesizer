@@ -29,13 +29,13 @@ func beat(_step: int) -> void:
 
 
 func update(dt: float) -> void:
-	var decay := float(app.slot()["k"][3])
+	var decay := float(app.knobs_now()[3])
 	_env = maxf(_env - dt / (0.06 + decay * decay * 1.2), 0.0)
 	_accent = maxf(_accent - dt * 3.0, 0.0)
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "ACID")
 	var area := Rect2(12, 34, w - 24, h - 92)
 	var cut := clampf(float(k[0]) + float(k[2]) * 0.5 * _env * _env + _accent * float(k[5]) * 0.15, 0.0, 1.0)

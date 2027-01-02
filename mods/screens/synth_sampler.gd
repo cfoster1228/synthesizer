@@ -42,7 +42,7 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
-	var k: Array = s["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(s["name"]), "SAMPLER")
 	var x0 := 16.0
 	var ww := w - 32.0

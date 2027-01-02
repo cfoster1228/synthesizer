@@ -1,0 +1,111 @@
+{
+	"id": "29_plugs",
+	"unit": "7 · Sound design",
+	"title": "Cables for every sound",
+	"minutes": 6,
+	"summary": "Let waves, luck, your touch or the kick drum turn the knobs.",
+	"steps": [
+		{
+			"say": "Imagine somebody standing beside you who keeps turning one of your knobs while you play. A cable is that somebody. Open the page CABLES, above the knobs.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["mode", "synth"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["sound", "Warm Keys"],
+				["turn", 2, 0.42],
+				["turn", 3, 0.38],
+				["turn", 4, 0.0],
+				["shape", "env", 2, 0.95],
+				["shape", "mot", 0, 0.52],
+				["fx", 0],
+				["plug"],
+				["page", "SOUND"],
+				["seq_on", false],
+				["drum_on", false]
+			],
+			"wait": {"page": "CABLES"},
+			"controls": ["page_CABLES"]
+		},
+		{
+			"say": "The top row moves by itself. The bottom row is what it can move: the knobs of this sound, its pitch and its level. Drag a cable from Wobble down to Cutoff, or tap one and then the other.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"plug": ["k2", "wobble"]},
+			"controls": ["plug_wobble", "socket_k2"]
+		},
+		{
+			"say": "Hold a key: there is the hand on the filter, up and down. Keep holding it and turn SPEED, how fast, or AMOUNT, how far.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"held": 1, "any_knob": true},
+			"controls": ["knob3", "knob4"],
+			"after": "To the left of the middle it pulls the other way, and the cable is striped."
+		},
+		{
+			"say": "Random is a throw of the dice for every note. Plug it into Cutoff (the old cable makes way) and play six notes.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"plug": ["k2", "random"], "notes": 6},
+			"controls": ["plug_random", "socket_k2"],
+			"after": "Every note has cables of its own. In a chord, each one went its own way."
+		},
+		{
+			"say": "Stairs throws the dice by the clock, on every step. Plug it into Cutoff and hold a key for a while.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"plug": ["k2", "stairs"], "held": 1},
+			"controls": ["plug_stairs", "socket_k2"],
+			"after": "That's how films used to show that a computer is thinking."
+		},
+		{
+			"say": "Touch is how hard you play: the further down you hit a key, the harder. Plug it into Cutoff, then play softly and hard.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"plug": ["k2", "touch"], "notes": 4},
+			"controls": ["plug_touch", "socket_k2"],
+			"after": "Gentle is dark, hard is bright. Real pianos do the same."
+		},
+		{
+			"say": "Now a pad that makes room for the drums. Press PLAY, run a cable from Kick to Level, and hold two keys or more.",
+			"do": [
+				["mode", "synth"],
+				["page", "CABLES"],
+				["sound", "Trance Pad"],
+				["tempo", 124],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "open", "..x...x...x...x."],
+				["drum_on", true]
+			],
+			"wait": {"playing": true, "plug": ["level", "kick"], "held": 2},
+			"controls": ["play", "plug_kick", "socket_level"],
+			"after": "With every kick the pad ducks away and comes back. Half of all dance music breathes like that."
+		},
+		{
+			"say": "Pitch is a touchy socket, so cables pull softly there. Snap is the first moment of a note and nothing after that. Plug Snap into Pitch and play some low notes.",
+			"do": [
+				["stop"],
+				["mode", "synth"],
+				["page", "CABLES"],
+				["sound", "Deep Sub"],
+				["shape", "env", 0, 0.0],
+				["shape", "env", 1, 0.45],
+				["shape", "env", 2, 0.0],
+				["octave", 3]
+			],
+			"wait": {"plug": ["pitch", "snap"], "notes": 4},
+			"controls": ["plug_snap", "socket_pitch"],
+			"after": "A tone that falls is a drum. Most electronic kicks are made like that."
+		},
+		{
+			"say": "Thirteen sounds in the list come with cables, among them Tidal Pad, Old Synth, Folk Guitar, Gibberish and Film Computer. Tap the name in SOUND, pick one of them, and play it.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"wait": {"sound": ["Undertow", "Chatter Bass", "Old Synth", "Folk Guitar", "Glass Rain", "Disco Tom", "Tidal Pad", "Breathing Pad", "Touch Piano", "Nonsense Singer", "Gibberish", "Film Computer", "Flying Saucer"]},
+			"controls": ["sound"]
+		},
+		{
+			"say": "One cable alone can go ninety ways, and a sound has room for ten of them. There is no wrong plug: the worst you can get is a noise that nobody has heard before. Cables are kept with the sound.",
+			"do": [["mode", "synth"], ["page", "CABLES"]],
+			"controls": ["patch_bay"]
+		}
+	]
+}

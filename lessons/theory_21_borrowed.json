@@ -1,0 +1,68 @@
+{
+	"id": "theory_21_borrowed",
+	"course": "theory",
+	"unit": "E · Chords that move",
+	"title": "Guests",
+	"minutes": 6,
+	"summary": "Chords from outside the key: who they are and how they fit in all the same.",
+	"steps": [
+		{
+			"say": "This is the tune of \"Pocket pop\" with its chords on top. Two of them have a note that C major doesn't own. Let it run and listen for them.",
+			"wait": {"playing": true, "bars": 5},
+			"do": [["stop"], ["mode", "seq"], ["style", "pocket_pop", 3], ["note_track", "b"], ["rewind"]],
+			"score": {"kind": "tune"},
+			"controls": ["play"]
+		},
+		{
+			"say": "The first guest is E7, with a G#. It is the V of A minor, and for a moment it behaves as if A were home. Play E G# B D, then Am.",
+			"wait": {"chords": ["E7", "Am"]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90]
+			],
+			"score": {"kind": "voices", "columns": 2},
+			"after": "G# is a half step below A. You know that kind of pull."
+		},
+		{
+			"say": "The same four chords with a member of the family, E minor, and with the guest, E7.",
+			"wait": {"both": true},
+			"ab": [
+				{"name": "Family", "do": [["score", {"kind": "voices", "chords": [[60, 64, 67], [59, 64, 67], [60, 64, 69], [60, 65, 69]]}]], "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 64, 67], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]},
+				{"name": "Guest", "do": [["score", {"kind": "voices", "chords": [[60, 64, 67], [59, 62, 64, 68], [60, 64, 69], [60, 65, 69]]}]], "demo": [[[48, 60, 64, 67], 0.9], [[52, 59, 62, 68], 0.9], [[57, 60, 64, 69], 0.9], [[53, 60, 65, 69], 1.3]]}
+			],
+			"after": "One black key, and the whole line leans forward."
+		},
+		{
+			"say": "Every chord of the family can have a V7 of its own, built a fifth above it. Which one leads to D minor?",
+			"wait": {"choose": 0},
+			"score": {"kind": "voices", "chords": [[64, 68, 71, 74], [64, 69, 72]], "columns": 2},
+			"choices": ["A7", "G7", "C7"],
+			"wrong": "Count up from D: D, E, F, G, A.",
+			"after": "A7: A C# E G. Musicians call it a secondary dominant and say \"five of two\"."
+		},
+		{
+			"say": "The second guest comes from C minor: F minor in place of F. F, then F minor, then C.",
+			"wait": {"chords": ["F", "Fm", "C"]},
+			"score": {"kind": "voices", "columns": 3},
+			"after": "The A sinks to Ab and on to G. That sigh is in a hundred love songs."
+		},
+		{
+			"say": "Both guests in one row, as close together as you can: C, E7, Am, F, Fm, C.",
+			"wait": {"chords": ["C", "E7", "Am", "F", "Fm", "C"]},
+			"score": {"kind": "voices", "columns": 6}
+		},
+		{
+			"say": "The rule of hospitality: a strange note is welcome as long as it leaves by a half step. G# goes to A, Ab goes to G. If the next chord is waiting right beside it, almost anything fits.",
+			"wait": "next"
+		}
+	]
+}

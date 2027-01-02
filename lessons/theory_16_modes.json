@@ -1,0 +1,85 @@
+{
+	"id": "theory_16_modes",
+	"course": "theory",
+	"unit": "D · Keys and moods",
+	"title": "Seven moods",
+	"minutes": 6,
+	"summary": "The same seven notes with another home: dorian, phrygian, lydian and mixolydian.",
+	"steps": [
+		{
+			"say": "The white keys from C to C are major. Now keep the same seven notes and make D your home. Play from D to D, and hold the last one.",
+			"wait": {"seq": [62, 64, 65, 67, 69, 71, 72, 74]},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["key", 2],
+				["scale", "dorian"]
+			],
+			"score": {"kind": "fifths"},
+			"after": "Dorian: minor with one bright note in it. Folk songs, funk, and a great deal of techno."
+		},
+		{
+			"say": "From E to E.",
+			"wait": {"seq": [64, 65, 67, 69, 71, 72, 74, 76]},
+			"do": [["key", 4], ["scale", "phrygian"]],
+			"score": {"kind": "fifths"},
+			"after": "Phrygian. The half step right above home makes it dark: flamenco, metal, psytrance."
+		},
+		{
+			"say": "In the picture the window never moves, only the mark for home does. The further to the left it sits, the brighter the mood. Which home is the brightest of these?",
+			"wait": {"choose": 0},
+			"do": [["key", 0], ["scale", "major"]],
+			"score": {"kind": "fifths"},
+			"choices": ["F", "D", "E"],
+			"wrong": "Look where the letters are in the window.",
+			"after": "F is the first in the window. Let's hear it."
+		},
+		{
+			"say": "From F to F.",
+			"wait": {"seq": [65, 67, 69, 71, 72, 74, 76, 77]},
+			"do": [["key", 5], ["scale", "lydian"]],
+			"score": {"kind": "fifths"},
+			"after": "Lydian: major with a raised fourth. It floats. Film composers love to launch spaceships with it."
+		},
+		{
+			"say": "From G to G.",
+			"wait": {"seq": [67, 69, 71, 72, 74, 76, 77, 79]},
+			"do": [["key", 7], ["scale", "mixolydian"]],
+			"score": {"kind": "fifths"},
+			"after": "Mixolydian: major that is in no hurry to get anywhere. Rock, blues, a lot of house."
+		},
+		{
+			"say": "Two tunes, both from A. One is plain minor, the other dorian. Which one is the dorian? Listen to the sixth note, the highest.",
+			"wait": {"pick": 1},
+			"do": [["key", 9], ["scale", "minor"]],
+			"score": {"kind": "fifths"},
+			"ab": [
+				{"name": "Minor", "demo": [[[45, 57], 0.02], [69, 0.3], [71, 0.3], [72, 0.3], [76, 0.6], [77, 0.6], [76, 0.3], [72, 0.3], [71, 0.3], [69, 0.9]]},
+				{"name": "Dorian", "demo": [[[45, 57], 0.02], [69, 0.3], [71, 0.3], [72, 0.3], [76, 0.6], [78, 0.6], [76, 0.3], [72, 0.3], [71, 0.3], [69, 0.9]]}
+			],
+			"wrong": "In this one the highest note leans down like a sigh: that is plain minor.",
+			"after": "The raised sixth lets some light in."
+		},
+		{
+			"say": "The notes alone don't decide the mood. You do, by coming back to one of them again and again. Choose one of the five on SCALE, and wander about in it. LOCK is on. Twelve notes.",
+			"wait": {"scale": ["dorian", "phrygian", "lydian", "mixolydian", "locrian"], "notes": 12},
+			"do": [["key", 0], ["scale", "major"], ["lock", true]],
+			"score": {"kind": "fifths"},
+			"controls": ["scale"]
+		},
+		{
+			"say": "SCALE has all seven of them now. The darkest, locrian, hardly anybody uses: its home chord is so shaky that it never feels like one. Try that, too, when nobody is listening.",
+			"wait": "next",
+			"do": [["lock", false]]
+		}
+	]
+}

@@ -1,0 +1,93 @@
+{
+	"id": "theory_06_threes",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Threes",
+	"minutes": 5,
+	"summary": "Triplets, the shuffle behind blues and swing, and the waltz.",
+	"steps": [
+		{
+			"say": "So far we cut everything in half. A beat can also be cut in three: a triplet, with a little 3 above it. Say \"tri-po-let, one, tri-po-let, one\". HEAR IT.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1],
+				["tempo", 76]
+			],
+			"score": {"kind": "rhythm", "text": "x:et x x x:q x:et x x x:q"},
+			"demo": "score"
+		},
+		{
+			"say": "Tap it. Three even taps, then one. Don't rush the first two: that would be a gallop.",
+			"wait": {"tap": true},
+			"do": [["tempo", 72], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:et x x x:q x:et x x x:q"}
+		},
+		{
+			"say": "Leave out the middle one of the three, and it limps: looong-short, looong-short. That is the shuffle. Blues, swing and a good deal of hip hop walk like this.",
+			"wait": {"tap": true},
+			"do": [["tempo", 84], ["loop", true, 0, 1], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:qt x:et x:qt x:et x:qt x:et x:q"},
+			"after": "You can't write it on the step buttons. But there is a knob for it."
+		},
+		{
+			"say": "SWING moves every second sixteenth towards that limp. Turn it up until the hats shuffle.",
+			"wait": {"knob": 0, "above": 0.45},
+			"do": [
+				["score"],
+				["page", "GROOVE"],
+				["tempo", 88],
+				["metronome", false],
+				["loop", true, 0, 1],
+				["beat", "kick", "x.......x.x....."],
+				["beat", "snare", "....x.......x..."],
+				["beat", "hat", "xxxxxxxxxxxxxxxx"],
+				["swing", 0.0],
+				["rewind"],
+				["play"]
+			],
+			"controls": ["knob1"],
+			"after": "All the way up is a true shuffle. Most house sits somewhere in between."
+		},
+		{
+			"say": "Bars can come in threes as well. ONE two three, ONE two three: a waltz. The 3 at the front of the sheet says so. Listen to the bass and the chords for a while.",
+			"wait": {"playing": true, "bars": 3},
+			"do": [
+				["stop"],
+				["swing", 0.0],
+				["clear"],
+				["mode", "seq"],
+				["tempo", 132],
+				["metronome", false],
+				["loop", true, 0, 3],
+				["note_track", "a"],
+				["sound", "Accordion"],
+				["notes", "a", "C3:3 . E4+G4:2 . . E4+G4:2 . . . . . ."],
+				["track_len", "a", 12],
+				["rewind"]
+			],
+			"score": {"kind": "rhythm", "text": "x:q x x | x x x | x x x | x x x", "beats": 3, "count": true, "line": true},
+			"controls": ["play"]
+		},
+		{
+			"say": "Play along with it: this is the rhythm of the tune. Tap any key.",
+			"wait": {"tap": true},
+			"do": [["mode", "synth"], ["sound", "Accordion"], ["loop", true, 0, 3], ["rewind"], ["play"]],
+			"score": {"kind": "rhythm", "text": "x:q x x | x:h x:q | x:q x x | x:h.", "beats": 3, "count": true},
+			"after": "You just danced with a computer."
+		},
+		{
+			"say": "Twos and threes: every rhythm there is gets cut with these two knives. Some music uses both at once, three against two, and that is where it gets really interesting. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"],
+			"after": "There are practice rounds for this in the list of lessons: \"Tap rhythms\"."
+		}
+	]
+}

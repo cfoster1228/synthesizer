@@ -1,0 +1,56 @@
+{
+	"groups": [
+		{"name": "Rhythm on paper", "words": [
+			{"word": "Whole, half, quarter note", "means": "Four beats, two beats, one beat.", "lesson": "theory_01_long_short"},
+			{"word": "Eighth, sixteenth", "means": "Half a beat and a quarter of a beat. Flags, or beams that tie them together.", "lesson": "theory_02_splitting"},
+			{"word": "Rest", "means": "A silence with a length, written down like a note.", "lesson": "theory_03_rests"},
+			{"word": "Dot", "means": "Makes a note half as long again.", "lesson": "theory_04_dots_ties"},
+			{"word": "Tie", "means": "A bow between two heads: play once, hold for both.", "lesson": "theory_04_dots_ties"},
+			{"word": "Syncopation", "means": "Notes where the bar is light, silence where it is heavy.", "lesson": "theory_05_off_beat"},
+			{"word": "Triplet", "means": "Three notes in the time of two.", "lesson": "theory_06_threes"},
+			{"word": "Shuffle", "means": "A triplet without its middle one: long-short, long-short.", "opposite": "straight", "lesson": "theory_06_threes"}
+		]},
+		{"name": "Notes on paper", "words": [
+			{"word": "Staff", "means": "Five lines. Higher up is higher in sound.", "lesson": "theory_07_five_lines"},
+			{"word": "Clef", "means": "The sign that says which line is which note: a G or an F.", "lesson": "theory_07_five_lines"},
+			{"word": "Ledger line", "means": "A little extra line for a note beyond the staff.", "lesson": "theory_07_five_lines"},
+			{"word": "Octave", "means": "Eight letters up: the same note, higher.", "lesson": "theory_08_landmarks"},
+			{"word": "Sharp, flat, natural", "means": "A half step higher, a half step lower, and back again.", "lesson": "theory_10_signatures"},
+			{"word": "Key signature", "means": "The sharps or flats at the front, for the whole page.", "lesson": "theory_10_signatures"},
+			{"word": "Lead sheet", "means": "A tune with the names of the chords above it.", "lesson": "theory_11_tune"}
+		]},
+		{"name": "Why notes get along", "words": [
+			{"word": "Overtones", "means": "The quieter, higher tones inside every note.", "lesson": "theory_12_hidden"},
+			{"word": "Timbre", "means": "The mixture of overtones: why a recorder is no saxophone.", "lesson": "theory_12_hidden"},
+			{"word": "Consonant", "means": "Smooth, because many overtones meet.", "opposite": "dissonant", "lesson": "theory_13_rough"},
+			{"word": "Fifth", "means": "Seven half steps, 3 to 2: the smoothest pair after the octave.", "lesson": "theory_14_why_twelve"},
+			{"word": "Circle of fifths", "means": "The twelve notes, each a fifth above the one before.", "lesson": "theory_14_why_twelve"}
+		]},
+		{"name": "Keys and moods", "words": [
+			{"word": "Key", "means": "Seven neighbors in the row of fifths, and one of them is home.", "lesson": "theory_15_window"},
+			{"word": "Relative minor", "means": "Same notes, another home: C major and A minor.", "lesson": "theory_15_window"},
+			{"word": "Modulation", "means": "Changing the key in the middle of a piece.", "lesson": "theory_15_window"},
+			{"word": "Mode", "means": "One of seven moods from the same seven notes.", "lesson": "theory_16_modes"},
+			{"word": "Dorian, lydian ...", "means": "Minor with some light in it; major that floats.", "lesson": "theory_16_modes"}
+		]},
+		{"name": "Chords that move", "words": [
+			{"word": "Tonic, dominant", "means": "Home, I, and the chord that pulls back to it, V.", "lesson": "theory_17_family"},
+			{"word": "Cadence", "means": "How a line ends: full stop, question, amen, surprise.", "lesson": "theory_18_endings"},
+			{"word": "Inversion", "means": "Another note than the root at the bottom: C/E.", "lesson": "theory_19_inversions"},
+			{"word": "Voice leading", "means": "From chord to chord with as little movement as possible.", "lesson": "theory_19_inversions"},
+			{"word": "Seventh chord", "means": "One more third on top of the three.", "lesson": "theory_20_sevenths"},
+			{"word": "ii, V, I", "means": "The favorite sentence of jazz.", "lesson": "theory_20_sevenths"},
+			{"word": "Suspended", "means": "The third is held back, and everybody waits for it.", "lesson": "theory_20_sevenths"},
+			{"word": "Secondary dominant", "means": "The V7 of a chord that isn't home: a guest.", "lesson": "theory_21_borrowed"}
+		]},
+		{"name": "Tunes", "words": [
+			{"word": "Chord note", "means": "A note of the chord underneath. Safe on strong beats.", "opposite": "passing note", "lesson": "theory_22_landing"},
+			{"word": "Step, leap", "means": "To a neighbor, or further.", "lesson": "theory_23_shape"},
+			{"word": "Motif", "means": "A small idea that comes back.", "lesson": "theory_24_motif"},
+			{"word": "Sequence", "means": "The same idea again, a step higher or lower each time.", "lesson": "theory_24_motif"},
+			{"word": "Question, answer", "means": "A half that stays open and a half that comes home.", "lesson": "theory_25_question"},
+			{"word": "Root", "means": "The note a chord is named after. What a bass says first.", "lesson": "theory_27_bass"},
+			{"word": "Walking bass", "means": "A bass that ends every bar right next to the next root.", "lesson": "theory_27_bass"}
+		]}
+	]
+}

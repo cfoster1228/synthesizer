@@ -1,0 +1,109 @@
+{
+	"id": "theory_05_off_beat",
+	"course": "theory",
+	"unit": "A · Rhythm on paper",
+	"title": "Off the beat",
+	"minutes": 5,
+	"summary": "Heavy and light places in a bar, and what happens when a rhythm avoids the heavy ones.",
+	"steps": [
+		{
+			"say": "Not all places in a bar weigh the same. 1 is the heaviest, 3 comes next, then 2 and 4. The \"ands\" between them are light. You lean on the heavy ones without thinking about it.",
+			"wait": "next",
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "drum"],
+				["tempo", 84],
+				["metronome", true],
+				["loop", true, 0, 1]
+			],
+			"score": {"kind": "rhythm", "text": "x:e x x x x x x x", "count": true, "above": [[0, "heavy"], [12, "light"], [24, "strong"], [36, "light"]]}
+		},
+		{
+			"say": "Syncopation puts the notes on light places and leaves heavy ones empty. Two versions of the same chords.",
+			"wait": {"both": true},
+			"do": [
+				["score"],
+				["mode", "mix"],
+				["tempo", 116],
+				["metronome", false],
+				["loop", true, 0, 1],
+				["beat", "kick", "x...x...x...x..."],
+				["beat", "hat", "..x...x...x...x."],
+				["note_track", "b"],
+				["sound", "House Organ"],
+				["play"]
+			],
+			"ab": [
+				{"name": "On the beat", "do": [["notes", "b", "C4+E4+G4:2 . . C4+E4+G4:2 . . A3+C4+E4:2 . . A3+C4+E4:2 . ."]]},
+				{"name": "Off the beat", "do": [["notes", "b", ". . C4+E4+G4:2 . C4+E4+G4:2 . . . A3+C4+E4:2 . . A3+C4+E4:2 ."]]}
+			],
+			"after": "The first one marches. The second one makes you move, because your body fills in what is missing."
+		},
+		{
+			"say": "Tap this one: nothing on any beat. Let your foot keep the click while your finger answers.",
+			"wait": {"tap": true},
+			"do": [
+				["stop"],
+				["clear"],
+				["mode", "drum"],
+				["metronome", true],
+				["tempo", 76],
+				["loop", true, 0, 1],
+				["rewind"],
+				["play"]
+			],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "r:e x:q x x x:e", "count": true}
+		},
+		{
+			"say": "The most common trick in pop: arriving early. The last note belongs to the 1 of the next bar, but it can't wait and comes half a beat too soon.",
+			"wait": {"tap": true},
+			"do": [["tempo", 80], ["loop", true, 0, 2], ["rewind"], ["play"]],
+			"pads": [1],
+			"score": {"kind": "rhythm", "text": "x:q x x x:e x~ | x:q x x x", "count": true},
+			"after": "Singers do this in nearly every line. It is called an anticipation."
+		},
+		{
+			"say": "Which one is syncopated?",
+			"wait": {"pick": 1},
+			"do": [
+				["stop"],
+				["score"],
+				["mode", "mix"],
+				["tempo", 108],
+				["metronome", false],
+				["loop", true, 0, 1],
+				["beat", "kick", "x...x...x...x..."],
+				["note_track", "b"],
+				["sound", "Toy Keyboard"],
+				["play"]
+			],
+			"ab": [
+				{"name": "Straight", "do": [["notes", "b", "E4:2 . . G4:2 . . A4:2 . . G4:2 . ."]]},
+				{"name": "Syncopated", "do": [["notes", "b", "E4:2 . G4:2 . . . A4:2 . . . G4:2 . . ."]]}
+			],
+			"wrong": "This one sits right on the kicks. The other one slips between them."
+		},
+		{
+			"say": "Here is the organ of a real piece on paper. Listen for two rounds and follow the line.",
+			"wait": {"playing": true, "bars": 3},
+			"do": [
+				["stop"],
+				["mode", "seq"],
+				["style", "house", 1, "drums b"],
+				["note_track", "b"],
+				["rewind"]
+			],
+			"score": {"track": "b", "line": true},
+			"controls": ["play"],
+			"after": "Hardly a note on a beat. That is why it swings along."
+		},
+		{
+			"say": "Heavy places hold a rhythm together, light ones give it life. You need both: without a pulse there is nothing to lean against. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

@@ -42,13 +42,13 @@
 			"controls": ["knob3"]
 		},
 		{
-			"say": "The screen draws what the knobs do. SOUND, in the row above the keys, holds eight ready-made sounds. Press its right arrow.",
+			"say": "The screen draws what the knobs do. SOUND, in the row above the keys, holds eight sounds within easy reach. Press its right arrow.",
 			"wait": {"slot": 1},
 			"controls": ["sound"],
 			"after": "That one is a bell."
 		},
 		{
-			"say": "Step on through the others, or tap the name itself for the whole list. Play a few notes on each (ten in all) and find one you like.",
+			"say": "Step on through the others, or tap the name itself: there are more than a hundred in the list, each with a line about it. Play a few notes on each (ten in all) and find one you like.",
 			"wait": {"notes": 10}
 		},
 		{

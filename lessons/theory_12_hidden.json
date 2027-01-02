@@ -1,0 +1,72 @@
+{
+	"id": "theory_12_hidden",
+	"course": "theory",
+	"unit": "C · Why notes get along",
+	"title": "The notes inside a note",
+	"minutes": 5,
+	"summary": "Every tone is a stack of tones. A major chord hides in all of them.",
+	"steps": [
+		{
+			"say": "Hold the glowing key, a low C. One key, one note? Look at the picture: what you hear is a whole row of tones, each tooth one of them.",
+			"wait": {"note": 48},
+			"do": [
+				["stop"],
+				["fresh"],
+				["score"],
+				["mode", "synth"],
+				["sound", "Grand Piano"],
+				["lock", false],
+				["chord", 0],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["tempo", 90],
+				["octave", 3]
+			],
+			"score": {"kind": "comb", "empty": "Hold the glowing key."},
+			"after": "These are its overtones. You hear all of them at once and call the result \"C\"."
+		},
+		{
+			"say": "The first tooth gives the note its name. The second vibrates exactly twice as fast, the third three times, and so on, as evenly as the teeth of a comb. No keyboard maker decided that. It is how strings and air columns move.",
+			"wait": "next",
+			"score": {"kind": "comb", "notes": [48]}
+		},
+		{
+			"say": "You can play the teeth as real notes. Here are number 1, 2, 3 and 4.",
+			"wait": {"seq": [48, 60, 67, 72]},
+			"score": {"kind": "comb", "notes": [48], "lit": [1, 2, 3, 4]},
+			"after": "C, C again, then G, and another C."
+		},
+		{
+			"say": "Which is the first tooth that is not a C?",
+			"wait": {"choose": 1},
+			"score": {"kind": "comb", "notes": [48]},
+			"choices": ["number 2", "number 3", "number 5"],
+			"wrong": "Read the letters above the teeth.",
+			"after": "The G. That is why C and G belong together so well: the G was in there all along."
+		},
+		{
+			"say": "Teeth 4, 5 and 6 are C, E and G. Play these three together, anywhere.",
+			"wait": {"chord": [60, 64, 67], "any_octave": true},
+			"score": {"kind": "comb", "notes": [48], "lit": [4, 5, 6]},
+			"after": "The major chord. Nobody invented it. It was found, inside every single note."
+		},
+		{
+			"say": "Why don't a recorder and a saxophone sound alike on the same note? Some teeth are loud, others hardly there. These are the real ones.",
+			"wait": {"both": true},
+			"do": [["octave", 4]],
+			"score": {"kind": "comb", "notes": [60], "mix": true},
+			"ab": [
+				{"name": "Recorder", "do": [["sound", "School Recorder"], ["octave", 4]], "demo": [[60, 1.4]]},
+				{"name": "Saxophone", "do": [["sound", "Tenor Sax"], ["octave", 4]], "demo": [[60, 1.4]]}
+			],
+			"after": "The mixture is called timbre, or simply the sound. The note is the same."
+		},
+		{
+			"say": "Number 7 is called Bb here, but it is lower than any Bb on a keyboard, by about a third of a half step. Blues singers and barbershop quartets hit it on purpose. A piano can't.",
+			"wait": "next",
+			"do": [["sound", "Grand Piano"], ["octave", 4]],
+			"score": {"kind": "comb", "notes": [48], "lit": [7]}
+		}
+	]
+}

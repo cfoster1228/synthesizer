@@ -26,22 +26,32 @@ const BUILTIN_LESSONS: PackedStringArray = [
 	"01_hello", "02_high_low", "03_twelve_notes", "04_steps", "05_major_scale",
 	"06_keys_and_lock", "07_beat", "08_first_groove", "09_intervals", "10_chords",
 	"11_progressions", "12_minor", "13_melody", "14_step_melody", "26_slide_rule", "15_tape",
-	"16_layers", "17_finish", "18_shape_sound", "19_envelope", "20_fam",
+	"16_layers", "17_finish", "28_tape_tricks", "18_shape_sound", "19_envelope", "27_moves", "29_plugs", "20_fam",
 	"21_kick", "22_never_same", "23_cables", "24_fx", "25_mods",
 ]
-## The second course: words for what you hear.
+## The second course: reading, writing and understanding music.
+const THEORY_LESSONS: PackedStringArray = [
+	"theory_01_long_short", "theory_02_splitting", "theory_03_rests", "theory_04_dots_ties",
+	"theory_05_off_beat", "theory_06_threes", "theory_07_five_lines", "theory_08_landmarks",
+	"theory_09_low_half", "theory_10_signatures", "theory_11_tune", "theory_12_hidden",
+	"theory_13_rough", "theory_14_why_twelve", "theory_15_window", "theory_16_modes",
+	"theory_17_family", "theory_18_endings", "theory_19_inversions", "theory_20_sevenths",
+	"theory_21_borrowed", "theory_22_landing", "theory_23_shape", "theory_24_motif",
+	"theory_25_question", "theory_26_your_tune", "theory_27_bass",
+]
+## The third course: words for what you hear.
 const SOUND_LESSONS: PackedStringArray = [
 	"sound_01_layers", "sound_02_clocks", "sound_03_two_step", "sound_04_loose", "sound_05_roots",
 	"sound_06_color", "sound_07_bright", "sound_08_near_far", "sound_09_punch", "sound_10_bass",
 	"sound_11_width", "sound_12_changes", "sound_13_notes",
 ]
-## The third course: how a style's songs are put together.
+## The fourth course: how a style's songs are put together.
 const GENRE_LESSONS: PackedStringArray = [
 	"genre_01_map", "genre_02_stack", "genre_03_lengths", "genre_04_doorways", "genre_05_fifteen",
 	"genre_06_family", "genre_07_jungle", "genre_08_atmospheric", "genre_09_breakcore", "genre_10_dubstep",
 	"genre_11_wave", "genre_12_phonk", "genre_13_which", "genre_14_borrow", "genre_15_build",
 ]
-## The fourth course: from jungle to trance, by hand.
+## The fifth course: from jungle to trance, by hand.
 const ROAD_LESSONS: PackedStringArray = [
 	"road_01_two_feet", "road_02_rave", "road_03_happy", "road_04_kick",
 	"road_05_engine", "road_06_saws", "road_07_pump", "road_08_climb",
@@ -213,7 +223,7 @@ func lesson_paths() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id in BUILTIN_LESSONS:
 		out.append("res://lessons/%s.json" % id)
-	for id in SOUND_LESSONS + GENRE_LESSONS + ROAD_LESSONS:
+	for id in THEORY_LESSONS + SOUND_LESSONS + GENRE_LESSONS + ROAD_LESSONS:
 		out.append("res://lessons/%s.json" % id)
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)

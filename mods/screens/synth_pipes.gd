@@ -16,7 +16,7 @@ func kind() -> String:
 
 
 func update(dt: float) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	_next -= dt
 	if not notes().is_empty() and _next <= 0.0:
 		_next = 0.09
@@ -31,7 +31,7 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
-	var k: Array = s["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(s["name"]), "PIPES")
 	var keys_c: PackedStringArray = ["a", "b", "c", "d"]
 	var floor_y := h - 38.0

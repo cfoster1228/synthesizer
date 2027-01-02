@@ -40,7 +40,7 @@ func _line(c: CanvasItem, area: Rect2, tint: Color, wide: float, heights: Packed
 
 
 func draw(c: CanvasItem) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(app.slot()["name"]), "DUO")
 	var steps: int = app.Song.duo_steps(float(k[0]))
 	var ratio := pow(2.0, steps / 12.0)

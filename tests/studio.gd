@@ -5,11 +5,13 @@ extends "res://tests/hands.gd"
 ## controllers, and whether a project from an older version still opens.
 
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 const Files = preload("res://core/files.gd")
 const NewSong = preload("res://core/song.gd")
 const Cfg = preload("res://core/config.gd")
 const Zip = preload("res://core/zip.gd")
+const Practice = preload("res://core/music/practice.gd")
 
 
 ## The visible control a lesson would call `name`.
@@ -42,6 +44,9 @@ func check_studio() -> void:
 	await _check_song()
 	await _check_faders()
 	await _check_catch()
+	await _check_moves()
+	await _check_tricks()
+	await _check_plugs()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()
@@ -60,7 +65,7 @@ func check_studio() -> void:
 func square(row: int, step: int) -> Vector2:
 	var g: Control = main.grid
 	var cw: float = (g.size.x - g._side()) / Cfg.STEPS
-	return inside(g, Vector2(g._side() + (step + 0.5) * cw, (row + 0.5) * g._row_h()))
+	return inside(g, Vector2(g._side() + (step + 0.5) * cw, g._head() + (row + 0.5) * g._row_h()))
 
 
 func _check_grid() -> void:
@@ -212,26 +217,28 @@ func _check_catch() -> void:
 	App.toggle_play()
 	await wait(0.6)
 	var played := []
+	var when := []
 	for i in 3:
+		when.append(Time.get_ticks_msec() / 125.0)      # in sixteenths
 		await touch(0, key(60 + 2 * i), true)
 		await wait(0.24)
 		await touch(0, key(60 + 2 * i), false)
 		played.append(60 + 2 * i)
 		await wait(0.26)
-	var found := []
-	var steps := []
+	var on_step := {}
 	var list: Array = Patterns.notes(App.cur_pattern(), 2)
 	for s in list.size():
 		if list[s] != null:
-			steps.append(s)
 			for n in list[s]["n"]:
-				found.append(int(n))
+				on_step[int(n)] = s
+	var found := on_step.keys()
 	found.sort()
-	expect("CATCH writes what is played into the track (%s on steps %s)" % [found, steps], found == played)
-	var gaps := []
-	for i in range(1, steps.size()):
-		gaps.append(posmod(steps[i] - steps[i - 1], 16))
-	expect("about where it was played", gaps.all(func(g: int) -> bool: return g in [3, 4, 5, 8, 7, 9]))
+	expect("CATCH writes what is played into the track (%s on steps %s)" % [found, on_step.values()], found == played)
+	var off := 0.0                  # the clock says how far apart they are; on a slow phone that is more than four steps
+	for i in range(1, 3):
+		var apart := float(posmod(int(on_step.get(played[i], 99)) - int(on_step.get(played[i - 1], 0)), 16))
+		off = maxf(off, absf(apart - fmod(when[i] - when[i - 1], 16.0)))
+	expect("about where it was played (%.1f steps off)" % off, off < 1.6)
 	App.set_mode("drum")
 	App.set_catch(true)
 	await wait(0.1)
@@ -241,6 +248,312 @@ func _check_catch() -> void:
 	App.set_catch(false)
 	App.stop()
 	App.undo_pattern()
+
+
+# ------------------------------------------------ knobs that move by themselves
+
+func _check_moves() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_tempo(150.0)
+	App.set_drum_step(0, 0, 1)
+	for s in 8:
+		App.cur_notes(true)[s * 2] = {"n": [45], "len": 2, "vel": 0.8}
+	App.apply_pattern()
+	await frames(3)
+	var cut: int = App.Song.cutoff_knob(App.engine_id())
+	var knob: Control = main.knobs[cut % 4]
+	var home: float = App.slot()["k"][cut]
+	var c := at(knob, Vector2(0.5, 0.45))
+	# with CATCH and PLAY on, a finger on a knob writes its way into the pattern
+	await tap_named("catch")
+	expect("CATCH is there in SYNTH too", App.catching)
+	App.toggle_play()
+	await wait(0.3)
+	await touch(0, c, true)
+	var up := 0.0
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 720:     # up and down again within half a bar, by the clock: a slow phone draws few pictures in that time
+		var to := 60.0 * (1.0 - absf((Time.get_ticks_msec() - t0) / 360.0 - 1.0))
+		await drag(0, c - Vector2(0, to), Vector2(0, up - to))
+		up = to
+		await wait(0.03)
+	await touch(0, c - Vector2(0, up), false)
+	await tap_named("catch")
+	expect("a turn of a knob is in the pattern", Moves.has(App.cur_pattern(), 0, cut))
+	if not Moves.has(App.cur_pattern(), 0, cut):
+		return
+	var line := Moves.points(App.cur_pattern(), 0, cut)
+	var drawn := line.filter(func(v) -> bool: return int(v) >= 0).size()
+	expect("as far as the finger was on it (%d of %d points)" % [drawn, line.size()], drawn >= 12 and drawn < line.size())
+	expect("the sound itself has not changed", is_equal_approx(float(App.slot()["k"][cut]), home))
+	# the engine now does the same again, and the knob on the screen turns with it
+	var far := 0.0
+	var seen := 0
+	var widest := Vector2(2.0, -1.0)
+	for i in 110:
+		await wait(0.02)
+		var v: float = App.engine.moving(0)[cut]
+		var want := Moves.value(line, App._place_now(0))
+		if v >= 0.0 and want >= 0.0 and knob.moving:
+			seen += 1
+			far = maxf(far, absf(v - want))
+			widest = Vector2(minf(widest.x, knob.value), maxf(widest.y, knob.value))
+	expect("the engine moves it the same way (at most %.3f off in %d looks)" % [far, seen], seen > 10 and far < 0.09)
+	expect("and the knob on the screen turns", widest.y - widest.x > 0.1)
+	expect("with a sign that it moves by itself", knob.moves)
+	# a tap changes nothing, a turn without CATCH is an ordinary turn
+	await tap(c)
+	expect("touching it changes nothing", is_equal_approx(float(App.slot()["k"][cut]), home) and str(Moves.points(App.cur_pattern(), 0, cut)) == str(line))
+	App.undo_pattern()
+	expect("UNDO takes the movement back", not Moves.has(App.cur_pattern(), 0, cut))
+	App.redo_pattern()
+	expect("and it can come again", Moves.has(App.cur_pattern(), 0, cut))
+	App.stop()
+	await frames(3)
+	expect("when the music stops the knob is back", not knob.moving and is_equal_approx(knob.value, home))
+	# in MIX: the level of the track
+	App.set_mode("mix")
+	App.select_part(1)
+	App.set_page(App.pages().find("PART"))
+	await frames(3)
+	App.set_catch(true)
+	App.toggle_play()
+	await wait(0.2)
+	var fader: Control = main.knobs[0]
+	await touch(0, at(fader), true)
+	for i in 8:
+		await drag(0, at(fader) + Vector2(0, 6.0 * (i + 1)), Vector2(0, 6.0))
+		await wait(0.03)
+	await touch(0, at(fader) + Vector2(0, 48), false)
+	App.set_catch(false)
+	App.stop()
+	expect("the level of a track can be caught in MIX", Moves.has(App.cur_pattern(), 0, Moves.PART))
+	# drawn by hand
+	App.set_mode("seq")
+	await frames(2)
+	await tap_named("grid_open")
+	await tap_named("moves")
+	var view: Control = main.lines
+	expect("MOVES shows the lines", view.is_visible_in_tree() and view.list() == [cut, Moves.PART])
+	view.knob = cut
+	var w: float = view.size.x - view._side()
+	var spot := func(step: float, v: float) -> Vector2:
+		return inside(view, Vector2(view._side() + step / 16.0 * w, 8.0 + (1.0 - v) * (view.size.y - 16.0)))
+	await touch(0, spot.call(0.1, 0.1), true)
+	for i in 31:
+		await drag(0, spot.call(0.1 + (i + 1) * 0.5, 0.1 + 0.8 * (i + 1) / 31.0), Vector2(w / 32.0, 0))
+	await touch(0, spot.call(15.6, 0.9), false)
+	line = Moves.points(App.cur_pattern(), 0, cut)
+	expect("a finger draws the line (%d, %d, %d)" % [line[1], line[32], line[62]], absf(line[1] - 110) < 30 and absf(line[32] - 505) < 30 and absf(line[62] - 895) < 30)
+	# one more from the list
+	await tap(inside(view, Vector2(20, 2.5 * view._row_h())))
+	expect("+ KNOB opens the list of knobs", main.panels.is_open())
+	await press_button("Attack")
+	expect("a picked knob gets a line of its own", Moves.has(App.cur_pattern(), 0, 8) and view.knob == 8 and not main.panels.is_open())
+	await tap_named("move_erase")
+	expect("ERASE takes it away", not Moves.has(App.cur_pattern(), 0, 8) and Moves.has(App.cur_pattern(), 0, cut))
+	for id in range(8, 14):
+		App.add_move(id)
+	expect("eight of them fit", view.list().size() == 8)
+	expect("and not nine", not App.add_move(14) and view.list().size() == 8)
+	# longer, shorter, copied, saved
+	App.set_pattern_bars(2)
+	line = Moves.points(App.cur_pattern(), 0, cut)
+	expect("two bars repeat it", line.size() == 128 and line[65] == line[1])
+	App.set_pattern_bars(1)
+	App.copy_pattern()
+	App.set_pattern(1)
+	App.paste_pattern()
+	expect("a copy of a pattern moves as well", str(Moves.points(App.song["patterns"][1], 0, cut)) == str(Moves.points(App.song["patterns"][0], 0, cut)))
+	var text := JSON.stringify(App.song)
+	var again: Dictionary = NewSong.repair(JSON.parse_string(text))
+	expect("and it is saved with the project", str(Moves.points(again["patterns"][0], 0, cut)) == str(Moves.points(App.song["patterns"][0], 0, cut)))
+	await tap_named("clear")
+	expect("CLEAR empties the lines and leaves the notes", view.list().is_empty() and not Patterns.lane_empty(App.cur_pattern(), 0))
+	App.undo_pattern()
+	App.clear_pattern("notes")
+	expect("clearing the notes clears their movements as well", view.list().is_empty() and Patterns.lane_empty(App.cur_pattern(), 0))
+	await tap_named("grid_close")
+	# as text, for styles and lessons
+	var back := Moves.to_text(Moves.from_text("0:20 8:90 12- 14:50", 16))
+	expect("written down and read again (%s)" % back, str(Moves.from_text(back, 16)) == str(Moves.from_text("0:20 8:90 12- 14:50", 16)))
+
+
+# ------------------------------------------------------- tricks with the tape
+
+## The middle of a tile, on the window.
+func tile(what: String) -> Vector2:
+	var i: int = main.tricks.TILES.map(func(t: Array) -> String: return t[0]).find(what)
+	return inside(main.tricks, main.tricks._rect(i).get_center())
+
+
+func _check_tricks() -> void:
+	App.new_project()
+	App.set_mode("tape")
+	App.set_tempo(120.0)
+	await frames(3)
+	# a click on every beat, louder each time, on tracks 1 and 2
+	var bar := roundi(App.engine.samples_per_step() * 16.0)
+	var end: int = App.engine.loop_b          # the last whole block of the loop
+	var data := PackedFloat32Array()
+	data.resize(bar * 4)
+	for beat in 16:
+		for i in 400:
+			data[beat * bar / 4 + i] = (beat + 1) / 20.0 * sin(i * 0.3) * (1.0 - i / 400.0)
+	App.engine.set_tape_samples(0, data)
+	App.engine.set_tape_samples(1, data)
+	App.changed.emit("tape")
+	var high := func(t: int, beat: int) -> float:
+		return App.engine.tape_overview(t, beat * bar / 4, beat * bar / 4 + 500, 1)[0]
+	await tap_named("tricks")
+	expect("TRICKS opens the tiles", main.tricks.is_visible_in_tree() and not main.keys.is_visible_in_tree())
+	await tap_named("track2")
+	var before: PackedFloat32Array = App.engine.tape_samples(1)
+	await tap(tile("back"))
+	await frames(2)
+	var after: PackedFloat32Array = App.engine.tape_samples(1)
+	expect("BACKWARDS turns the chosen track round", after != before and after[end - 1 - 200] == before[200] and App.engine.tape_samples(0).slice(0, bar) == data.slice(0, bar))
+	await tap(tile("undo"))
+	await frames(2)
+	expect("UNDO turns it back", App.engine.tape_samples(1) == before)
+	await tap(tile("half"))
+	await frames(2)
+	expect("HALF SPEED: the second beat comes on the third", absf(high.call(1, 2) - 0.1) < 0.02 and high.call(1, 1) < 0.01)
+	await tap(tile("undo"))
+	await tap(tile("later"))
+	await tap(tile("earlier"))
+	await frames(2)
+	expect("LATER and EARLIER cancel each other", App.engine.tape_samples(1) == before)
+	await tap(tile("fade_out"))
+	await frames(2)
+	expect("FADE OUT ends in silence", high.call(1, 15) < 0.05 and high.call(1, 0) > 0.04)
+	await tap(tile("undo"))
+	await tap(tile("again"))
+	await frames(2)
+	expect("AGAIN copies all tracks and makes the loop longer", int(App.song["loop_bars"]) == 8 and [0, 1].all(func(t: int) -> bool: return App.engine.tape_samples(t).slice(end, end * 2) == data.slice(0, end)))
+	await tap(tile("undo"))
+	await frames(2)
+	expect("UNDO takes both back", int(App.song["loop_bars"]) == 4 and high.call(0, 20) == 0.0 and App.engine.loop_b == end)
+	App.song["levels"][0] = 0.5
+	App.song["pans"][1] = -0.4
+	App.apply_mix()
+	await tap_named("track4")
+	await tap(tile("bounce"))
+	await frames(2)
+	expect("ALL ON ONE leaves one track", App.engine.tape_has(3) and not App.engine.tape_has(0) and not App.engine.tape_has(1) and float(App.song["levels"][3]) == 0.8)
+	await tap(tile("undo"))
+	await frames(2)
+	expect("and UNDO all of them", App.engine.tape_has(0) and App.engine.tape_has(1) and not App.engine.tape_has(3) and float(App.song["levels"][0]) == 0.5 and float(App.song["pans"][1]) == -0.4)
+	await tap(tile("back"))
+	expect("an empty track says so", String(main.info._toast).contains("nothing on track 4"))
+	App.engine.count_in_beats = 0
+	App.toggle_record()
+	await wait(0.2)
+	await tap(tile("half"))
+	expect("no tricks while recording", String(main.info._toast).contains("recording"))
+	App.stop()
+	await tap_named("tricks")
+	expect("TRICKS closes them again", not main.tricks.is_visible_in_tree() and main.keys.is_visible_in_tree())
+	App.engine.tape_clear()
+
+
+# ------------------------------------------------------------- patch cables
+
+func _check_plugs() -> void:
+	App.new_project()
+	App.set_mode("synth")
+	App.set_page(0)
+	await frames(3)
+	App.set_page(App.pages().find("CABLES"))
+	await frames(3)
+	var bay: Control = main.bay
+	expect("CABLES shows the patch bay and keeps the keys", bay.is_visible_in_tree() and main.keys.is_visible_in_tree() and not main.screen.is_visible_in_tree() and not main.knobs[0].is_visible_in_tree() and main.knobs[3].is_visible_in_tree())
+	var source := func(i: int) -> Vector2: return inside(bay, bay._source_pos(i))
+	var socket := func(name: String) -> Vector2: return inside(bay, bay._socket_pos(bay._sockets().find(name)))
+	# by dragging
+	var from: Vector2 = source.call(4)
+	var to: Vector2 = socket.call("k2")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from.lerp(to, (i + 1) / 6.0), (to - from) / 6.0)
+	await touch(0, to, false)
+	expect("a cable dragged from Wobble to Cutoff is plugged in", App.slot()["cables"] == {"k2": ["wobble", 0.35]} and App.sel_socket == "k2")
+	expect("AMOUNT sets how strongly it pulls", String(App.knob_info()[3]["text"]) == "+35")
+	# by tapping
+	await tap(source.call(7))
+	await tap(socket.call("pitch"))
+	expect("a tap on Random and one on Pitch do the same", App.slot()["cables"].get("pitch") == ["random", 0.2])
+	var knob: Control = main.knobs[3]
+	await touch(0, at(knob), true)
+	for i in 8:
+		await drag(0, at(knob) + Vector2(0, 12.0 * (i + 1)), Vector2(0, 12.0))
+	await touch(0, at(knob) + Vector2(0, 96), false)
+	expect("turned down it pulls the other way (%s)" % App.knob_info()[3]["text"], float(App.slot()["cables"]["pitch"][1]) < -0.05 and float(App.slot()["cables"]["k2"][1]) == 0.35)
+	# moved to another socket, and pulled out
+	from = socket.call("k2")
+	to = socket.call("level")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from.lerp(to, (i + 1) / 6.0), (to - from) / 6.0)
+	await touch(0, to, false)
+	expect("a plug moves to another socket", App.slot()["cables"].get("level") == ["wobble", 0.35] and not App.slot()["cables"].has("k2"))
+	from = socket.call("pitch")
+	await touch(0, from, true)
+	for i in 6:
+		await drag(0, from - Vector2(0, 30.0 * (i + 1)), Vector2(0, -30.0))
+	await touch(0, from - Vector2(0, 180), false)
+	expect("and comes out when it is pulled away", not App.slot()["cables"].has("pitch"))
+	# it is heard: a level that wobbles, and the sources can be seen moving
+	App.slot()["cables"] = {"level": ["wobble", 1.0]}
+	App.set_knob(2, 0.75)
+	App.apply_patch()
+	await touch(0, key(60), true)
+	var lows := 9.0
+	var highs := 0.0
+	var swing := Vector2(9.0, -9.0)
+	for i in 50:
+		await wait(0.02)
+		if i < 15:
+			continue
+		var p := 0.0
+		for v: float in App.engine.scope_snapshot().slice(-1500):
+			p = maxf(p, absf(v))
+		lows = minf(lows, p)
+		highs = maxf(highs, p)
+		var s: float = App.plug_sources()[5]
+		swing = Vector2(minf(swing.x, s), maxf(swing.y, s))
+	await touch(0, key(60), false)
+	expect("the level wobbles (%.3f to %.3f)" % [lows, highs], highs > 0.02 and lows < highs * 0.35)
+	expect("and its source is seen moving", swing.y - swing.x > 1.0)
+	# kept with the sound, and with the project
+	App.slot()["cables"] = {"k0": ["tide", -0.25], "level": ["kick", -0.8]}
+	App.library.save_sound("My patched sound")
+	App.library.use_sound("Warm Keys")
+	expect("another sound has no cables", App.slot()["cables"].is_empty())
+	App.library.use_sound("My patched sound")
+	expect("a sound of one's own keeps them", App.slot()["cables"] == {"k0": ["tide", -0.25], "level": ["kick", -0.8]})
+	DirAccess.remove_absolute("user://mods/sounds/" + String(App.library.find_sound("My patched sound")["file"]))
+	App.library.scan()
+	App.project_name = "test-plugs"
+	await App.save_project("test-plugs")
+	App.new_project()
+	await App.load_project("test-plugs")
+	expect("and so does a project", App.slot()["cables"] == {"k0": ["tide", -0.25], "level": ["kick", -0.8]})
+	App.delete_project("test-plugs")
+	App.set_mode("synth")
+	App.set_page(App.pages().find("CABLES"))
+	App.library.use_sound("Disco Tom")
+	await frames(2)
+	expect("a sound with fewer pages stays on the page that was open", App.page_name() == "CABLES" and bay.is_visible_in_tree() and App.sel_socket == "pitch")
+	App.library.use_sound("Warm Keys")
+	App.set_page(App.pages().find("MORE"))
+	App.library.use_sound("Disco Tom")
+	await frames(2)
+	expect("or goes to the first if it has none like it", App.page_name() == "SOUND" and not bay.is_visible_in_tree() and main.knobs[0].is_visible_in_tree())
+	App.library.use_sound("Undertow")
+	App.set_engine("glass")
+	expect("another way to make the sound starts without cables", App.slot()["cables"].is_empty() and bay._sockets().size() == 6)
 
 
 func _check_second_pads() -> void:
@@ -354,6 +667,9 @@ func _check_styles() -> void:
 		for key in ["bpm", "key", "scale", "swing", "kit", "parts", "pump", "patterns", "chain", "space"]:
 			if _norm(one[key]) != _norm(two[key]):
 				bad.append("%s: %s differs" % [style["id"], key])
+		for i in (one["patterns"] as Array).size():
+			if _moves_apart(one["patterns"][i], two["patterns"][i]) > 2:
+				bad.append("%s: the movements of pattern %d differ" % [style["id"], i + 1])
 		for lane in Patterns.LANES:
 			var used := false
 			for pat in one["patterns"]:
@@ -392,6 +708,11 @@ func _check_styles() -> void:
 	Patterns.set_extra(App.cur_pattern(), 4, 21, 1, 5)
 	App.cur_pattern()["lens"][1] = 28
 	App.set_knob(0, 0.11)
+	Moves.lane(App.cur_pattern(), 1)["fx2"] = Moves.from_text("3:20 9.5:77 21- 24.25:10", 32)
+	var wavy := Moves.points(App.cur_pattern(), 1, 2, true)          # as if drawn by hand
+	for i in 128:
+		wavy[i] = roundi(500.0 + 300.0 * sin(i * 0.21) + 90.0 * sin(i * 0.83))
+	var drawn := App.cur_pattern().duplicate(true)
 	var before := _norm(App.cur_pattern())
 	var path: String = App.library.save_style("Odd one")
 	expect("a style of one's own is in the list", not App.library.find_style(path.get_file().get_basename()).is_empty() and App.library.errors.is_empty())
@@ -401,8 +722,26 @@ func _check_styles() -> void:
 	if not expect("and nothing is lost in it", before == after):
 		print("    ", before.left(1500))
 		print("    ", after.left(1500))
+	var apart := _moves_apart(drawn, App.song["patterns"][0])
+	expect("not even in the movements of its knobs (%d thousandths apart)" % apart, apart <= 12)
 	DirAccess.remove_absolute(path)
 	App.library.scan()
+
+
+## How far the movements of two patterns are apart at worst, in thousandths.
+func _moves_apart(one: Dictionary, two: Dictionary) -> int:
+	var far := 0
+	for t in Patterns.LANES:
+		var a := Moves.lane(one, t)
+		var b := Moves.lane(two, t)
+		if a.keys().any(func(k) -> bool: return not b.has(k)) or a.size() != b.size():
+			return 1000
+		for key: String in a:
+			if (a[key] as Array).size() != (b[key] as Array).size():
+				return 1000
+			for i in (a[key] as Array).size():
+				far = maxi(far, absi(int(a[key][i]) - int(b[key][i])))
+	return far
 
 
 ## The same text for the same content, whatever the order and kind of numbers.
@@ -412,7 +751,7 @@ func _norm(v) -> String:
 		keys.sort()
 		var out: PackedStringArray = []
 		for k: String in keys:
-			if k == "octave" or k == "break":
+			if k == "octave" or k == "break" or k == "moves":        # those are allowed to be a hair apart
 				continue
 			var x = v.get(k, v.get(k.to_int()) if k.is_valid_int() else null)
 			if x is Dictionary and x.is_empty() or (x is float or x is int) and float(x) == 0.0:
@@ -765,7 +1104,8 @@ func check_monkey(seconds: float = 60.0) -> void:
 	App.new_project()
 	App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
-	var done := {"taps": 0, "drags": 0, "keys": 0, "panels": 0, "styles": 0}
+	var done := {"taps": 0, "drags": 0, "keys": 0, "panels": 0, "styles": 0, "lessons": 0}
+	var lp: Node = main.lessons
 	var keys: Array = [KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_H, KEY_W, KEY_E, KEY_T, KEY_Y, KEY_SPACE, KEY_Z, KEY_X, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_TAB, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_DELETE, KEY_BACKSPACE, KEY_ESCAPE, KEY_ENTER]
 	var area := get_viewport().get_visible_rect().size
 	var fit := get_viewport().get_final_transform()
@@ -794,9 +1134,20 @@ func check_monkey(seconds: float = 60.0) -> void:
 				App.set_mode(App.MODES[dice.randi() % App.MODES.size()])
 				App.set_page(dice.randi() % maxi(App.pages().size(), 1))
 			11:
-				if dice.randf() < 0.1:
+				var what := dice.randf()
+				if what < 0.1:
 					App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 					done["styles"] += 1
+				elif what < 0.3:                             # any lesson, in the middle of anything
+					await lp.start(String(lp.lessons[dice.randi() % lp.lessons.size()]["id"]))
+					done["lessons"] += 1
+				elif what < 0.4:
+					await lp.practice(String(Practice.KINDS[dice.randi() % Practice.KINDS.size()][0]))
+					done["lessons"] += 1
+				elif what < 0.8 and lp.active() and not lp.completed:
+					lp._enter(dice.randi() % lp.step_count())
+				elif lp.active():
+					lp.next()
 		if main.panels._file_dialog != null and main.panels._file_dialog.visible:
 			main.panels._file_dialog.hide()                  # nobody lets a child loose in there
 		if main.panels.is_open():
@@ -810,6 +1161,7 @@ func check_monkey(seconds: float = 60.0) -> void:
 	for f in 3:
 		await touch(f, Vector2.ZERO, false)
 	main.panels.close()
+	lp.stop()
 	App.release_all()
 	App.stop()
 	await wait(0.3)

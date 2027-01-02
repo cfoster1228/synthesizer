@@ -13,8 +13,14 @@ const Phone = preload("res://core/phone.gd")
 const Clips = preload("res://core/clips.gd")
 const Songs = preload("res://core/songs.gd")
 const Patterns = preload("res://core/patterns.gd")
+const Moves = preload("res://core/moves.gd")
 const Chain = preload("res://core/chain.gd")
 const Styles = preload("res://core/styles.gd")
+const Notation = preload("res://core/music/notation.gd")
+const Judge = preload("res://core/music/judge.gd")
+const Melody = preload("res://core/music/melody.gd")
+const Pictures = preload("res://ui/pictures.gd")
+const Practice = preload("res://core/music/practice.gd")
 
 signal updated
 
@@ -31,6 +37,7 @@ var completed := false
 
 var _s: Dictionary = {}
 var _advance_at := 0
+var _looks := 0                  # how often the step has been looked at since it began
 var _demo_run := 0
 ## Two versions to switch between, for steps that have an "ab": which one is on,
 ## and in which order they sit on the A and B buttons (a question mixes them).
@@ -38,6 +45,12 @@ var side := 0
 var _order: Array = [0, 1]
 var _ease := {}                  # tape track -> the level it is gliding to
 var _on_tape := ""               # which song from lessons/songs.json the tape holds
+var _judge: Judge                # listens when a rhythm is to be played in time
+var _tuned := ""                 # the last thing said about a tune
+var _clean := 0                  # questions of a practice round answered at the first try
+## What to say after a practice round.
+var verdict := ""
+var dice := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -50,6 +63,9 @@ func _ready() -> void:
 			_s["kicked"] = true)
 	App.dice_rolled.connect(func(what: String):
 		_s["roll"] = what)
+	App.trick_done.connect(func(what: String):
+		if _s.has("tricks"):
+			_s["tricks"][what] = int(_s["tricks"].get(what, 0)) + 1)
 	App.changed.connect(func(what: String):
 		if what == "song" and active() and not App.in_lesson_project():
 			stop()                               # another project was opened: hands off it
@@ -138,9 +154,67 @@ func start(id: String) -> void:
 		await App.set_aside()
 	_put_clips_away()
 	current = lessons[i]
+	index = 0
 	completed = false
+	if App.big:
+		get_parent()._set_big(false)
 	App.set_ruler(false, false)                  # lessons talk about the keys, except one
+	if App.catching:
+		App.set_catch(false)
+	App.show_score({})
 	_enter(0)
+	if not App.engine.FULL:
+		var all := JSON.stringify(current["steps"])
+		if ['"fam"', '"song"', '"moves"', '"trick"', '"plug"'].any(func(x: String) -> bool: return all.contains(x)):
+			App.toast.emit("This lesson needs the fast sound engine, which could not be loaded on this computer.")
+
+
+## Begin a practice round: questions that are made up on the spot.
+func practice(kind: String) -> void:
+	if not App.in_lesson_project():
+		await App.set_aside()
+	_put_clips_away()
+	current = Practice.make(kind, practice_level(kind), dice)
+	index = 0
+	completed = false
+	_clean = 0
+	verdict = ""
+	if App.big:
+		get_parent()._set_big(false)
+	App.set_ruler(false, false)
+	if App.catching:
+		App.set_catch(false)
+	App.show_score({})
+	_enter(0)
+
+
+func is_practice() -> bool:
+	return current.has("practice")
+
+
+func practice_level(kind: String) -> int:
+	return clampi(int((App.settings["practice"] as Dictionary).get(kind, 1)), 1, Practice.levels(kind))
+
+
+func set_practice_level(kind: String, level: int) -> void:
+	(App.settings["practice"] as Dictionary)[kind] = clampi(level, 1, Practice.levels(kind))
+	App.save_settings()
+
+
+## The end of a round: up a level, down a level, or once more.
+func _judge_round() -> void:
+	var kind := String(current["practice"])
+	var n := step_count()
+	var level := int(current["level"])
+	verdict = "%d of %d at the first try." % [_clean, n]
+	if _clean >= n - 1 and level < Practice.levels(kind):
+		set_practice_level(kind, level + 1)
+		verdict += " Level %d from now on: %s." % [level + 1, String(Practice.KINDS[Practice.index(kind)][3][level]).to_lower()]
+	elif _clean * 2 < n and level > 1:
+		set_practice_level(kind, level - 1)
+		verdict += " Back to level %d for a while." % (level - 1)
+	elif _clean == n:
+		verdict += " There is nothing harder here."
 
 
 ## How many white keys this lesson needs, counted from the C on the left.
@@ -150,6 +224,9 @@ func keys_needed() -> int:
 	for st in current.get("steps", []):
 		var w = st.get("wait", {})
 		var all := _ints(st.get("keys", []))
+		if w is Dictionary and (w.has("read") or w.has("perform")) and st.has("score") and String(st["score"].get("text", "")) != "":
+			for ev: Dictionary in Notation.read(String(st["score"]["text"])):
+				all.append_array(ev["notes"])
 		if w is Dictionary:
 			for key in ["seq", "chord"]:
 				if w.has(key):
@@ -207,8 +284,13 @@ func stop() -> void:
 	solved = false
 	feedback = ""
 	App.set_ruler(bool(App.settings.get("ruler", false)), false)
+	if App.catching:
+		App.set_catch(false)
 	_demo_run += 1
+	_judge = null
 	App.hint = {}
+	App.show_score({})
+	App.changed.emit("choices")
 	updated.emit()
 
 
@@ -217,11 +299,15 @@ func next() -> void:
 		return
 	if completed:
 		var nid := next_lesson_id()
-		if nid != "":
+		if is_practice():
+			practice(String(current["practice"]))
+		elif nid != "":
 			start(nid)
 		else:
 			stop()
 		return
+	if _wait().get("choose") is bool and not bool(_s.get("chosen", false)):
+		choose(0)                                # skipped: the first one will do
 	if index + 1 >= step_count():
 		_complete()
 	else:
@@ -237,10 +323,14 @@ func back() -> void:
 func _complete() -> void:
 	completed = true
 	solved = true
-	(App.settings["lessons_done"] as Dictionary)[String(current["id"])] = true
+	if is_practice():
+		_judge_round()
+	else:
+		(App.settings["lessons_done"] as Dictionary)[String(current["id"])] = true
 	App.save_settings()
 	App.hint = {}
 	feedback = ""
+	App.changed.emit("choices")
 	updated.emit()
 
 
@@ -250,12 +340,18 @@ func _enter(i: int) -> void:
 	App.forget_runs()
 	feedback = ""
 	_advance_at = 0
+	_looks = 0
 	_demo_run += 1
+	_tuned = ""
 	var st := step()
-	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.exports_done, "knob0": {}, "tapped": {}, "leafed": {}}
+	_s = {"i": 0, "count": 0, "set": {}, "bars": -1, "take": false, "export": App.exports_done, "knob0": {}, "tapped": {}, "leafed": {}, "tricks": {}}
 	App.song_map.erase("mark")
 	for action in st.get("do", []):
 		_do(action)
+	if st.has("score"):
+		_put_score(st["score"])
+	_start_reading()
+	App.changed.emit("choices")
 	_s["sound0"] = App.fam_sound_name()
 	_s["cables0"] = _cables_in()
 	var info: Array = App.knob_info()
@@ -291,6 +387,11 @@ func has_ab() -> bool:
 ## True when the step asks which of the two is which.
 func is_question() -> bool:
 	return _wait().has("pick")
+
+
+## A question for the ear doesn't show its answer on the keys.
+func _blind() -> bool:
+	return not solved and (is_question() or bool(step().get("ear", false)))
 
 
 ## What the two buttons say. A question keeps the answer to itself.
@@ -427,6 +528,10 @@ func _do(action) -> void:
 		"tape":                 # ["tape", track, [[clip, bar, bars, from bar], ...]]
 			App.engine.set_tape_samples(int(v), Clips.compose(a[2]))
 			App.changed.emit("tape")
+		"tricks":               # the tiles for tape tricks instead of the keys
+			if bool(v) and App.mode != "tape":
+				App.set_mode("tape")
+			App.set_tricks(bool(v))
 		"names":                # what is on each track; also empties the tape
 			_on_tape = ""
 			if not App.song_map.is_empty():
@@ -512,6 +617,23 @@ func _do(action) -> void:
 			App.set_lane(String(v))
 		"surface":
 			App.set_surface(String(v))
+		"beat_ready":           # the beat of lesson 15 plays by itself, unless it is on tape already
+			if not App.engine.tape_has(0):
+				_do(["pattern", 7])
+				_do(["clear", "all"])
+				for hit in [[0, 0, 2], [0, 8, 1], [1, 4, 1], [1, 12, 1], [2, 0, 1], [2, 2, 1], [2, 4, 1], [2, 6, 1], [2, 8, 1], [2, 10, 1], [2, 12, 1], [2, 14, 1]]:
+					_do(["drum_step", hit[0], hit[1], hit[2]])
+				_do(["drum_on", true])
+				_do(["seq_on", false])
+		"keep":                 # ["keep", "my-tune"]: a copy of this work among the projects
+			App.keep_copy(String(v))
+		"score":                # ["score", {...}]: a sheet of music, ["score"] puts it away
+			_put_score(v if v is Dictionary else {})
+		"track_len":            # ["track_len", "a", 12]: this track goes round after 12 steps
+			App.cur_pattern()["lens"][["a", "b", "c", "d"].find(String(v))] = int(a[2])
+			App._pattern_changed()
+		"paper":                # the big grid shows the track as sheet music
+			get_parent().set_paper(bool(v))
 		"ruler":                # ["ruler", true]: the slide rule in place of the keys
 			App.set_ruler(bool(v), false)
 		"fam_on":
@@ -596,6 +718,22 @@ func _do(action) -> void:
 				App.cur_pattern()["more"][lane_i - 1] = []
 			Styles.read_notes(App.cur_pattern(), lane_i, String(a[2]))
 			App._pattern_changed()
+		"move":                 # ["move", "a", "k2", "0:20 32:90"]: this knob moves by itself, without the last one not any more
+			var t := ["a", "b", "c", "d"].find(String(v))
+			Moves.erase(App.cur_pattern(), t, Moves.KEYS.find(String(a[2])))
+			if a.size() > 3:
+				Moves.lane(App.cur_pattern(), t)[String(a[2])] = Moves.from_text(String(a[3]), Patterns.steps(App.cur_pattern()))
+			get_parent().lines.knob = Moves.KEYS.find(String(a[2]))
+			App.send_moves(t)
+			App.changed.emit("knobs")
+		"moves_view":           # the movements in the big grid
+			if bool(v) and not (App.big and App.mode == "seq"):
+				_do(["grid", true])
+			if bool(get_parent().lines_on) != bool(v):
+				get_parent().set_lines(bool(v))
+		"catch":
+			if App.catching != bool(v):
+				App.set_catch(bool(v))
 		"beat":                 # ["beat", "kick", "x...x...x...x..."]
 			var d: int = Styles.DRUM_ROWS[String(v)]
 			(App.cur_pattern()["drums"][d] as Array).fill(0)
@@ -630,11 +768,21 @@ func _do(action) -> void:
 			App.slot()[String(v)][int(a[2])] = float(a[3])
 			App.apply_patch()
 			App.changed.emit("knobs")
+		"plug":                 # ["plug", "k2", "wobble", 0.4]: a cable of the chosen sound, ["plug"] takes all out
+			if v == null:
+				App.slot()["cables"] = {}
+				App.apply_patch()
+				App.changed.emit("plugs")
+				App.changed.emit("knobs")
+			else:
+				App.set_plug(String(v), String(a[2]) if a.size() > 2 else "", float(a[3]) if a.size() > 3 else 9.0)
 		"mono":                 # ["mono", 1]: 0 many notes, 1 one at a time, 2 one and tied
 			App.slot()["mono"] = clampi(int(v), 0, 2)
 			App.apply_patch()
 			App.changed.emit("knobs")
 		"grid":
+			if bool(v) and not App.mode in ["drum", "seq"]:
+				App.set_mode("seq")
 			get_parent()._set_big(bool(v))
 		"bank":
 			App.set_fx_bank(int(v) - 1)
@@ -925,6 +1073,9 @@ func _play_demo(demo, delay: float) -> void:
 	var run := _demo_run
 	if delay > 0.0:
 		await get_tree().create_timer(delay).timeout
+	if run == _demo_run and demo is String:          # "score": what is on the sheet
+		_play_sheet(run)
+		return
 	for item in demo:
 		if run != _demo_run or not (item is Array):
 			return
@@ -933,15 +1084,39 @@ func _play_demo(demo, delay: float) -> void:
 		var what = item[0]
 		if what is Array:
 			for n in what:
-				App.ping(int(n), hold)
+				App.ping(int(n), hold, 0.8, not _blind())
 		elif what != null and int(what) >= 0:
-			App.ping(int(what), hold)
+			App.ping(int(what), hold, 0.8, not _blind())
 		await get_tree().create_timer(length).timeout
+
+
+## Play what is on the sheet, and point at each note as it sounds.
+func _play_sheet(run: int) -> void:
+	var events: Array = App.score.get("events", [])
+	var tick := 60.0 / float(App.song["bpm"]) / Notation.QUARTER
+	var at := 0.0
+	var was := int(App.score.get("at", -1))
+	for q: Dictionary in Notation.played(events):
+		if float(q["at"]) > at:
+			await get_tree().create_timer((float(q["at"]) - at) * tick).timeout
+		if run != _demo_run:
+			return
+		at = float(q["at"])
+		App.score["at"] = q["first"]
+		App.changed.emit("score")
+		for n in (q["notes"] if not (q["notes"] as Array).is_empty() else [72]):
+			App.ping(int(n), float(q["len"]) * tick * 0.9)
+	await get_tree().create_timer(0.5).timeout
+	if run == _demo_run:
+		App.score["at"] = was
+		App.changed.emit("score")
 
 
 func replay_demo() -> void:
 	if active() and step().has("demo"):
 		_demo_run += 1
+		if _judge != null and App.engine.playing:    # it has a beginning of its own
+			App.stop()
 		_play_demo(step()["demo"], 0.0)
 
 
@@ -962,10 +1137,293 @@ func _match(n: int, target: int, any_octave: bool) -> bool:
 	return n == target or (any_octave and posmod(n - target, 12) == 0)
 
 
+## The names on the buttons of a question, or nothing.
+func choices() -> Array:
+	return step().get("choices", []) if active() and not completed else []
+
+
+func choose(i: int) -> void:
+	if not active() or solved or not _wait().has("choose"):
+		return
+	if _wait()["choose"] is bool:                # any answer will do: it says how to go on
+		for action in step().get("picks", [])[i]:
+			_do(action)
+		_s["chosen"] = true
+	elif i == int(_wait()["choose"]):
+		_s["chosen"] = true
+	else:
+		_s["misses"] = int(_s.get("misses", 0)) + 1
+		var w = step().get("wrong", "Not quite. Listen again.")
+		_say(String(w[i]) if w is Array else String(w), false)
+
+
+# ------------------------------------------------------------ sheets of music
+
+## A copy with whole numbers where a file has them: JSON only knows 3.0, and
+## only text as a key.
+func _whole(v):
+	if v is float and v == floorf(v):
+		return int(v)
+	if v is Array:
+		return (v as Array).map(func(x): return _whole(x))
+	if v is Dictionary:
+		var out := {}
+		for k in v:
+			out[int(k) if k is String and (k as String).is_valid_int() else k] = _whole(v[k])
+		return out
+	return v
+
+
+## Put up a sheet: {"text": "C4:q E4 G4:h"} or a picture, see ui/score.gd.
+func _put_score(spec: Dictionary) -> void:
+	if spec.is_empty():
+		App.show_score({})
+		return
+	var s: Dictionary = _whole(spec)
+	if s.has("track"):                           # a track of the pattern, as it would be printed
+		var lane := ["a", "b", "c", "d"].find(String(s["track"]))
+		s["events"] = Notation.from_pattern(App.cur_pattern(), lane)
+	if s.has("text"):
+		var errors: PackedStringArray = []
+		s["events"] = Notation.read(String(s["text"]), errors)
+		for e in errors:
+			push_error("%s: %s" % [current.get("id", ""), e])
+	App.show_score(s)
+
+
+## Get ready for a step that wants the sheet to be played.
+func _start_reading() -> void:
+	var w := _wait()
+	_judge = null
+	App.score.erase("marks")
+	App.score["at"] = -1
+	if App.score.size() == 1:
+		App.score.clear()
+		return
+	App.score.erase("ghost")
+	App.score.erase("placed")
+	if w.has("read"):
+		_s["read"] = Notation.played(App.score.get("events", []))
+		_s["r"] = 0
+		App.score["at"] = int(_s["read"][0]["first"]) if not (_s["read"] as Array).is_empty() else -1
+	elif w.has("tap") or w.has("perform"):
+		App.score["line"] = true
+		_judge = Judge.new(App.score.get("events", []), App.score_length(), float(w.get("loose", 1.7)), w.has("perform"))
+	App.changed.emit("score")
+
+
+## The next written note was due, and `n` was played.
+func _read_note(n: int) -> void:
+	var list: Array = _s["read"]
+	var i := int(_s["r"])
+	if i >= list.size():
+		return
+	var want := _ints(list[i]["notes"])
+	var have: Array = App.sounding_notes()
+	var loose := bool(_wait().get("any_octave", false))
+	if want.any(func(t: int) -> bool: return _match(n, t, loose)):
+		if not want.all(func(t: int) -> bool: return have.any(func(h) -> bool: return _match(int(h), t, loose))):
+			return                                         # the rest of a chord is still to come
+		_s["r"] = i + 1
+		_s["slips"] = 0
+		var marks: Dictionary = App.score.get("marks", {})
+		marks[int(list[i]["first"])] = "good"
+		App.score["marks"] = marks
+		App.score["at"] = int(list[i + 1]["first"]) if i + 1 < list.size() else -1
+		App.hint["keys"] = []
+		App.hint["next"] = -1
+		feedback = ""
+		updated.emit()
+	else:
+		_s["slips"] = int(_s.get("slips", 0)) + 1
+		_s["slipped"] = 1
+		var words := "That was %s. " % Theory.note_name(n, false)
+		if int(_s["slips"]) >= 3:
+			App.hint["keys"] = want
+			words += "It is %s, the glowing key." % Theory.note_name(want[0], false)
+		elif want[0] > n:
+			words += "The written one is higher." if absi(want[0] - n) > 2 else "The written one is just above."
+		else:
+			words += "The written one is lower." if absi(want[0] - n) > 2 else "The written one is just below."
+		_say(words, false)
+	App.changed.emit("score")
+
+
+## Something was struck while a rhythm is running.
+func _beat(notes: Array) -> void:
+	if _judge == null or not App.engine.playing:
+		return
+	_follow_rhythm()                                       # a new round may have begun this very moment
+	_judge.hit(App.score_tick(), notes)
+	App.score["marks"] = _judge.marks
+	App.changed.emit("score")
+
+
+func _follow_rhythm() -> void:
+	if _judge == null or solved or not App.engine.playing:
+		return
+	var v := _judge.follow(App.score_tick())
+	if v.is_empty():
+		return
+	App.score["marks"] = _judge.marks
+	App.changed.emit("score")
+	if bool(v["ok"]) and _judge.rounds >= int(_wait().get("rounds", 1)):
+		_s["in_time"] = true
+	else:
+		if not bool(v["ok"]):
+			_s["misses"] = int(_s.get("misses", 0)) + 1
+		_say(String(v["text"]) if not bool(v["ok"]) else String(v["text"]) + " Once more.", bool(v["ok"]))
+
+
+## A finger put a note on the staff.
+func staff_hit(n: int) -> void:
+	App.ping(n, 0.5)
+	if not active() or solved or not _wait().has("place"):
+		return
+	var want := _ints(_wait()["place"])
+	var i := int(_s.get("p", 0))
+	if i < want.size() and n == want[i]:
+		_s["p"] = i + 1
+		App.score["ghost_mark"] = "good"
+		var placed: Array = App.score.get("placed", [])
+		placed.append([n, App.score.get("ghost_x", 200.0 + 90.0 * i)])
+		App.score["placed"] = placed
+		if i + 1 < want.size():
+			_say("Yes, %s. Now %s." % [Theory.note_name(n, false), Theory.note_name(want[i + 1], false)], true)
+	elif i < want.size():
+		App.score["ghost_mark"] = "bad"
+		_say("That is %s. Go %s." % [Theory.note_name(n, false), "up" if want[i] > n else "down"], false)
+	App.changed.emit("score")
+
+
+## A finger on a picture: a note of the circle, or a chord of the family.
+func picture_hit(what: int) -> void:
+	if String(App.score.get("kind", "")) == "family":
+		_ring(what)
+		return
+	var n := 60 + what if what < 8 else 48 + what
+	if bool(App.score.get("tap_key", false)):
+		App.set_key(what)
+		App.changed.emit("score")
+	App.ping(n, 0.7)
+	if not active() or solved:
+		return
+	_s["picked_pc"] = what
+	if _wait().has("walk"):
+		_walk(what)
+
+
+## Step from note to note on the circle.
+func _walk(pc: int) -> void:
+	var want := _ints(_wait()["walk"])
+	var i := int(_s.get("w", 0))
+	if i < want.size() and posmod(want[i], 12) == posmod(pc, 12):
+		_s["w"] = i + 1
+		var seen: Dictionary = App.score.get("seen", {})
+		seen[posmod(pc, 12)] = true
+		App.score["seen"] = seen
+		if i > 0:
+			var path: Array = App.score.get("path", [])
+			var from := posmod(want[i - 1] * 7, 12)
+			path.append([from, (from + 1) % 12])
+			App.score["path"] = path
+		feedback = ""
+		updated.emit()
+	elif i < want.size():
+		_say("That was %s. Next is %s." % [Theory.pitch_class_name(pc), Theory.pitch_class_name(want[i])], false)
+	App.changed.emit("score")
+
+
+## Play a chord of the family, as close to the last one as it goes.
+func _ring(degree: int) -> void:
+	var key := int(App.song["key"])
+	var scale := Theory.chord_scale(String(App.song["scale"]))
+	var root := 60 + key + int(Theory.scale_intervals(scale)[degree])
+	var notes := Array(Theory.diatonic_chord(root, key, scale))
+	var near: Array = _s.get("rang", [])
+	if not near.is_empty():
+		var best := INF
+		var pick := notes
+		for turn in 3:
+			for shift in [-12, 0, 12]:
+				var form: Array = []
+				for k in 3:
+					form.append(int(notes[k]) + (12 if k < turn else 0) + shift)
+				var d := Pictures.distance(near, form) + absf((int(form.min()) + int(form.max())) * 0.5 - 65.0) * 0.3
+				if d < best:
+					best = d
+					pick = form
+		notes = pick
+	_s["rang"] = notes
+	for n in notes:
+		App.ping(int(n), 0.9)
+	App.ping(root - 12 if root - 12 >= 48 else root, 0.9)
+	_hear_chord(notes)
+
+
+## A chord has sounded, by hand or from the picture: does it go on with the row?
+func _hear_chord(notes: Array) -> void:
+	if not active() or solved:
+		return
+	var c := Theory.detect_chord(notes)
+	if c.is_empty() or String(c["quality"]) == "interval":
+		return
+	var w := _wait()
+	if w.has("path"):                            # any chords, but the last one is given
+		var way: Array = _s.get("way", [])
+		var name := String(c["name"]).get_slice("/", 0)
+		if way.is_empty() or way[-1] != name:
+			way.append(name)
+			_s["way"] = way
+			if way.size() < int(w["path"]):
+				_say("%s, %d of %d." % [" ".join(way.slice(-6)), way.size(), int(w["path"])], true)
+			elif name != String(w.get("end", name)):
+				_say("%d chords. Now bring it home to %s." % [way.size(), w["end"]], true)
+	if w.has("chords"):
+		var want: Array = w["chords"]
+		var i := int(_s.get("c", 0))
+		if i < want.size() and String(c["name"]).get_slice("/", 0) == String(want[i]):
+			var made: Array = _s.get("made", [])
+			if i > 0 and w.has("travel"):
+				var far := Pictures.distance(made[-1], notes)
+				if far > int(w["travel"]):
+					_say("%s is right, but you moved %d half steps. %d or fewer." % [want[i], far, int(w["travel"])], false)
+					return
+			_s["c"] = i + 1
+			made.append(notes.duplicate())
+			_s["made"] = made
+			if String(App.score.get("kind", "")) == "voices":
+				App.score["chords"] = made
+				App.changed.emit("score")
+			if i + 1 < want.size():
+				_say("%s. Now %s." % [want[i], want[i + 1]], true)
+		elif i < want.size() and notes.size() >= 3 and (i == 0 or String(c["name"]).get_slice("/", 0) != String(want[i - 1])):
+			_say("That was %s. Now %s." % [String(c["name"]), want[i]], false)
+
+
 func _on_note(n: int, _vel: float) -> void:
 	if not active() or solved or App.auto_note:
 		return
 	var w := _wait()
+	if App.emit_index == 0:
+		if _judge != null:
+			_beat([n])
+		if w.has("read"):
+			_read_note(n)
+			return
+		if w.has("walk"):
+			_walk(posmod(n, 12))
+	if w.has("chords") or w.has("path"):
+		# one key can make a whole chord: then it alone counts, even while the
+		# one before is still held
+		if App.last_notes.size() >= 3:
+			if App.emit_index == 0:
+				_hear_chord(Array(App.last_notes))
+		elif App.sounding_notes().size() >= 3:
+			_hear_chord(App.sounding_notes())
+	if w.has("pairs") and App.sounding_notes().size() == 2:
+		var two: Array = App.sounding_notes()
+		(_s["tapped"] as Dictionary)[absi(int(two[0]) - int(two[1]))] = true
 	var loose := bool(w.get("any_octave", false))
 	if w.has("chord"):
 		var want := _ints(w["chord"])
@@ -992,7 +1450,10 @@ func _on_note(n: int, _vel: float) -> void:
 		var seq := _ints(w["seq"])
 		var i := int(_s["i"])
 		if i < seq.size():
-			if _match(n, seq[i], loose):
+			if bool(step().get("ear", false)) and not _match(n, seq[i], loose):
+				_s["misses"] = int(_s.get("misses", 0)) + 1
+				_say("Higher." if seq[i] > n else "Lower.", false)
+			elif _match(n, seq[i], loose):
 				_s["i"] = i + 1
 				feedback = ""
 				_set_hint()
@@ -1007,6 +1468,8 @@ func _on_drum(d: int) -> void:
 	if not active() or solved:
 		return
 	var w := _wait()
+	if _judge != null:
+		_beat([])
 	if w.has("drum"):
 		if d == int(w["drum"]):
 			_s["drum"] = true
@@ -1025,6 +1488,7 @@ func _on_step(step_i: int) -> void:
 
 func _process(dt: float) -> void:
 	_glide(dt)
+	_follow_rhythm()
 	if App.engine.playing and not App.engine.loop_on and not App.song_map.is_empty() and App.song_map["kind"] != "chart":
 		if App.map_bar() >= Songs.length(App.song_map):
 			App.stop()                           # the song is over
@@ -1036,8 +1500,11 @@ func _process(dt: float) -> void:
 			_advance_at = 0
 			next()
 		return
+	_looks += 1
 	if _check():
 		solved = true
+		if int(_s.get("misses", 0)) == 0 and int(_s.get("slipped", 0)) == 0:
+			_clean += 1
 		var praise: PackedStringArray = ["Yes.", "That's it.", "Nice.", "Got it.", "Exactly."]
 		var word := String(step().get("after", praise[index % praise.size()]))
 		if has_ab() and not step().has("after"):
@@ -1045,6 +1512,14 @@ func _process(dt: float) -> void:
 		_say(word, true)
 		App.hint = {}
 		if has_ab():                           # stay, to listen again now that the answer is known
+			return
+		if is_practice():
+			_advance_at = Time.get_ticks_msec() + 900
+			return
+		if _looks <= 2:
+			# done before it could be read: whoever went ahead decides when to go on
+			if not step().has("after"):
+				_say("Already done. NEXT when you have read it.", true)
 			return
 		# leave time to read what there is to say; NEXT is there for the impatient
 		_advance_at = Time.get_ticks_msec() + clampi(700 + word.length() * 60, 900, 12000)
@@ -1061,6 +1536,38 @@ func _check() -> bool:
 		match String(key):
 			"any_octave":
 				ok = true
+			"choose":
+				ok = bool(_s.get("chosen", false))
+			"read":                      # the sheet has been played, in order
+				ok = int(_s.get("r", 0)) >= (_s.get("read", []) as Array).size()
+			"tap", "perform":            # a round without a mistake
+				ok = bool(_s.get("in_time", false))
+			"loose", "rounds", "travel", "need", "least", "end":
+				ok = true
+			"path":
+				var way: Array = _s.get("way", [])
+				ok = way.size() >= int(v) and way[-1] == String(w.get("end", way[-1]))
+			"pairs":                     # so many different intervals have been held
+				ok = (_s["tapped"] as Dictionary).size() >= int(v)
+			"paper":
+				ok = App.big and bool(get_parent().paper) == bool(v)
+			"ticks":                     # so many of the coach's six points
+				var said := Melody.review(App.cur_pattern(), int(App.song["lane"]))
+				var done := 0
+				for rule in ["lands", "steps", "peak", "returns", "breathes", "home"]:
+					done += 1 if bool(said[rule][0]) else 0
+				ok = done >= int(v)
+			"place":
+				ok = int(_s.get("p", 0)) >= (v as Array).size()
+			"walk":
+				ok = int(_s.get("w", 0)) >= (v as Array).size()
+			"chords":
+				ok = int(_s.get("c", 0)) >= (v as Array).size()
+			"chord_is":                  # this chord sounds: "G7", "C/E"
+				var c := Theory.detect_chord(App.sounding_notes())
+				ok = not c.is_empty() and (v as Array if v is Array else [v]).has(String(c["name"]))
+			"melody":                    # the chosen track is a tune with these qualities
+				ok = _check_tune(v)
 			"note":
 				ok = bool(_s.get("note", false))
 			"seq":
@@ -1092,7 +1599,7 @@ func _check() -> bool:
 			"key":
 				ok = int(App.song["key"]) == int(v)
 			"scale":
-				ok = String(App.song["scale"]) == String(v)
+				ok = (v as Array).has(String(App.song["scale"])) if v is Array else String(App.song["scale"]) == String(v)
 			"octave":
 				ok = int(App.song["octave"]) == int(v)
 			"playing":
@@ -1347,6 +1854,31 @@ func _check() -> bool:
 				ok = float(App.song["pump"]["amount"]) >= float(v)
 			"swing_above":
 				ok = float(App.song["swing"]) / 0.66 >= float(v)
+			"plug":                      # ["k2", "wobble"]: this cable of the chosen sound, or just any (true)
+				var plugs: Dictionary = App.slot()["cables"]
+				ok = not plugs.is_empty() if v is bool else plugs.has(String(v[0])) and String(plugs[String(v[0])][0]) == String(v[1])
+			"tricks":
+				ok = App.tricks_open == bool(v)
+			"trick":                     # one of these tricks has been done, as often as "times" says
+				var often := 0
+				for one in (v if v is Array else [v]):
+					often += int((_s["tricks"] as Dictionary).get(String(one), 0))
+				ok = often >= int(w.get("times", 1))
+			"times":
+				ok = true
+			"catching":
+				ok = App.catching == bool(v)
+			"moves":                     # this knob of the track moves by itself ("" for any), and no finger is on it
+				ok = _check_moves(String(v), w)
+			"span", "rises":
+				ok = true
+			"moving":                    # so many knobs of the track do
+				ok = Moves.lane(App.cur_pattern(), int(App.song["lane"])).values().filter(func(l: Array) -> bool: return not Moves.is_blank(l)).size() >= int(v)
+			"overruled":                 # a finger has turned a moving knob, without CATCH
+				_s["overruled"] = bool(_s.get("overruled", false)) or App.overruled()
+				ok = _s["overruled"]
+			"moves_view":
+				ok = (App.big and get_parent().lines_on) == bool(v)
 			"held":                      # so many keys at once
 				ok = App.sounding_notes().size() >= int(v)
 			_:
@@ -1354,6 +1886,59 @@ func _check() -> bool:
 		if not ok:
 			return false
 	return true
+
+
+## Does this knob move, far enough ("span") and, if that is asked, higher at the
+## end than at the beginning ("rises")?
+func _check_moves(key: String, w: Dictionary) -> bool:
+	var track := int(App.song["lane"])
+	var all := Moves.lane(App.cur_pattern(), track)
+	for name: String in all:
+		if (key != "" and name != key) or App.hand_on(track, Moves.KEYS.find(name)):
+			continue
+		var line: Array = (all[name] as Array).filter(func(v) -> bool: return int(v) >= 0)
+		if line.size() < 4 or (line.max() - line.min()) / Moves.FULL_SCALE < float(w.get("span", 0.0)):
+			continue
+		if w.has("rises"):
+			if line.size() < (all[name] as Array).size() * 0.8:
+				continue
+			@warning_ignore("integer_division")
+			var q := maxi(line.size() / 8, 1)
+			var first: float = line.slice(0, q).reduce(func(x, y): return x + y) / q
+			var last: float = line.slice(-q).reduce(func(x, y): return x + y) / q
+			if (last - first) / Moves.FULL_SCALE < float(w["rises"]):
+				continue
+		return true
+	return false
+
+
+## Look at the tune and say what is still missing, once for every change.
+func _check_tune(rules) -> bool:
+	var pat: Dictionary = App.cur_pattern()
+	var lane := int(App.song["lane"])
+	var sig := str(Patterns.notes(pat, lane))
+	if sig == _tuned:
+		return bool(_s.get("tune_ok", false))
+	var touched := _tuned != ""                  # no advice before anything has been tried
+	_tuned = sig
+	var said := Melody.review(pat, lane)
+	var ok := true
+	var text := ""
+	var many := Melody.tune(pat, lane).size()
+	var least := int(_wait().get("least", 0))    # so many notes at least
+	if many < least:
+		ok = false
+		text = "%d of %d notes." % [many, least]
+	for rule: String in rules:
+		if not bool(said[rule][0]):
+			ok = false
+			text = String(said[rule][1])
+			break
+	_s["tune_ok"] = ok
+	if not ok and touched and many >= int(_wait().get("need", 3)):
+		_say(text, false)
+	App.changed.emit("score")
+	return ok
 
 
 static func _bits_on(bits: int) -> int:

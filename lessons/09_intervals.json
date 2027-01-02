@@ -18,38 +18,45 @@
 				["key", 0],
 				["scale", "major"]
 			],
-			"after": "Four half steps: a major third. Bright and sweet."
+			"after": "Four half steps: a major third. Bright and sweet.",
+			"score": {"kind": "comb", "empty": "Hold C and E together."}
 		},
 		{
-			"say": "Now C and Eb (the black key left of E), together.",
+			"say": "Now C and Eb (the black key left of E), together. The picture shows how well two notes get along: green lines meet, red ones rub.",
 			"wait": {"chord": [60, 63]},
-			"after": "Three half steps: a minor third. Darker."
+			"after": "Three half steps: a minor third. Darker.",
+			"score": {"kind": "comb", "empty": "C and Eb."}
 		},
 		{
 			"say": "One half step changed the mood completely. HEAR IT plays the major third, then the minor third.",
 			"wait": "next",
-			"demo": [[[60, 64], 0.9], [null, 0.3], [[60, 63], 0.9]]
+			"demo": [[[60, 64], 0.9], [null, 0.3], [[60, 63], 0.9]],
+			"score": {"kind": "comb"}
 		},
 		{
 			"say": "C and G together: seven half steps, a perfect fifth. Strong and hollow.",
-			"wait": {"chord": [60, 67]}
+			"wait": {"chord": [60, 67]},
+			"score": {"kind": "comb", "empty": "C and G."}
 		},
 		{
 			"say": "C and the next C up: twelve half steps, the octave.",
-			"wait": {"chord": [60, 72]}
+			"wait": {"chord": [60, 72]},
+			"score": {"kind": "comb", "empty": "C and the next C."}
 		},
 		{
 			"say": "Not every interval is smooth. Play C and C# together. A half step apart, the two notes grind against each other. That roughness is called dissonance, and music uses it for spice.",
-			"wait": {"chord": [60, 61]}
+			"wait": {"chord": [60, 61]},
+			"score": {"kind": "comb", "empty": "C and C#."}
 		},
 		{
 			"say": "No glow this time: play a major third starting on G. Count up four half steps from G to find the second note, and play both together.",
 			"wait": {"chord": [67, 71]},
 			"hide_keys": true,
-			"after": "G and B."
+			"after": "G and B.",
+			"score": {"kind": "comb", "empty": "G, and four half steps up."}
 		},
 		{
-			"say": "Thirds, fifths and octaves are the building blocks of chords, which are next. Outside lessons, the strip up here names any interval you play.",
+			"say": "Thirds, fifths and octaves are the building blocks of chords, which are next. Outside lessons, the strip up here names any interval you play. Why some are smooth and others grind: Music theory, part C.",
 			"wait": "next"
 		}
 	]

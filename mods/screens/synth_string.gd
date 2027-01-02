@@ -21,7 +21,7 @@ func note_on(note: int, vel: float) -> void:
 
 
 func update(dt: float) -> void:
-	var k: Array = app.slot()["k"]
+	var k: Array = app.knobs_now()
 	var t60 := Synth.knob_time(float(k[1]), 0.25, 10.0)
 	_amp *= exp(-dt * 5.0 / t60)
 	if notes().is_empty():
@@ -31,7 +31,7 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
-	var k: Array = s["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(s["name"]), "STRING")
 	var bright := float(k[0])
 	var pick := 0.12 + 0.3 * float(k[2])

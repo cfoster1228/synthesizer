@@ -68,10 +68,10 @@
 			"after": "You just programmed an acid line."
 		},
 		{
-			"say": "And now the part that takes a lifetime: play it with the knobs.",
+			"say": "And now the part that takes a lifetime: play it with the knobs. Switch CATCH on, and the pattern does it again for you, turn by turn.",
 			"wait": "next",
 			"do": [["grid", false], ["mode", "synth"], ["page", "SOUND"], ["play"]],
-			"controls": ["knob1", "knob2"]
+			"controls": ["knob1", "knob2", "catch"]
 		}
 	]
 }

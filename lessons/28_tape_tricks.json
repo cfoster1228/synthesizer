@@ -1,0 +1,76 @@
+{
+	"id": "28_tape_tricks",
+	"unit": "6 · Recording",
+	"title": "Tape tricks",
+	"minutes": 5,
+	"summary": "Backwards, half speed, twice as long, and how to get more out of four tracks.",
+	"steps": [
+		{
+			"say": "Four bars of jungle are on the tape: drums on 1, bass on 2 and two long chords on 4. A tape can do more than play them. Press PLAY, then TRICKS.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["mode", "tape"],
+				["names", []],
+				["excerpt", "jungle", 48, 4],
+				["track", 3],
+				["tricks", false],
+				["metronome", false]
+			],
+			"wait": {"playing": true, "tricks": true},
+			"controls": ["play", "tricks"]
+		},
+		{
+			"say": "A trick works on the chosen track, in the bars of the loop. Tap TRACK 4, then BACKWARDS, and watch its shape turn round.",
+			"do": [["tricks", true]],
+			"wait": {"track": 3, "trick": "back"},
+			"controls": ["track4", "trick_back"],
+			"after": "Now the long tails come first: each chord swells up and stops dead."
+		},
+		{
+			"say": "UNDO takes back the last trick, and BACKWARDS a second time does the same. Turn the chords round again, one way or the other.",
+			"do": [["tricks", true]],
+			"wait": {"trick": ["back", "undo"]},
+			"controls": ["trick_undo", "trick_back"]
+		},
+		{
+			"say": "Now the drums: TRACK 1, then HALF SPEED. The first half of the loop is stretched until it fills all of it.",
+			"do": [["tricks", true]],
+			"wait": {"track": 0, "trick": "half"},
+			"controls": ["track1", "trick_half"],
+			"after": "Slow, heavy and an octave lower. No drummer can do that."
+		},
+		{
+			"say": "DOUBLE SPEED is the opposite: twice as fast, twice over, an octave higher. Try it on the chords: TRACK 4 again.",
+			"do": [["tricks", true]],
+			"wait": {"track": 3, "trick": "double"},
+			"controls": ["track4", "trick_double"],
+			"after": "Like a record at the wrong speed. That's how rave got its squeaky pianos and voices."
+		},
+		{
+			"say": "EARLIER and LATER push a track by one step. Push the chords, three times or more, until they answer the drums instead of falling on top of them.",
+			"do": [["tricks", true]],
+			"wait": {"trick": ["earlier", "later"], "times": 3},
+			"controls": ["trick_earlier", "trick_later"]
+		},
+		{
+			"say": "All of this happens in four bars. AGAIN copies every track behind itself and makes the loop twice as long. Then one half can stay, and the other can change.",
+			"do": [["tricks", true]],
+			"wait": {"trick": "again"},
+			"controls": ["trick_again"],
+			"after": "Eight bars. That's how a loop grows into a piece."
+		},
+		{
+			"say": "Four tracks are soon full. The way out: put everything you hear onto one of them. TRACK 3 is still empty, so tap it, then ALL ON ONE.",
+			"do": [["tricks", true]],
+			"wait": {"track": 2, "trick": "bounce"},
+			"controls": ["track3", "trick_bounce"],
+			"after": "Three tracks are free again. That is called bouncing. The Beatles made Sgt. Pepper that way, four tracks at a time."
+		},
+		{
+			"say": "Tricks change the tape, never your patterns and sounds. The page LOOP above the knobs moves the loop to other bars: a FADE OUT over the last four makes a good ending.",
+			"do": [["tricks", true]],
+			"controls": ["page_LOOP", "trick_fade_out"]
+		}
+	]
+}

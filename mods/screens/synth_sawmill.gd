@@ -19,7 +19,7 @@ func update(dt: float) -> void:
 
 func draw(c: CanvasItem) -> void:
 	var s: Dictionary = app.slot()
-	var k: Array = s["k"]
+	var k: Array = app.knobs_now()
 	header(c, String(s["name"]), "SAW MILL")
 	# --- the wave, built from the very tables the synth plays
 	var x := clampf(float(k[0]), 0.0, 1.0) * 3.0
