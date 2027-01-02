@@ -297,12 +297,12 @@ Everything here was run with Godot 4.8, automatically.
 | Loudness | All 136 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
 | Sounds named after instruments | 14 of them against [free recordings](https://github.com/sgossner/VCSL) of the real ones (Versilian Community Sample Library) | 6 to 12 decibels apart for eleven of them: saxophone, didgeridoo, vibraphone, harmonica, zither, recorder, harp, strumstick, harpsichord, both pianos. 14 to 16 for the FM piano, the pipe organ and the xylophone |
 | Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave, a beat and the movement of a knob, patching a cable, two faders at once, playing into the pattern, and on the wall pulling, plugging, moving and turning round cables, lifting modules, drawing steps |
-| No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
+| No plan at all | A random tester that taps, drags and types for a minute, thousands of times, everywhere or only on the wall. And for the engine, 20000 times on, off, rebuilt and exported faster than a block of sound | No errors any more. It was the random tester that found a crash in the wall's first version |
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
 | Every knob at its ends | In every mode, with notes held | No errors |
 | Files | Save, open, pack into a `.sprocket` file and unpack, damaged files, WAV, parts and MIDI, a project from version 0.2 | Tape comes back bit for bit; damaged files are refused; an old project exports the same sound as in version 0.2, to less than one part in 200,000 |
-| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 820 steps of the 107 lessons, wrong answers, wrong notes and tunes of its own included |
+| Every lesson can be completed | A script does what each step asks, and first waits to see that nothing solves itself | All 921 steps of the 120 lessons, wrong answers, wrong notes and tunes of its own included. In the course about the wall it also skips every step, and goes all the way back |
 | What it knows about music | Every key and scale spelled, every chord on every note, lines printed and read back, taps a little early and late, good and bad tunes, 1200 practice questions | All as in the book |
 | Every practice round | The same script, at every level | All 27, and no round asks what the one before asked |
 | The words of the lessons | Every WORD IN CAPITALS is looked for on the screen while its step is shown | All there |
@@ -341,7 +341,7 @@ godot --headless --path . -- --solve --words              # and compare the text
 godot --headless --path . -- --solve=practice             # the practice rounds
 godot --path . -- --solve=theory --pictures=/tmp/album    # photograph every step, before and after
 
-# a minute of random taps (in a copy of the project, to be safe)
+# a minute of random taps (in a copy of the project, to be safe); STAY=wall keeps it in one mode
 godot --path . -- --tour=/tmp/shots:monkey
 
 # the ESP32 sketches on a pretend board

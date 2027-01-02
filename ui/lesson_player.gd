@@ -279,6 +279,8 @@ func stop() -> void:
 			App.show_map({})
 	if App.song.has("track_names"):
 		App.stop(true)
+	if String(current.get("course", "")) == "wall" and App.in_lesson_project():
+		App.stop()                               # a hum would go on for ever
 	Clips.forget()
 	current = {}
 	index = -1
@@ -322,9 +324,10 @@ func next() -> void:
 func back() -> void:
 	if active() and index > 0:
 		completed = false
+		var hung: Dictionary = _walls.get(index - 1, {})      # (_enter() is going to note it anew)
 		_enter(index - 1)
-		if _walls.has(index):
-			App.wall.put((_walls[index] as Dictionary).duplicate(true))
+		if not hung.is_empty() and str(hung) != str(App.wall.now()):
+			App.wall.put(hung.duplicate(true))
 			_note_wall()
 
 

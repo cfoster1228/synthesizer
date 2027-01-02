@@ -898,6 +898,15 @@ func _wall_shots() -> void:
 		await wait(0.2)
 		await _shot("wall_all_%d" % i)
 	App.stop()
+	App.wall.open("dice")
+	App.toggle_play()
+	for look in ["daylight", "terminal"]:
+		App.set_theme(look)
+		await wait(0.6)
+		await _shot("wall_" + look)
+	App.set_theme("dusk")
+	App.stop()
+	App.wall.add("code")
 	App.wall.sel = "code"
 	main.panels.open("wall_code")
 	await wait(0.3)

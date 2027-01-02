@@ -946,6 +946,17 @@ func _check_exports() -> void:
 		expect("all as long as the song", Array(names).all(func(n: String) -> bool: return not n.ends_with(".wav") or files[n].size() == mix.size()))
 		expect("and together they are the song", _adds_up(files, mix))
 		DirAccess.remove_absolute(zip_path)
+	# a wall that takes the drums away and gives them back filtered is a part like the others
+	App.wall.open("through")
+	mix = FileAccess.get_file_as_bytes(await App.export_wav(folder.path_join("song.wav"), 1, true))
+	zip_path = await App.export_parts(1, true)
+	if expect("with a wall as well", zip_path != ""):
+		var names := _names_in(zip_path)
+		var files: Dictionary = Zip.read(zip_path, names)
+		expect("it has a file of its own (%s)" % ", ".join(names), Array(names).any(func(n: String) -> bool: return n.contains("wall")))
+		expect("and everything still adds up", _adds_up(files, mix))
+		DirAccess.remove_absolute(zip_path)
+	App.wall.power(false)
 
 	var mid_path: String = App.export_midi(true, 4)
 	var mid := FileAccess.get_file_as_bytes(mid_path)

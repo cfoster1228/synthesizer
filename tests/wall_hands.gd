@@ -89,7 +89,52 @@ func check_wall() -> void:
 	await _check_wall_looks()
 	await _check_wall_lists()
 	await _check_wall_and_rest()
+	await _check_wall_lessons()
 	App.new_project()
+
+
+## Somebody who skips every step, and then goes all the way back: what a step needs hangs
+## there all the same, and BACK shows the wall as it was.
+func _check_wall_lessons() -> void:
+	var lp: Node = main.lessons
+	var missing: PackedStringArray = []
+	var other: PackedStringArray = []
+	var hanging := func() -> String:
+		return str((App.wall.now()["mods"] as Array).map(func(m: Dictionary) -> Array: return [m["id"], m["k"]])) + str(cable_list())
+	for l: Dictionary in lp.in_course("wall"):
+		await lp.start(String(l["id"]))
+		var seen: Array = []
+		while lp.active() and not lp.completed:
+			var i: int = lp.index
+			seen.append(hanging.call())
+			if not App.wall.is_on() or App.mode != "wall":
+				missing.append("%s step %d: no wall" % [l["id"], i + 1])
+			var w: Dictionary = lp._wait()
+			lp.next()
+			for c: String in (w.get("wall_cable", []) if w.get("wall_cable", []) is Array else [w["wall_cable"]]):
+				if not App.wall.has_cable(c):
+					missing.append("%s step %d: %s" % [l["id"], i + 1, c])
+			for id: String in w.get("wall_mods", []):
+				if Wall.index_of(App.wall.now(), id) < 0:
+					missing.append("%s step %d: %s" % [l["id"], i + 1, id])
+			await frames(1)
+		for i in range(seen.size() - 2, -1, -1):
+			lp.back()
+			await frames(1)
+			if hanging.call() != seen[i]:
+				other.append("%s step %d" % [l["id"], i + 1])
+		lp.stop()
+	expect("whoever skips a step finds its cables plugged %s" % ", ".join(missing), missing.is_empty())
+	expect("and BACK shows the wall as it was %s" % ", ".join(other), other.is_empty())
+	# a lesson leaves no hum behind, and gives back the keys
+	await lp.start("wall_02_door")
+	expect("a lesson brings its keys", main.keys.is_visible_in_tree())
+	lp.next()
+	await wait(0.4)
+	var hum: float = await wall_level()
+	lp.stop()
+	await wait(0.4)
+	expect("and leaves no hum behind (%.2f)" % hum, hum > 0.03 and await wall_level() < 0.001 and main.wall.keys_shown == main.wall.wants_keys(not main.compact))
 
 
 func _check_cables() -> void:

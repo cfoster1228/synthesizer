@@ -707,7 +707,7 @@ func _build_walls() -> void:
 		var grid := _tiles(3)
 		for w: Dictionary in some:
 			var id := String(w["id"])
-			grid.add_child(_tile(w["name"], w["about"], App.color("hint") if mine else App.color("screen_b"), "wall_" + id, 62.0, func():
+			grid.add_child(_tile(w["name"], w["about"], App.color("hint") if mine else App.color("screen_b"), "wall_" + id, 78.0, func():
 				if App.wall.open(id):
 					close()
 					main.wall.show_start()

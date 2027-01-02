@@ -354,6 +354,10 @@ func _on_changed(what: String) -> void:
 				(_mods[id] as Mod).queue_redraw()
 				_wake(id)
 			_names.queue_redraw()
+			if what == "theme":
+				queue_redraw()
+				for c: Control in tools.values() + [_cables, _lights, _top, _bubble] + _bubble.get_children():
+					c.queue_redraw()
 		"mode":
 			_fingers.clear()
 			_pinch.clear()

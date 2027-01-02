@@ -75,6 +75,7 @@
 			"say": "Tides can move tides. Tap the name TIDE, then COPY, and run Sine of the new one into Speed of the old one.",
 			"do": [["stop"], ["metronome", false], ["wall_has", {"set": {"tide.intime": 0.0, "tide.speed": 0.65}}]],
 			"wait": {"wall_cable": "tide2.sine > tide.speed"},
+			"otherwise": {"rows": [[], ["tide2"]], "cables": ["tide2.sine > tide.speed"]},
 			"controls": ["mod:tide", "wall_copy", "out:tide2.sine", "in:tide.speed"],
 			"after": "Faster, slower, and never quite the same again. Nobody throws dice here, it only sounds like it."
 		},
