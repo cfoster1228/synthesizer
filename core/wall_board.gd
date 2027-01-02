@@ -25,8 +25,11 @@ var sel_plug: Array = []
 var armed: Array = []
 ## Nothing has been changed since this ready-made wall was put up.
 var untouched := true
-## How many cables have been plugged in, so that a lesson notices one more.
+## How many cables have been plugged in, and how often CHECK was asked, so that a lesson notices.
 var plugged := 0
+var asked := 0
+## Is a finger on a FINGER?
+var touched := false
 
 var _undo: Array = []
 var _redo: Array = []
@@ -332,6 +335,7 @@ func finger(id: String, at: Vector2, down: bool) -> void:
 	app.engine.wall_data(int(m["n"]), 0, clampf(at.x, 0.0, 1.0))
 	app.engine.wall_data(int(m["n"]), 1, clampf(at.y, 0.0, 1.0))
 	app.engine.wall_data(int(m["n"]), 2, 1.0 if down else 0.0)
+	touched = down
 
 
 ## Does it have a say in the song: is it on, and does a cable lead to OUT?
@@ -417,6 +421,7 @@ func _sounds(id: String, output: String) -> bool:
 ## like "in:filter.in", "knob:level.level" or "mod:clock".
 func why() -> Array:
 	var wall := now()
+	asked += 1
 	if not is_on():
 		return ["The wall is turned off. POWER turns it on.", "mod:out"]
 	if int(app.song["parts"]["wall"]["mute"]) != 0 or float(app.song["parts"]["wall"]["level"]) < 0.05:
@@ -555,6 +560,12 @@ func open(id: String) -> bool:
 	if not (f is Dictionary):
 		app.toast.emit("That wall could not be read.")
 		return false
+	hang(f)
+	return true
+
+
+## The same from a file that has been read, or from a lesson.
+func hang(f: Dictionary) -> void:
 	var wrong: Array = []
 	var wall := Wall.from_file(f, wrong)
 	put(wall)
@@ -568,7 +579,42 @@ func open(id: String) -> bool:
 	untouched = true
 	if not wrong.is_empty():
 		app.toast.emit(wrong[0])
-	return true
+
+
+## Make sure of something, without touching anything else: {"rows": modules that have to be
+## there, "set": {knob: value}, "cables": [...], "without": [inputs that have to be empty]}.
+func ensure(f: Dictionary) -> void:
+	var was := now().duplicate(true)
+	var rows: Array = f.get("rows", [])
+	for r in rows.size():
+		for id: String in rows[r]:
+			if Wall.index_of(now(), id) < 0:
+				Wall.add(now(), Wall.kind_of(id), r, -1, id)
+	for key: String in f.get("set", {}):
+		Wall.tune(now(), key, f["set"][key])
+	for input: String in f.get("without", []):
+		Wall.unplug(now(), input.get_slice(".", 0), input.get_slice(".", 1))
+	for line: String in f.get("cables", []):
+		var c := Wall.read_cable(line)
+		if c.is_empty():
+			continue
+		var there: Array = Wall.cable_into(now(), c[2], c[3])
+		if there.is_empty() or there[0] != c[0] or there[1] != c[1]:
+			Wall.plug(now(), c[0], c[1], c[2], c[3], c[4])
+	if str(was) != str(now()):
+		_changed()
+
+
+## Is there a cable like this? "*" stands for anything: "wave*.saw > out.*"
+func has_cable(like: String) -> bool:
+	return (now()["cables"] as Array).any(func(c: Array) -> bool: return ("%s.%s > %s.%s" % [c[0], c[1], c[2], c[3]]).match(like))
+
+
+## A knob by its name, "filter.cutoff". -1 if there is none.
+func knob(name: String) -> float:
+	var m := Wall.find(now(), name.get_slice(".", 0))
+	var i := Wall.place_in(m["kind"], "knobs", name.get_slice(".", 1)) if not m.is_empty() else -1
+	return float(m["k"][i]) if i >= 0 else -1.0
 
 
 func put(wall: Dictionary) -> void:

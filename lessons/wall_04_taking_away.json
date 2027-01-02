@@ -1,0 +1,101 @@
+{
+	"id": "wall_04_taking_away",
+	"course": "wall",
+	"unit": "1 · Cables",
+	"title": "Taking away",
+	"minutes": 7,
+	"summary": "A filter, and the many hands that can turn it.",
+	"steps": [
+		{
+			"say": "A saw has everything in it, from the depths up to a hiss. FILTER takes some of that away. Hang it in between: first Saw into In on FILTER.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 100],
+				["wall", {
+					"name": "Taking away",
+					"rows": [["clock", "wave", "level", "out"], ["envelope", "filter"]],
+					"set": {
+						"wave.tune": 0.25, "wave.fat": 0.3, "envelope.attack": 0.0, "envelope.decay": 0.5,
+						"envelope.sustain": 0.5, "envelope.release": 0.4, "filter.cutoff": 0.55, "filter.reso": 0.2,
+						"out.level": 0.7
+					},
+					"cables": [
+						"clock.beat > envelope.gate",
+						"envelope.out > level.by",
+						"wave.saw > level.in",
+						"level.out > out.left"
+					]
+				}],
+				["play"]
+			],
+			"wait": {"wall_cable": "wave.saw > filter.in"},
+			"controls": ["out:wave.saw", "in:filter.in"],
+			"after": "An output may have two cables, so you still hear the old way."
+		},
+		{
+			"say": "Then Low into In on LEVEL.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "filter.low > level.in"},
+			"controls": ["out:filter.low", "in:level.in"],
+			"after": "Only what lies below the cutoff gets through."
+		},
+		{
+			"say": "Drag Cutoff slowly from the bottom to the top.",
+			"do": [["play"], ["wall_has", {"set": {"filter.cutoff": 0.3}}]],
+			"wait": {"wall_knob": "filter.cutoff", "above": 0.75},
+			"controls": ["knob:filter.cutoff"],
+			"after": "That sweep is in half of all electronic music. It is one hand on one knob."
+		},
+		{
+			"say": "Let something else turn it: the hill. Run Out of ENVELOPE into Cutoff on FILTER. It may feed the door and the filter at once. I have turned the knob down for that.",
+			"do": [["play"], ["wall_has", {"set": {"filter.cutoff": 0.32}}]],
+			"wait": {"wall_cable": "envelope.out > filter.cutoff"},
+			"controls": ["out:envelope.out", "in:filter.cutoff"],
+			"after": "Wow, wow, wow. Every note opens its mouth and shuts it again."
+		},
+		{
+			"say": "Every plug has a slider that says how strongly it pulls. Tap the plug at Cutoff and drag the slider.",
+			"do": [["play"]],
+			"wait": {"wall_amount": "filter.cutoff", "moved": 0.15},
+			"controls": ["in:filter.cutoff", "wall_amount"],
+			"after": "The thicker the cable, the more it pulls."
+		},
+		{
+			"say": "Left of the middle it pulls the other way: the filter shuts while the note swells. Tap the plug again, then + / -. I have turned Cutoff up so that there is something to shut.",
+			"do": [["play"], ["wall_has", {"set": {"filter.cutoff": 0.7}}]],
+			"wait": {"wall_amount": "filter.cutoff", "below": -0.1},
+			"controls": ["in:filter.cutoff", "wall_turn"],
+			"after": "Striped cables pull backwards."
+		},
+		{
+			"say": "Reso makes the edge of the filter sing by itself. Turn it up.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "filter.reso", "above": 0.6},
+			"controls": ["knob:filter.reso"],
+			"after": "Careful, near the top it whistles."
+		},
+		{
+			"say": "Low is not the only way to cut. Pull from Band into In on LEVEL, and then from High.",
+			"do": [["play"]],
+			"wait": {"wall_more": 2, "wall_cable": "filter.high > level.in"},
+			"controls": ["out:filter.band", "out:filter.high", "in:level.in"],
+			"after": "Band is a telephone: only the middle is left. High is a tiny radio next door."
+		},
+		{
+			"say": "The FILTER of a sound in SYNTH, the sweep in SONG, the faders of a DJ: all of them are this one module. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"],
+			"after": "Next: hands that never get tired."
+		}
+	]
+}

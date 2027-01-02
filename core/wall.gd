@@ -859,31 +859,45 @@ static func from_file(f: Dictionary, complaints: Array = []) -> Dictionary:
 		add(wall, "out", 0)
 	var set_to: Dictionary = f.get("set", {}) if f.get("set") is Dictionary else {}
 	for key: String in set_to:
-		var id := key.get_slice(".", 0)
-		var what := key.get_slice(".", 1)
-		var m := find(wall, id)
-		var v = set_to[key]
-		var i := place_in(kind_of(id), "knobs", what) if not m.is_empty() else -1
-		if i >= 0 and (v is float or v is int):
-			m["k"][i] = clampf(float(v), 0.0, 1.0)
-		elif what == "bars" and v is Array and m.has("d"):
-			for s in mini(8, v.size()):
-				m["d"][s] = clampf(float(v[s]), 0.0, 1.0)
-		elif what == "lamps" and v is String and m.has("d"):
-			for s in mini(8, v.length()):
-				m["d"][8 + s] = 0.0 if v[s] in [".", "-", "0"] else 1.0
-		elif what == "text" and v is String and m.has("text"):
-			m["text"] = v
-		else:
+		if not tune(wall, key, set_to[key]):
 			complaints.append("\"%s\" is not something to set." % key)
 	for line in f.get("cables", []) if f.get("cables") is Array else []:
-		var parts := String(line).split(">")
-		var a := parts[0].strip_edges().split(".")
-		var rest := parts[1].strip_edges().split(" ", false) if parts.size() == 2 else PackedStringArray([""])
-		var b := rest[0].split(".")
-		if a.size() != 2 or b.size() != 2 or not plug(wall, a[0], a[1], b[0], b[1], rest[1].to_float() / 100.0 if rest.size() > 1 else 9.0):
+		var c := read_cable(String(line))
+		if c.is_empty() or not plug(wall, c[0], c[1], c[2], c[3], c[4]):
 			complaints.append("The cable \"%s\" goes nowhere." % line)
 	return wall
+
+
+## Set one thing by its name: "filter.cutoff" to 0.4, "steps.lamps" to "x.x.xxx."
+static func tune(wall: Dictionary, key: String, v) -> bool:
+	var id := key.get_slice(".", 0)
+	var what := key.get_slice(".", 1)
+	var m := find(wall, id)
+	var i := place_in(kind_of(id), "knobs", what) if not m.is_empty() else -1
+	if i >= 0 and (v is float or v is int):
+		m["k"][i] = clampf(float(v), 0.0, 1.0)
+	elif what == "bars" and v is Array and m.has("d"):
+		for s in mini(8, v.size()):
+			m["d"][s] = clampf(float(v[s]), 0.0, 1.0)
+	elif what == "lamps" and v is String and m.has("d"):
+		for s in mini(8, v.length()):
+			m["d"][8 + s] = 0.0 if v[s] in [".", "-", "0"] else 1.0
+	elif what == "text" and v is String and m.has("text"):
+		m["text"] = v
+	else:
+		return false
+	return true
+
+
+## "wave.saw > filter.in 50" as [from, output, to, input, amount]; 9 stands for the usual amount.
+static func read_cable(line: String) -> Array:
+	var parts := line.split(">")
+	var a := parts[0].strip_edges().split(".")
+	var rest := parts[1].strip_edges().split(" ", false) if parts.size() == 2 else PackedStringArray()
+	var b := rest[0].split(".") if rest.size() > 0 else PackedStringArray()
+	if a.size() != 2 or b.size() != 2:
+		return []
+	return [a[0], a[1], b[0], b[1], rest[1].to_float() / 100.0 if rest.size() > 1 else 9.0]
 
 
 ## The short form of a wall, for a file.

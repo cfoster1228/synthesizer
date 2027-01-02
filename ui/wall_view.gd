@@ -236,6 +236,7 @@ class Amount extends W.Widget:
 
 
 var tools: Dictionary = {}               # name -> button
+var forced := -1                         # a lesson says whether the keys are there: 0 or 1
 var keys_shown := false                  # the piano keys below the wall ...
 var below := 0.0                         # ... and the room they take; only the buttons go on beside them
 
@@ -313,8 +314,25 @@ func _open(panel: String) -> void:
 
 func show_keys(on: bool) -> void:
 	keys_shown = on
-	App.settings["wall_keys"] = on
-	App.save_settings()
+	if forced >= 0:
+		forced = int(on)
+	else:
+		App.settings["wall_keys"] = on
+		App.save_settings()
+	get_parent().wall_keys_changed()
+
+
+## Should they be there? As the lesson wants it, as they were the last time, or as is usual here.
+func wants_keys(usual: bool) -> bool:
+	return forced == 1 if forced >= 0 else bool(App.settings.get("wall_keys", usual))
+
+
+## A lesson brings the keys or puts them away; -1 when it is over.
+func force_keys(how: int) -> void:
+	if how == forced:
+		return
+	forced = how
+	keys_shown = wants_keys(not get_parent().compact)
 	get_parent().wall_keys_changed()
 
 
@@ -401,7 +419,8 @@ func fit() -> void:
 	if size.x < 50.0 or App.wall == null:
 		return
 	var all := Wall.extent(App.wall.now())
-	_base = clampf(_room().y / all.y, 1.0, 1.5)
+	# (a lesson leaves a small phone a little less than two rows need)
+	_base = clampf(_room().y / all.y, 0.82 if below <= 0.0 else 1.0, 1.5)
 	_closer = clampf(_closer, minf(1.0, _room().x / (all.x * _base)), 1.8)
 	var z := zoom()
 	var places: Dictionary = App.wall.places()
@@ -685,8 +704,13 @@ func _drag(id: int, pos: Vector2) -> void:
 				_slide_to((_pinch["unit"] as Vector2) * zoom() - (a + b) * 0.5)
 		"knob":
 			var m := Wall.find(App.wall.now(), w["id"])
-			var fine := 0.25 if Input.is_key_pressed(KEY_SHIFT) else (0.45 if Wall.knob_steps(m, w["i"]) > 24 else 1.0)
-			App.wall.set_knob(w["id"], w["i"], float(f["v"]) + ((f["start"] as Vector2).y - pos.y + (pos.x - (f["start"] as Vector2).x) * 0.5) / 150.0 * fine)
+			var steps := Wall.knob_steps(m, w["i"])
+			var way := 150.0                               # how far a finger goes from one end to the other
+			if steps > 1:
+				way = 330.0 if steps > 24 else minf(150.0, 34.0 * (steps - 1))
+			if Input.is_key_pressed(KEY_SHIFT):
+				way *= 4.0
+			App.wall.set_knob(w["id"], w["i"], float(f["v"]) + ((f["start"] as Vector2).y - pos.y + (pos.x - (f["start"] as Vector2).x) * 0.5) / way)
 		"bars":
 			_bars(f, _in_screen(w, pos), false)
 		"field":
@@ -753,6 +777,10 @@ func _lift(id: int, pos: Vector2) -> void:
 				_drop_cable(f, pos)
 			else:
 				_tap_socket(w, f["side"])
+		"knob":
+			if not f["moved"] and Wall.knob_steps(Wall.find(App.wall.now(), w["id"]), w["i"]) == 2:      # on or off: a tap will do
+				App.wall.set_knob(w["id"], w["i"], 1.0 - float(f["v"]))
+				App.buzz(0.3)
 		"field":
 			App.wall.finger(w["id"], Vector2(clampf(_in_screen(w, pos).x, 0.0, 1.0), clampf(1.0 - _in_screen(w, pos).y, 0.0, 1.0)), false)
 		"plate":

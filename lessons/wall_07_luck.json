@@ -1,0 +1,91 @@
+{
+	"id": "wall_07_luck",
+	"course": "wall",
+	"unit": "2 · It plays itself",
+	"title": "Luck with manners",
+	"minutes": 7,
+	"summary": "Dice that throw melodies, and a rule that keeps them in tune.",
+	"steps": [
+		{
+			"say": "STRING sounds when something plucks it. Here CLOCK does that. Press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["scale", "major pentatonic"],
+				["key", 2],
+				["tempo", 100],
+				["wall", {
+					"name": "Luck",
+					"rows": [["clock", "dice", "scale", "string"], ["echo", "out"]],
+					"set": {
+						"string.ring": 0.62, "string.bright": 0.7, "dice.range": 0.6, "echo.time": 0.77, "echo.mix": 0.3,
+						"out.level": 0.85
+					},
+					"cables": [
+						"clock.eighth > string.in",
+						"string.out > echo.in",
+						"echo.out > out.left"
+					]
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "The same note again and again. Somebody has to choose the notes."
+		},
+		{
+			"say": "DICE throws a number at every blip and keeps it until the next one. Run 1/8 into Next on DICE, and Value into Pitch on STRING.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["clock.eighth > dice.next", "dice.value > string.pitch"]},
+			"controls": ["out:clock.eighth", "in:dice.next", "out:dice.value", "in:string.pitch"],
+			"after": "A cat on a piano. Luck doesn't know what a key is."
+		},
+		{
+			"say": "SCALE moves every number to the nearest note of the key. Put it in between: Value into In, and Out into Pitch on STRING.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["dice.value > scale.in", "scale.out > string.pitch"]},
+			"controls": ["out:dice.value", "in:scale.in", "out:scale.out", "in:string.pitch"],
+			"after": "The same luck, but with manners."
+		},
+		{
+			"say": "Range says how far the dice may throw. Low is a murmur, high is an acrobat.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "dice.range", "moved": 0.2},
+			"controls": ["knob:dice.range"]
+		},
+		{
+			"say": "There is no rest anywhere. Coin lets a blip through only now and then, as it pleases. Run it into In on STRING, in place of 1/8.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "dice.coin > string.in"},
+			"controls": ["out:dice.coin", "in:string.in"],
+			"after": "Chance says how often. Now it breathes."
+		},
+		{
+			"say": "DICE remembers its last eight throws. Turn Repeat all the way up, and the luck you have just had goes round and round.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "dice.repeat", "above": 0.96},
+			"controls": ["knob:dice.repeat"],
+			"after": "If you like what you hear, this is how to keep it."
+		},
+		{
+			"say": "And a little less: between 70 and 90 it is nearly the same tune, with something new in it now and then.",
+			"do": [["play"]],
+			"wait": {"wall_knobs": {"dice.repeat": [0.68, 0.92]}},
+			"controls": ["knob:dice.repeat"],
+			"after": "Many walls are left running right there for hours."
+		},
+		{
+			"say": "You haven't written a single note. But the key, the range, the tempo and the cables are yours, and somebody else would have set them differently. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}

@@ -3275,9 +3275,10 @@ func toggle_play() -> void:
 	changed.emit("transport")
 
 
-func stop() -> void:
-	# a wall may sound without anybody playing it; when nothing else runs, STOP means the wall
-	if engine.FULL and not engine.playing and engine.count_in_left <= 0 and wall.is_on() and wall.sounds():
+## Stop the music. A wall may sound without anybody playing it: when nothing else runs,
+## STOP means the wall, unless it is a lesson that says so.
+func stop(only_music: bool = false) -> void:
+	if engine.FULL and not only_music and not engine.playing and engine.count_in_left <= 0 and wall.is_on() and wall.sounds():
 		wall.power(false)
 		toast.emit("The wall is off. POWER in WALL turns it on again.")
 	engine.stop_transport()

@@ -177,6 +177,12 @@ func _check_modules() -> void:
 	await pull(k, k + Vector2(0, 130) * get_viewport().get_final_transform().get_scale().y)
 	var shut: float = await bright.call()
 	expect("a knob turned down by finger closes the filter (%.3f, then %.3f, at %.2f)" % [open, shut, float(Wall.find(App.wall.now(), "filter")["k"][0])], float(Wall.find(App.wall.now(), "filter")["k"][0]) < 0.5 and shut < open * 0.5)
+	App.wall.add("tide", 1)
+	await frames(3)
+	await tap(await on_wall("knob:tide.intime"))
+	expect("a tap is enough for a knob that is on or off", App.wall.knob("tide.intime") == 1.0)
+	App.wall.remove("tide")
+	await frames(2)
 	# the note beside a module
 	await tap(await on_wall("mod:wave"))
 	expect("a tap on a name says what it is for", App.wall.sel == "wave" and main.wall._bubble.visible and String(main.wall._bubble.title).contains("WAVE"))

@@ -1,0 +1,65 @@
+{
+	"id": "wall_13_yours",
+	"course": "wall",
+	"unit": "4 · Your own wall",
+	"title": "From an empty wall",
+	"minutes": 8,
+	"summary": "Everything by yourself, and where to go from here.",
+	"steps": [
+		{
+			"say": "An empty wall, and you know everything it takes. ADD shows all the modules there are. Put up a WAVE.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 100],
+				["wall", {"name": "Mine", "rows": [["out"], []], "set": {"out.level": 0.7}, "cables": []}]
+			],
+			"wait": {"wall_mods": ["wave"]},
+			"controls": ["wall_add", "tile_wave"],
+			"after": "It hangs there and waits."
+		},
+		{
+			"say": "Now CLOCK, ENVELOPE and LEVEL, in any order you like.",
+			"wait": {"wall_mods": ["clock", "envelope", "level"]},
+			"controls": ["wall_add", "tile_clock", "tile_envelope", "tile_level"],
+			"after": "Four friends and a way out."
+		},
+		{
+			"say": "Hold a name for a moment and the module comes off the wall, so you can put it where you want it. A short tap says what it is for, and offers COPY and REMOVE. Tap the name ENVELOPE.",
+			"wait": {"wall_told": "envelope"},
+			"controls": ["mod:envelope"],
+			"after": "Nothing has to be tidy. Some of the best walls look like a bird's nest."
+		},
+		{
+			"say": "Join them so that every beat sounds once: a wave through the door and out, the clock sets off the hill, the hill opens the door. CHECK helps if it stays silent.",
+			"wait": {"wall_cable": ["wave.* > level.in", "level.out > out.*", "envelope.out > level.by", "clock.* > envelope.*"]},
+			"otherwise": {"cables": ["wave.saw > level.in", "level.out > out.left", "envelope.out > level.by", "clock.beat > envelope.gate"]},
+			"controls": ["wall_check"],
+			"after": "From nothing, and without help."
+		},
+		{
+			"say": "Press PLAY, and turn whatever you like.",
+			"wait": {"playing": true, "wall_heard": 0.02, "wall_knob": ["wave.tune", "wave.fat", "envelope.attack", "envelope.decay", "envelope.sustain", "envelope.release", "level.level"]},
+			"controls": ["play"],
+			"after": "This one is yours. Under WALLS you can keep it, with a name."
+		},
+		{
+			"say": "WALLS also has ready-made ones to take apart. Dice with manners, Acid on the wall, Rain on strings, The big wall: open one of them.",
+			"wait": {"wall_open": true},
+			"controls": ["wall_list"],
+			"after": "UNDO brings your own back."
+		},
+		{
+			"say": "There is more here than any lesson can tell. TILT knows how you hold the phone. GRAINS makes time stand still. CODE takes a formula, so you can build the module that is missing. Plug things in where they don't belong, and see."
+		}
+	]
+}

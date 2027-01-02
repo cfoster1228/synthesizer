@@ -1,0 +1,87 @@
+{
+	"id": "wall_09_drums",
+	"course": "wall",
+	"unit": "3 · Sounds from nothing",
+	"title": "Drums from nothing",
+	"minutes": 7,
+	"summary": "What is inside a kick drum: a tone that falls.",
+	"steps": [
+		{
+			"say": "Here is a low sine behind a door, and CLOCK hits ENVELOPE once in every beat. Press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 124],
+				["wall", {
+					"name": "Drums",
+					"rows": [["clock", "envelope", "wave", "level"], ["noise", "envelope2", "level2", "plus", "out"]],
+					"set": {
+						"envelope.attack": 0.0, "envelope.decay": 0.36, "wave.tune": 0.0, "envelope2.attack": 0.0,
+						"envelope2.decay": 0.2, "level.level": 0.95, "level2.level": 0.45, "out.level": 0.9
+					},
+					"cables": [
+						"clock.beat > envelope.hit",
+						"envelope.out > level.by",
+						"wave.sine > level.in",
+						"level.out > plus.one",
+						"envelope2.out > level2.by",
+						"level2.out > plus.two",
+						"plus.out > out.left"
+					]
+				}]
+			],
+			"wait": {"playing": true},
+			"controls": ["play"],
+			"after": "Boop. That is no drum yet, only a polite bass."
+		},
+		{
+			"say": "The hill opens the door. Let it bend the note as well: Out of ENVELOPE into Bend on WAVE.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "envelope.out > wave.bend"},
+			"controls": ["out:envelope.out", "in:wave.bend"],
+			"after": "It falls a little. It should fall a lot."
+		},
+		{
+			"say": "Tap the plug at Bend and drag the slider nearly all the way to the right.",
+			"do": [["play"]],
+			"wait": {"wall_amount": "wave.bend", "above": 0.7},
+			"controls": ["in:wave.bend", "wall_amount"],
+			"after": "There is the kick. It starts high and drops like a stone, and your ear calls that a drum."
+		},
+		{
+			"say": "Decay on ENVELOPE: short is a knock, long is a boom. Find your kick.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope.decay", "moved": 0.06},
+			"controls": ["knob:envelope.decay"]
+		},
+		{
+			"say": "Now a hat. That is nothing but a very short hiss. Run White of NOISE into In on LEVEL 2, and 1/8 of CLOCK into Hit on ENVELOPE 2.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["noise.white > level2.in", "clock.eighth > envelope2.hit"]},
+			"controls": ["out:noise.white", "in:level2.in", "out:clock.eighth", "in:envelope2.hit"],
+			"after": "Tss, tss. PLUS adds the two up. It adds anything, and sounds are numbers too."
+		},
+		{
+			"say": "Decay on ENVELOPE 2: short is a closed hat, long is an open one.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "envelope2.decay", "moved": 0.1},
+			"controls": ["knob:envelope2.decay"],
+			"after": "A drummer does the same with a foot."
+		},
+		{
+			"say": "Nothing here was recorded. The famous drum machines around 1980 made their kicks much like this, and people still pay a fortune for them. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"],
+			"after": "Next: metal."
+		}
+	]
+}

@@ -1,0 +1,68 @@
+{
+	"id": "wall_02_door",
+	"course": "wall",
+	"unit": "1 · Cables",
+	"title": "A key opens the door",
+	"minutes": 5,
+	"summary": "Four modules and four cables make an instrument.",
+	"steps": [
+		{
+			"say": "It hums again, and it doesn't care about the keys below. NOTES does: it knows what is played. Green means which note. Run Pitch into Pitch on WAVE.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", true],
+				["wall", {
+					"name": "A door",
+					"rows": [["notes", "wave", "level", "out"], []],
+					"set": {
+						"wave.fat": 0.2, "out.level": 0.7
+					},
+					"cables": [
+						"wave.saw > level.in",
+						"level.out > out.left"
+					]
+				}]
+			],
+			"wait": {"wall_cable": "notes.pitch > wave.pitch"},
+			"controls": ["out:notes.pitch", "in:wave.pitch"],
+			"after": "Now the wave swings as fast as NOTES tells it."
+		},
+		{
+			"say": "Play some keys. The hum goes wherever you go, but it never stops.",
+			"wait": {"notes": 5, "distinct": 3},
+			"after": "Music needs silence too, so there has to be a door."
+		},
+		{
+			"say": "LEVEL is a door for sound. By says how far it is open, and as long as nothing is plugged in there, it stands open. Gate is on while a key is down: run it into By.",
+			"wait": {"wall_cable": "notes.gate > level.by"},
+			"controls": ["out:notes.gate", "in:level.by"],
+			"after": "The door is shut. From now on only a key opens it."
+		},
+		{
+			"say": "Play. Every key opens the door, and every finger that leaves shuts it again.",
+			"wait": {"notes": 6},
+			"after": "That is a whole instrument. Everything else on this wall only makes it nicer."
+		},
+		{
+			"say": "Turn up Glide on NOTES and play some more keys. The note now walks from one to the next.",
+			"wait": {"wall_knob": "notes.glide", "above": 0.3, "notes": 4},
+			"controls": ["knob:notes.glide"],
+			"after": "Singers and trombones do that all the time."
+		},
+		{
+			"say": "Fat on WAVE puts two more waves beside the first, a little out of tune. Turn it up, and play a tune of your own.",
+			"wait": {"wall_knob": "wave.fat", "above": 0.5, "notes": 6},
+			"controls": ["knob:wave.fat"],
+			"after": "One wave is a line, three are a brush. Next come the edges: a door that opens softly."
+		}
+	]
+}

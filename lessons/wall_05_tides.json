@@ -1,0 +1,88 @@
+{
+	"id": "wall_05_tides",
+	"course": "wall",
+	"unit": "1 · Cables",
+	"title": "Tides",
+	"minutes": 7,
+	"summary": "Slow waves that turn the knobs for you.",
+	"steps": [
+		{
+			"say": "TIDE is a wave too, but so slow that you can't hear it. It is a hand that moves things for you. Run its Sine into Bend on WAVE.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 100],
+				["wall", {
+					"name": "Tides",
+					"rows": [["wave", "filter", "level", "out"], ["tide"]],
+					"set": {
+						"wave.tune": 0.3958, "wave.fat": 0.15, "filter.cutoff": 0.55, "filter.reso": 0.3,
+						"tide.speed": 0.78, "out.level": 0.65
+					},
+					"cables": [
+						"wave.saw > filter.in",
+						"filter.low > level.in",
+						"level.out > out.left"
+					]
+				}]
+			],
+			"wait": {"wall_cable": "tide.sine > wave.bend"},
+			"controls": ["out:tide.sine", "in:wave.bend"],
+			"after": "A voice that trembles. Players call it vibrato."
+		},
+		{
+			"say": "It trembles a bit much. Tap the plug at Bend and pull its slider towards the middle, until it only shivers.",
+			"wait": {"wall_amount": "wave.bend", "below": 0.09, "above": 0.01},
+			"controls": ["in:wave.bend", "wall_amount"],
+			"after": "Good movement is the kind you miss only when it stops."
+		},
+		{
+			"say": "Speed is how fast the tide comes in. Try the sea, and try a bee.",
+			"wait": {"wall_knob": "tide.speed", "moved": 0.25},
+			"controls": ["knob:tide.speed"],
+			"after": "The lamp in the socket breathes along."
+		},
+		{
+			"say": "The same tide can turn the filter as well: Sine into Cutoff. I have slowed it down for that.",
+			"do": [["wall_has", {"set": {"tide.speed": 0.5}}]],
+			"wait": {"wall_cable": "tide.sine > filter.cutoff"},
+			"controls": ["out:tide.sine", "in:filter.cutoff"],
+			"after": "One hand, two knobs."
+		},
+		{
+			"say": "Square doesn't swing, it jumps: up, down, nothing between. Run it into By on LEVEL.",
+			"wait": {"wall_cable": "tide.square > level.by"},
+			"controls": ["out:tide.square", "in:level.by"],
+			"after": "On and off, on and off. Nobody presses a key."
+		},
+		{
+			"say": "In time ties the tide to the tempo. Tap that knob, turn Speed until it says 1/8, and press PLAY: the click tells you whether it fits.",
+			"do": [["metronome", true]],
+			"wait": {"wall_knobs": {"tide.intime": [0.5, 1]}, "wall_knob": "tide.speed", "moved": 0.03, "playing": true},
+			"controls": ["knob:tide.intime", "knob:tide.speed", "play"],
+			"after": "Movement that fits the beat sounds as if somebody had meant it."
+		},
+		{
+			"say": "Tides can move tides. Tap the name TIDE, then COPY, and run Sine of the new one into Speed of the old one.",
+			"do": [["stop"], ["metronome", false], ["wall_has", {"set": {"tide.intime": 0.0, "tide.speed": 0.65}}]],
+			"wait": {"wall_cable": "tide2.sine > tide.speed"},
+			"controls": ["mod:tide", "wall_copy", "out:tide2.sine", "in:tide.speed"],
+			"after": "Faster, slower, and never quite the same again. Nobody throws dice here, it only sounds like it."
+		},
+		{
+			"say": "That was the first part: a sound, a door, a hill, a filter and a tide. Most synthesizers in the world are made of these five. Press STOP.",
+			"wait": {"wall_on": false},
+			"controls": ["stop"],
+			"after": "Next: a wall that plays by itself."
+		}
+	]
+}

@@ -331,7 +331,7 @@ func arrange(area: Vector2) -> void:
 	_put(grid, Rect2(x, top + row + gap, w, b - top - row - gap))
 	_put(lines, grid.get_rect())
 	_hall = Rect2(x, top, w, b - top)
-	wall.keys_shown = bool(App.settings.get("wall_keys", not compact))      # a big screen has room for both
+	wall.keys_shown = wall.wants_keys(not compact)       # a big screen has room for both
 	_arrange_wall()
 	_size_keys()
 	_build_context()

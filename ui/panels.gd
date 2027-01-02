@@ -899,8 +899,8 @@ func _build_fam_sounds() -> void:
 # ------------------------------------------------------------------ learn
 
 func _build_learn() -> void:
-	var courses: PackedStringArray = ["play", "theory", "sound", "genres", "road"]
-	var row := _choices(["Play", "Music theory", "Talk about sound", "The genres", "Jungle to trance"], 5, courses.find(_course), func(i: int):
+	var courses: PackedStringArray = ["play", "theory", "wall", "sound", "genres", "road"]
+	var row := _choices(["Play", "Music theory", "The wall", "Talk about sound", "The genres", "Jungle to trance"], 6 if size.x > 840.0 else 3, courses.find(_course), func(i: int):
 		_course = courses[i]
 		_picked = ""
 		open("learn")
@@ -922,6 +922,9 @@ func _build_learn() -> void:
 			if _practice != "":
 				_body.add_child(_practice_card(_practice))
 			_body.add_child(_button("Word list", open.bind("words")))
+		"wall":
+			_body.add_child(_label("Modules and cables: you build the instrument yourself, from the first hum to a wall that plays on its own. It helps to know what a note is; everything else is explained. Headphones are a good idea.", true, 14))
+			_body.add_child(_button("Word list: what all of this is called elsewhere", open.bind("words")))
 		"sound":
 			_body.add_child(_label("Words for what you hear, so you can say what to change. Mostly listening: two versions, one difference. No playing skills needed. Use headphones; a phone's speaker leaves out the bass.", true, 14))
 			_body.add_child(_button("Word list", open.bind("words")))
@@ -996,7 +999,7 @@ func _practice_card(id: String) -> Control:
 ## The words of a course, each with a way back to the lesson that plays it.
 func _build_words() -> void:
 	_title.text = "Word list"
-	var data = Files.read_json("res://lessons/words_theory.json" if _course == "theory" else "res://lessons/words.json")
+	var data = Files.read_json("res://lessons/words%s.json" % {"theory": "_theory", "wall": "_wall"}.get(_course, ""))
 	_body.add_child(_button("Back to the lessons", open.bind("learn")))
 	for group: Dictionary in data["groups"]:
 		_body.add_child(_heading(group["name"]))

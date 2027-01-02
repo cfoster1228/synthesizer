@@ -60,6 +60,12 @@ const ROAD_LESSONS: PackedStringArray = [
 	"road_17_dub", "road_18_electro", "road_19_big_room", "road_20_future",
 	"road_21_which", "road_22_seven_moves", "road_23_yours",
 ]
+## The sixth course: modules and cables.
+const WALL_LESSONS: PackedStringArray = [
+	"wall_01_first_cable", "wall_02_door", "wall_03_hills", "wall_04_taking_away", "wall_05_tides",
+	"wall_06_by_itself", "wall_07_luck", "wall_08_circles_of_hits", "wall_09_drums",
+	"wall_10_bells", "wall_11_round", "wall_12_through", "wall_13_yours",
+]
 const USER_DIR := "user://mods"
 
 const STARTER := """extends "res://core/screen_mod.gd"
@@ -223,7 +229,7 @@ func lesson_paths() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for id in BUILTIN_LESSONS:
 		out.append("res://lessons/%s.json" % id)
-	for id in THEORY_LESSONS + SOUND_LESSONS + GENRE_LESSONS + ROAD_LESSONS:
+	for id in THEORY_LESSONS + SOUND_LESSONS + GENRE_LESSONS + ROAD_LESSONS + WALL_LESSONS:
 		out.append("res://lessons/%s.json" % id)
 	for file in Files.list_files(USER_DIR + "/lessons", ".json"):
 		out.append(USER_DIR + "/lessons/" + file)

@@ -1,0 +1,83 @@
+{
+	"id": "wall_08_circles_of_hits",
+	"course": "wall",
+	"unit": "2 · It plays itself",
+	"title": "Hits in a ring",
+	"minutes": 7,
+	"summary": "Three hits in eight steps, and why so many songs have them.",
+	"steps": [
+		{
+			"say": "RHYTHM spreads hits over a number of steps, as evenly as that is possible. Run 1/16 into Next, and Hit into Hit on DRUM. Then press PLAY.",
+			"do": [
+				["stop"],
+				["fresh"],
+				["key", 0],
+				["scale", "major"],
+				["octave", 4],
+				["lock", false],
+				["chord", 0],
+				["seq_on", false],
+				["drum_on", false],
+				["metronome", false],
+				["wall_keys", false],
+				["tempo", 104],
+				["wall", {
+					"name": "Rings",
+					"rows": [["clock", "rhythm", "drum", "out"], ["rhythm2", "drum2", "mix"]],
+					"set": {
+						"rhythm.hits": 0.25, "rhythm.of": 0.4667, "drum.which": 0.7143, "drum2.which": 0.2857,
+						"rhythm2.hits": 0.3125, "rhythm2.of": 0.7333, "mix.one": 0.9, "mix.two": 0.6, "out.level": 0.9
+					},
+					"cables": [
+						"drum.out > mix.one",
+						"drum2.out > mix.two",
+						"mix.out > out.left"
+					]
+				}]
+			],
+			"wait": {"wall_cable": ["clock.sixteenth > rhythm.next", "rhythm.hit > drum.hit"], "playing": true},
+			"controls": ["out:clock.sixteenth", "in:rhythm.next", "out:rhythm.hit", "in:drum.hit", "play"],
+			"after": "Four in eight: dead even, like a marching band."
+		},
+		{
+			"say": "Turn Hits down to 3. Three don't fit evenly into eight, so one gap is shorter.",
+			"do": [["play"]],
+			"wait": {"wall_knobs": {"rhythm.hits": [0.17, 0.21]}},
+			"controls": ["knob:rhythm.hits"],
+			"after": "Long, long, short. You know this one: tango has it, rock and roll has it, reggaeton lives on it."
+		},
+		{
+			"say": "Turn moves the ring, so that the one falls somewhere else.",
+			"do": [["play"]],
+			"wait": {"wall_knob": "rhythm.turn", "moved": 0.05},
+			"controls": ["knob:rhythm.turn"],
+			"after": "The same hits, but it leans another way."
+		},
+		{
+			"say": "Now a second ring for the other drum: 1/16 into Next on RHYTHM 2, and its Hit into Hit on DRUM 2.",
+			"do": [["play"]],
+			"wait": {"wall_cable": ["clock.sixteenth > rhythm2.next", "rhythm2.hit > drum2.hit"]},
+			"controls": ["out:clock.sixteenth", "in:rhythm2.next", "out:rhythm2.hit", "in:drum2.hit"],
+			"after": "Five hits in twelve, against three in eight. After 24 steps they begin together again."
+		},
+		{
+			"say": "Play with Hits and Of on both of them until you have something nobody has asked for.",
+			"do": [["play"]],
+			"wait": {"wall_knob": ["rhythm.hits", "rhythm2.hits", "rhythm.of", "rhythm2.of"], "moved": 0.06},
+			"controls": ["knob:rhythm.hits", "knob:rhythm.of", "knob:rhythm2.hits", "knob:rhythm2.of"],
+			"after": "The rule behind the ring is about 2300 years old, and it was meant for dividing numbers. Only in 2005 somebody noticed how many of the world's rhythms come out of it."
+		},
+		{
+			"say": "Rest is on at every step that is not a hit. Run Rest of the first ring into Hit on DRUM 2: now one drum fills the gaps of the other.",
+			"do": [["play"]],
+			"wait": {"wall_cable": "rhythm.rest > drum2.hit"},
+			"controls": ["out:rhythm.rest", "in:drum2.hit"],
+			"after": "They never talk at the same time. Two good friends."
+		},
+		{
+			"say": "Rings are not only for drums. Whatever has a yellow input likes them: ENVELOPE, STRING, DICE. Press STOP.",
+			"wait": {"playing": false},
+			"controls": ["stop"]
+		}
+	]
+}
