@@ -36,6 +36,7 @@ var _redo: Array = []
 var _remembered := 0
 var _what := ""
 var _places: Dictionary = {}
+var _placed: Dictionary = {}             # the wall they belong to
 var _looked := -1
 var _tilts := false
 var _shake := 0.0
@@ -73,7 +74,8 @@ func apply() -> void:
 
 
 func _hang() -> void:
-	_places = Wall.places(now())
+	_placed = now()
+	_places = Wall.places(_placed)
 	_looked = -1
 	_tilts = (now()["mods"] as Array).any(func(m: Dictionary) -> bool: return m["kind"] == "tilt")
 	if app.engine.FULL:
@@ -152,7 +154,7 @@ func add(kind: String, row: int = -1, at: int = -1) -> String:
 	if row < 0:
 		var ends: Array[float] = [0.0, 0.0]
 		for m: Dictionary in now()["mods"]:
-			ends[int(m["row"])] = maxf(ends[int(m["row"])], (_places[m["id"]] as Rect2).end.x)
+			ends[int(m["row"])] = maxf(ends[int(m["row"])], (places()[m["id"]] as Rect2).end.x)
 		row = 0 if ends[0] <= ends[1] else 1
 	remember()
 	var id := Wall.add(now(), kind, row, at)
@@ -219,8 +221,9 @@ func move(id: String, row: int, at: int) -> void:
 
 ## Where every module stands, in units.
 func places() -> Dictionary:
-	if _places.is_empty():
-		_places = Wall.places(now())
+	if _places.is_empty() or not is_same(_placed, now()):      # (while a project is being opened)
+		_placed = now()
+		_places = Wall.places(_placed)
 	return _places
 
 
@@ -300,6 +303,19 @@ func set_knob(id: String, i: int, v: float) -> void:
 	if app.engine.FULL:
 		app.engine.wall_knob(int(m["n"]), i, v)
 	app.changed.emit("wall_knob")
+
+
+## The same by its name, "filter.cutoff".
+func turn(name: String, v: float) -> void:
+	var m := Wall.find(now(), name.get_slice(".", 0))
+	if not m.is_empty():
+		set_knob(m["id"], Wall.place_in(m["kind"], "knobs", name.get_slice(".", 1)), v)
+
+
+## And a cable in words: "wave.saw > filter.in 50"
+func plug_line(line: String) -> bool:
+	var c := Wall.read_cable(line)
+	return not c.is_empty() and plug(c[0], c[1], c[2], c[3], c[4])
 
 
 ## The bars and lamps of STEPS: 0 to 7 the heights, 8 to 15 whether a step sounds.

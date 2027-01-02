@@ -854,8 +854,24 @@ func _check_box() -> void:
 	expect("several words in one letter", App.mode == "drum" and App.engine.playing)
 	said.call("stop")
 	await wait(0.2)
+	# the wall: its knobs and its cables, and the four knobs turn the chosen module
+	App.wall.clear()
+	App.wall.add("wave", 0)
+	App.wall.add("filter", 0)
+	said.call("plug wave.saw > filter.in\nplug filter.low > out.left 50\nwall filter.cutoff 0.25")
+	await wait(0.3)
+	expect("a box plugs cables on the wall and turns its knobs", App.wall.has_cable("wave.saw > filter.in") and absf(App.wall.amount("out", "left") - 0.5) < 0.01 and absf(App.wall.knob("filter.cutoff") - 0.25) < 0.01)
+	said.call("unplug filter.in\nmode wall")
+	await wait(0.3)
+	expect("and pulls them out", not App.wall.has_cable("wave.saw > filter.in") and App.mode == "wall")
+	App.wall.sel = "filter"
+	said.call("knob 2 0.8")
+	await wait(0.3)
+	expect("in WALL its four knobs are those of the chosen module", absf(App.wall.knob("filter.reso") - 0.8) < 0.01)
+	App.wall.sel = ""
+	App.set_mode("drum")
 	# things it must shrug off
-	for junk in ["", "knob", "knob 9 9", "key", "key abc def", "key 900 1", "key 900 0", "fx 99 1", "fx 99 0", "page 99", "pattern -4", "mode nonsense", "step 0 0.5", "step 0 0", "pad 77 1", "turn 1", "x".repeat(3000), char(1) + char(7)]:
+	for junk in ["", "wall", "wall a.b 3", "wall filter.cutoff", "plug", "plug >", "plug x.y > z.w", "plug wave.saw >", "unplug", "unplug no.where", "knob", "knob 9 9", "key", "key abc def", "key 900 1", "key 900 0", "fx 99 1", "fx 99 0", "page 99", "pattern -4", "mode nonsense", "step 0 0.5", "step 0 0", "pad 77 1", "turn 1", "x".repeat(3000), char(1) + char(7)]:
 		said.call(junk)
 	await wait(0.4)
 	expect("nonsense does no harm", App.mode == "drum" and App.sounding_notes().is_empty() and App.held_fx_bits() == 0)
@@ -1079,6 +1095,9 @@ func check_monkey(seconds: float = 60.0) -> void:
 	Phone.hands_off = true
 	var dice := RandomNumberGenerator.new()
 	dice.seed = OS.get_environment("DICE").to_int() if OS.has_environment("DICE") else 7
+	# STAY=wall keeps it in one mode, and in the lessons of that name
+	var stay := OS.get_environment("STAY")
+	var modes: Array = [stay] if App.MODES.has(stay) else Array(App.MODES)
 	App.new_project()
 	App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
@@ -1109,15 +1128,21 @@ func check_monkey(seconds: float = 60.0) -> void:
 					await type(k, false)
 				done["keys"] += 1
 			10:
-				App.set_mode(App.MODES[dice.randi() % App.MODES.size()])
+				App.set_mode(modes[dice.randi() % modes.size()])
 				App.set_page(dice.randi() % maxi(App.pages().size(), 1))
+				if App.mode == "wall" and dice.randf() < 0.5:
+					if dice.randf() < 0.3:
+						App.wall.open(App.wall.READY[dice.randi() % App.wall.READY.size()])
+					else:
+						App.wall.add(Wall.ORDER[dice.randi() % Wall.ORDER.size()])
 			11:
 				var what := dice.randf()
 				if what < 0.1:
 					App.library.apply_style(App.library.styles[dice.randi() % App.library.styles.size()])
 					done["styles"] += 1
 				elif what < 0.3:                             # any lesson, in the middle of anything
-					await lp.start(String(lp.lessons[dice.randi() % lp.lessons.size()]["id"]))
+					var some: Array = lp.in_course(stay) if not lp.in_course(stay).is_empty() else lp.lessons
+					await lp.start(String(some[dice.randi() % some.size()]["id"]))
 					done["lessons"] += 1
 				elif what < 0.4:
 					await lp.practice(String(Practice.KINDS[dice.randi() % Practice.KINDS.size()][0]))

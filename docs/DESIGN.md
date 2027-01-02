@@ -32,6 +32,7 @@ Version 0.4 is for playing around: a strip to slide on, and nearly fifty more so
 | Scale mode and one-finger chords | Pad-based grooveboxes | LOCK and CHORD, plus a strip that names what you played so the help doubles as teaching |
 | Sampling as just another sound source | Samplers and sampling workstations | The Sampler and the Chopper are two of thirteen ways to make a sound |
 | Sliding instead of pressing | Pocket organs played with a stylus, ribbon controllers, the theremin | RULER: a strip with the numbers of the scale, equal distances for equal jumps, and vibrato at the upper edge. It looks like a ruler because that is what it teaches |
+| Modules and patch cables | Modular synthesizers since the sixties, and the free software racks of today | WALL: two rows of modules with plain names, one kind of signal, a slider on every plug, and CHECK, which says why it is silent |
 | User-replaceable firmware | Open-source instrument firmware | A mods folder for screens, colors, lessons, sounds, kits and whole pieces, with an editor on the device |
 
 ### What larger setups have
@@ -52,6 +53,7 @@ What they had and Sprocket lacked, and what became of it:
 | An arpeggiator, a second effect | Both, for every sound |
 | Drum kits by style | 14 kits, 40 kinds of drum, all synthesized |
 | Effects for transitions | A second dozen FX pads |
+| A wall of modules | WALL. The names other people use for its modules are in the word list of its course |
 | A piano roll | The big grid |
 | Stems and MIDI out | Every part as its own WAV, the notes as a MIDI file |
 | Knobs and keys to touch | MIDI on computers, home-made controllers over Wi-Fi |
@@ -90,7 +92,8 @@ the time.
 keys ────────► synth ─► 2 effects ─┐
 4 tracks ────► synth ─► 2 effects ─┤ level, pan, width, pump
 drums ─────────────────────────────┼─► live sound ──► tape (when recording)
-FAM ─────────► effect ─────────────┘       │
+FAM ─────────► effect ─────────────┤       │
+the wall (hears all of the above) ─┘       │
                                            ▼
                    tape tracks ──► mix ──► Space ──► sweep ──► FX pads ──► finishers ──► limiter ──► out
                                                         ▲
@@ -238,6 +241,30 @@ measured. None of them is in Sprocket, which still makes every sound itself.
 the pump makes room for the kick. All sounds in the list are matched in loudness,
 so exchanging one doesn't upset the balance.
 
+**The wall has one kind of cable.** Real racks tell sound, voltage and triggers
+apart, and a beginner's first question is what may go where. Here every cable carries
+one number for every sample, and every output fits every input. What is meant for what
+is said by colors, by rings that light up while a cable is pulled, and by how strongly
+an input takes what it gets: a tide into *Bend* starts as a slight vibrato, an envelope
+as an octave.
+
+**Worked out sample by sample.** The modules are not chained in blocks like the rest of
+the engine, but gone through for every single sample, in the order the cables demand.
+That costs more, and it is why a wave can shake another wave, a filter can be swept by
+sound, and an echo can go round through a filter: a circle is just one sample late. A
+change hands the modules that stay, with everything they remember, to a new wall while
+the sound dips for six thousandths of a second, so nothing clicks and no echo is lost.
+
+**No fear of cables.** Nothing on the wall can get louder than full scale or stay broken:
+numbers that run away are caught, circles are bent instead of exploding, UNDO takes back
+everything, and CHECK walks the cables back from OUT and names the first gap. Modules
+have no free places, they close ranks in two rows, because tidying up is no fun on a phone.
+
+**A fork that can come home.** The wall is a part like the drums or a track: a fader, a
+button in SONG, a stem of its own. Switched off it costs nothing, and every style and the
+old test project sound the same as without it, bit for bit. On GitHub its branch becomes
+an app with another name, so that trying it takes nothing away from the other one.
+
 **A small door to the outside.** Home-made controllers talk to one UDP port with
 plain words. It is closed until somebody opens it in Set-up, there are no words
 for files, projects or settings, and long, broken or nonsensical messages are
@@ -264,11 +291,12 @@ Everything here was run with Godot 4.8, automatically.
 | FAM, makers and effects | Rendered and measured: loudness, timing, silence after letting go | Steps within one sample of the grid; unequal lengths, rules and repeats land where they should; every effect lets go cleanly |
 | The newer half of the engine | Tracks, slides, repeats, arpeggios, songs, endings, sweeps, pump, parts, 13 ways to make a sound, 40 drums, 9 effects, 24 pads, rendered and measured | Notes on the exact sample; all sounds and drums free of offsets, clicks and overloads; two exports are identical, parts add up exactly; 6000 random commands do no harm |
 | Cables, moving knobs, tape tricks | Every source into every socket of every way to make a sound; movements recorded, drawn, saved and played back; each trick compared sample by sample | A cable pulls each note by itself and in time, and a sound without cables is the same as before, bit for bit; movements come back within a hundredth of the way; a bounced tape sounds like the four tracks, undo brings back every bit |
+| The wall | Pitch, gates, every module by itself and 400 walls by chance, rendered and measured; the sixteen ready-made ones rendered, looked at, and brought within a few decibels of each other | In tune to a hundredth of a half step, steps on the grid, no click when a cable is moved; no wall gets louder than full scale, none falls silent for good. With the wall off, 24 styles and an old project are the same as before, bit for bit |
 | Memory safety of the C code | The same checks under gcc's address and undefined-behavior checkers | No memory errors. One remark about the borrowed fast math, which shifts a negative number; harmless with every compiler used here, so the file stays as it was written |
 | Speed | Twelve held notes, four tracks of chords, all drums, FAM and 29 effects at once | 6% of one server core |
 | Loudness | All 136 sounds, 14 kits, 24 styles, and 40 rolled grooves | Sounds within a decibel or two of each other, styles between -10 and -14 LUFS |
 | Sounds named after instruments | 14 of them against [free recordings](https://github.com/sgossner/VCSL) of the real ones (Versilian Community Sample Library) | 6 to 12 decibels apart for eleven of them: saxophone, didgeridoo, vibraphone, harmonica, zither, recorder, harp, strumstick, harpsichord, both pianos. 14 to 16 for the FM piano, the pipe organ and the xylophone |
-| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave, a beat and the movement of a knob, patching a cable, two faders at once, playing into the pattern |
+| Every control | Pretend fingers, mouse and keyboard, in the phone and the computer layout | All pass, among them chords with three fingers, a knob turned while a key is held, drawing a tune, a wave, a beat and the movement of a knob, patching a cable, two faders at once, playing into the pattern, and on the wall pulling, plugging, moving and turning round cables, lifting modules, drawing steps |
 | No plan at all | A random tester that taps, drags and types for a minute, thousands of times | No errors |
 | Styles | Every one read, written down again and read once more | The same music |
 | Home-made controllers | Both ESP32 sketches run on a pretend board against the real app | Knobs, button, light and fruit do what they should. Never tried with solder |
@@ -351,7 +379,8 @@ Roughly in the order they seem most worth doing.
 
 **Later**
 
-- A rack: a mode with modules to choose, and cables that carry the sound itself.
+- Modules as drop-in files: a formula with names for its knobs and sockets.
+- A wall that is rolled with dice.
 - MIDI on Android (Godot has no way to hear it yet; it needs a small add-on).
 - A portrait layout for phones.
 - Sound-engine mods as drop-in files, like screens are now.

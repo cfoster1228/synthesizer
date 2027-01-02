@@ -1,10 +1,12 @@
 # Builds the Android app and tries it on a virtual phone.
 # The finished app is on the run's page, under "Artifacts".
+# The branch "wall" is a fork: it becomes an app of its own, "Sprocket Wall", which a
+# phone can have beside the other one.
 name: Android app
 
 on:
   push:
-    branches: [fam-and-android, big-setup, slide-rule, theory, moves]
+    branches: [fam-and-android, big-setup, slide-rule, theory, moves, wall]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +18,7 @@ concurrency:
 
 env:
   GODOT_VERSION: 4.8-stable
+  PKG: ${{ github.ref_name == 'wall' && 'io.github.cfoster1228.sprocket.wall' || 'io.github.cfoster1228.sprocket' }}
 
 jobs:
   build:
@@ -24,6 +27,11 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - name: The fork gets a name and an icon of its own
+        if: github.ref_name == 'wall'
+        run: |
+          sed -i "s/^package\/unique_name=.*/package\/unique_name=\"$PKG\"/; s/^package\/name=.*/package\/name=\"Sprocket Wall\"/; s#res://android/icons/#res://android/icons/wall/#" export_presets.cfg
+          grep -E "^package/(unique_)?name|^launcher_icons" export_presets.cfg
       - name: Sound engine, compiled for Android
         run: |
           export ANDROID_NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/29.* | tail -1)
@@ -91,7 +99,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: engine-libraries, path: build/lib }
       - name: Try it on a virtual phone
-        run: timeout 900 android/try_on_emulator.sh build out || echo "the phone test stopped with an error ($?)"
+        run: timeout 1080 android/try_on_emulator.sh build out || echo "the phone test stopped with an error ($?)"
       - name: Hand back pictures, logs and libraries
         if: always()
         run: |

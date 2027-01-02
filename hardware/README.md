@@ -42,9 +42,12 @@ are fine too). Values go from 0 to 1.
 | `pad 1 0.9` | hits a drum, 1 to 8 |
 | `fx 3 1` | holds an FX pad, 1 to 24; `fx 3 0` lets it go |
 | `play`, `stop`, `rec` | the buttons |
-| `mode drum` | synth, drum, fam, seq, song, tape, fx or mix |
+| `mode drum` | synth, drum, fam, wall, seq, song, tape, fx or mix |
 | `page 2` | the second page above the knobs |
 | `pattern 3` | pattern 1 to 16 |
+| `wall filter.cutoff 0.5` | turns a knob of a module on the wall, wherever you are in Sprocket |
+| `plug wave.saw > filter.in` | plugs in a cable on the wall. A number at the end says how strongly it pulls: `plug tide.sine > wave.bend 10` |
+| `unplug filter.in` | pulls it out |
 
 | From Sprocket | When |
 |---|---|

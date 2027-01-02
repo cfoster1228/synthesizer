@@ -84,13 +84,16 @@ func _sound() -> void:
 func _theory() -> void:
 	expect("the signs of the sheet music are in the app", main.score.signs != null and main.score.signs.has_char(0xE050) and main.score.signs.has_char(0xE0A4))
 	expect("and their license", FileAccess.get_file_as_string("res://ui/notes.license.txt").contains("SIL OPEN FONT LICENSE"))
-	expect("all lessons are in the app (%d)" % main.lessons.lessons.size(), main.lessons.lessons.size() >= 107)
+	expect("all lessons are in the app (%d)" % main.lessons.lessons.size(), main.lessons.lessons.size() >= 120)
 	var words := 0
-	for file in ["words", "words_theory"]:
+	for file in ["words", "words_theory", "words_wall"]:
 		for group: Dictionary in Files.read_json("res://lessons/%s.json" % file)["groups"]:
 			for w: Dictionary in group["words"]:
 				words += 1 if main.lessons.lesson_index(String(w.get("lesson", "01_hello"))) >= 0 else 0
-	expect("both word lists, and every word has its lesson (%d)" % words, words >= 80)
+	expect("all word lists, and every word has its lesson (%d)" % words, words >= 100)
+	say("held like this: gravity %s, accelerometer %s" % [Input.get_gravity(), Input.get_accelerometer()])
+	if OS.get_name() == "Android":
+		expect("the phone tells how it is held", Input.get_gravity() != Vector3.ZERO or Input.get_accelerometer() != Vector3.ZERO)
 
 
 func _pictures() -> void:
@@ -128,7 +131,20 @@ func _pictures() -> void:
 		await wait(1.0)
 		await _shot_live("storm_" + m)
 		App.stop()
-	for it in [["road_12_acid", 1, "acid"], ["theory_07_five_lines", 0, "staff"], ["theory_11_tune", 5, "paper"], ["theory_13_rough", 1, "comb"], ["theory_17_family", 0, "family"], ["27_moves", 8, "moves"], ["28_tape_tricks", 2, "tricks"], ["29_plugs", 9, "plugs"]]:
+	App.new_project()
+	App.set_mode("wall")
+	for w in ["acid", "rain", "tilt"]:
+		App.wall.open(w)
+		if w == "acid":
+			App.toggle_play()
+		await wait(1.0)
+		await _shot_live("wall_" + w)
+	App.stop()
+	for p in ["walls", "wall_add"]:
+		main.panels.open(p)
+		await _shot_live("panel_" + p)
+	main.panels.close()
+	for it in [["wall_06_by_itself", 4, "steps"], ["wall_12_through", 3, "field"], ["road_12_acid", 1, "acid"], ["theory_07_five_lines", 0, "staff"], ["theory_11_tune", 5, "paper"], ["theory_13_rough", 1, "comb"], ["theory_17_family", 0, "family"], ["27_moves", 8, "moves"], ["28_tape_tricks", 2, "tricks"], ["29_plugs", 9, "plugs"]]:
 		await main.lessons.start(it[0])
 		main.lessons._enter(it[1])
 		if it[2] == "plugs":

@@ -1108,12 +1108,25 @@ static func _blank() -> Dictionary:
 	return {"label": "", "value": 0.0, "text": "", "steps": 0, "off": true}
 
 
+## In WALL the knobs are on the modules. But a box with four knobs, a MIDI keyboard and the
+## arrow keys turn those of the chosen one.
+func _wall_knobs() -> Array:
+	var m := Wall.find(wall.now(), wall.sel)
+	var out: Array = []
+	for i in 4:
+		if m.is_empty() or i >= (m["k"] as Array).size():
+			out.append(_blank())
+		else:
+			out.append(_knob(Wall.KINDS[m["kind"]]["knobs"][i][1], float(m["k"][i]), Wall.knob_text(m, i), maxi(Wall.knob_steps(m, i), 0)))
+	return out
+
+
 ## What the four knobs control right now.
 func knob_info() -> Array:
 	var out: Array = []
 	var pg := page_name()
-	if mode == "wall":                          # its knobs are on its modules
-		return [_blank(), _blank(), _blank(), _blank()]
+	if mode == "wall":                          # those of the module whose name was tapped
+		return _wall_knobs()
 	if mode == "fam" and page < Fam.pages(fam(), part).size():
 		return _fam_knobs()
 	if mode == "fam" and pg == "EFFECT":
@@ -1263,6 +1276,10 @@ static func _pan_text(p: float) -> String:
 func set_knob(i: int, value: float) -> void:
 	var info: Dictionary = knob_info()[i]
 	if info.get("off", false):
+		return
+	if mode == "wall":
+		sel_knob = i
+		wall.set_knob(wall.sel, i, value)
 		return
 	_brush_knob(i)
 	var v := clampf(value, 0.0, 1.0)

@@ -16,6 +16,8 @@ extends RefCounted
 ##   pad <1-8> <loudness>  hit a drum
 ##   fx <1-24> <1 or 0>    hold an FX pad, or let it go
 ##   play, stop, rec, mode <name>, page <number>, pattern <1-16>
+##   wall <module.knob> <value>      turn a knob on the wall: wall filter.cutoff 0.5
+##   plug <module.output> > <module.input>, unplug <module.input>
 ## What it says to everyone who said hello:
 ##   beat <0-15>, playing <0 or 1>, knob <1-4> <value> <name> = <text>
 
@@ -162,6 +164,14 @@ func hear(line: String, ip: String = "", port: int = 0) -> void:
 			app.set_page(int(a) - 1)
 		"pattern":
 			app.set_pattern(int(a) - 1)
+		"wall":
+			if w.size() > 2 and w[2].is_valid_float():
+				app.wall.turn(w[1], clampf(b, 0.0, 1.0))
+		"plug":
+			app.wall.plug_line(line.substr(5))
+		"unplug":
+			if w.size() > 1 and w[1].contains("."):
+				app.wall.unplug(w[1].get_slice(".", 0), w[1].get_slice(".", 1))
 
 
 func _say(line: String) -> void:

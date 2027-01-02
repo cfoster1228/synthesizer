@@ -679,8 +679,18 @@ func _maybe_pinch() -> void:
 		_pinch = {"a": two[0], "b": two[1], "apart": maxf(a.distance_to(b), 20.0), "closer": _closer, "unit": _unit((a + b) * 0.5)}
 
 
+## The module under a finger can go away while the finger is down: another wall is put up, UNDO ...
+func _lost(f: Dictionary) -> bool:
+	var w: Dictionary = f["what"]
+	return not w.is_empty() and not f["do"] in ["pan", "pinch", "plate"] and Wall.index_of(App.wall.now(), w["id"]) < 0
+
+
 func _drag(id: int, pos: Vector2) -> void:
 	var f: Dictionary = _fingers[id]
+	if _lost(f):
+		f["do"] = "pan"
+		f["start"] = pos
+		f["slide"] = _slide
 	f["pos"] = pos
 	if not f["moved"] and (f["start"] as Vector2).distance_to(pos) > 9.0:
 		f["moved"] = true
@@ -744,6 +754,8 @@ func _bars(f: Dictionary, at: Vector2, first: bool) -> void:
 func _lift(id: int, pos: Vector2) -> void:
 	var f: Dictionary = _fingers[id]
 	_fingers.erase(id)
+	if _lost(f):
+		return
 	var w: Dictionary = f["what"]
 	match String(f["do"]):
 		"pan":
@@ -883,6 +895,10 @@ func _process(dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	for id in _fingers:
 		var f: Dictionary = _fingers[id]
+		if _lost(f):
+			f["do"] = "pan"
+			f["start"] = f["pos"]
+			f["slide"] = _slide
 		if f["do"] == "title" and not f["moved"] and now - int(f["at"]) > HOLD and f["what"]["id"] != "":
 			f["do"] = "lift"
 			App.buzz(0.6)

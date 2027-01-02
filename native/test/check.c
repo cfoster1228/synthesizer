@@ -1347,6 +1347,77 @@ static void test_wall(void)
 
 /* Each module by itself with something to do, then hundreds of walls put together by chance, circles included:
  * nothing may howl, freeze or turn into nonsense. */
+/* on, off, all quiet, another wall, an export in between: in any order, and faster than a block of sound */
+static void test_wall_rough(void)
+{
+    engine_t *e = engine_new();
+    uint32_t rng = 99;
+    int i, j, k, rounds = 20000;
+    float pk = 0;
+    static int16_t pcm[BLOCK * 2 * 4];
+    static float look[WALL_MODULES * WALL_LIGHTS + 1024];
+    quiet(e, 120);
+    /* the one that used to end in a crash */
+    CMD(OP_WALL_ON, 1, 0, 0, 0);
+    CMD(OP_PANIC, 0, 0, 0, 0);
+    CMD(OP_WALL_ON, 0, 0, 0, 0);
+    run(e, 4);
+    for (i = 0; i < rounds; i++) {
+        int a = (int)(xr32(&rng) % 1000);
+        switch (xr32(&rng) % 16) {
+        case 0: case 1: CMD(OP_WALL_ON, 1, 0, 0, 0); break;
+        case 2: case 3: CMD(OP_WALL_ON, 0, 0, 0, 0); break;
+        case 4: CMD(OP_PANIC, 0, 0, 0, 0); break;
+        case 5: case 6: {
+            hang_t h[8];
+            int n = (int)(xr32(&rng) % 9);
+            memset(h, 0, sizeof h);
+            for (j = 0; j < n; j++) {
+                h[j].kind = (int)(xr32(&rng) % WM_KINDS);
+                for (k = 0; k < WALL_KNOBS; k++) h[j].k[k] = (float)(xr32(&rng) % 1001) / 1000.0f;
+                for (k = 0; k < WALL_IN; k++)
+                    if (xr32(&rng) % 2) {
+                        h[j].in[k].from = (int)(xr32(&rng) % 9) - 1;
+                        h[j].in[k].out = (int)(xr32(&rng) % 16);
+                        h[j].in[k].pull = (float)((int)(xr32(&rng) % 2001) - 1000) / 200.0f;
+                    }
+            }
+            if (n > 1) {                /* mostly something that is heard */
+                h[0].kind = WM_OUT; h[0].k[0] = 1;
+                h[0].in[0].from = 1; h[0].in[0].out = (int)(xr32(&rng) % 3); h[0].in[0].pull = 1;
+            }
+            hang(e, h, n);
+            break;
+        }
+        case 7: CMD(OP_HOUSE, 0, 0, 0, 0); break;
+        case 8: CMD(a & 1 ? OP_PLAY : OP_STOP, 0, 0, 0, 0); break;
+        case 9: CMD(OP_WALL_KNOB, a % 12, a % 7 - 1, a / 1000.0, 0); break;
+        case 10: CMD(OP_WALL_PULL, a % 12, a % 9 - 1, a / 100.0 - 5, 0); break;
+        case 11: CMD(OP_WALL_DATA, a % 12, a % 20 - 1, a / 1000.0, 0); break;
+        case 12: CMD(OP_WALL_NOTE, a % 140 - 5, a % 3 ? 0.8 : 0, 0, 0); break;
+        case 13:
+            CMD(OP_EXPORT_BEGIN, 0, 0, 0, 0);
+            if (a % 3) engine_export_pcm(e, pcm, a % 4);
+            CMD(OP_EXPORT_END, 0, 0, 0, 0);
+            break;
+        case 14:
+            engine_fetch(e, GET_WALL_LIGHTS, 0, 0, 0, 0, look);
+            engine_fetch(e, GET_WALL_SCOPE, a % 12, 0, 0, 0, look);
+            CMD(OP_WALL_VALUE, a % 12, a % 11 - 1, 0, 0);
+            break;
+        default: CMD(OP_SEEK, a * 500, 0, 0, 0);
+        }
+        if (xr32(&rng) % 3 == 0) {
+            got = 0;
+            run(e, 1 + (int)(xr32(&rng) % 3));
+            for (j = 0; j < got; j++) { want(left[j] == left[j], "a number is a number"); pk = fmaxf(pk, fabsf(left[j])); }
+        }
+    }
+    printf("  %d times on, off, quiet, rebuilt and exported in any order: peak %.2f\n", rounds, pk);
+    want(pk <= 1.0f, "rough handling");
+    engine_free(e);
+}
+
 static void test_wall_chance(void)
 {
     static const char *NAME[WM_KINDS] = {"out", "notes", "clock", "hits", "steps", "rhythm", "divide", "wave", "noise", "drum", "sample", "listen",
@@ -1784,6 +1855,7 @@ int main(void)
     test_same_mix();
     test_wall();
     test_wall_chance();
+    test_wall_rough();
     test_storm();
     printf("Rate converter\n");
     test_resample();

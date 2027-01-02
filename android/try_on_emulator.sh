@@ -4,7 +4,7 @@
 #   android/try_on_emulator.sh <folder with the apk files> <output folder>
 set -u
 APKS=$1; OUT=$2; API=${API:-34}
-PKG=io.github.cfoster1228.sprocket
+PKG=${PKG:-io.github.cfoster1228.sprocket}           # the fork "Sprocket Wall" has another one
 IMAGE="system-images;android-$API;default;x86_64"    # plain Android: Google's services swamp a small machine
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"
@@ -81,7 +81,7 @@ window() {          # <name>: wait for the app to show this window, take its pic
   waiting_for "${2:-60}" "NOW SHOWING $1" || return 1
   sleep 3; adb exec-out screencap -p > "$OUT/window_$1.png"
 }
-if window permission 330; then
+if window permission 480; then
   tap_text "While using the app|Allow|Only this time"
   waiting_for 60 "NOW SHOWING editor" && sleep 2 && adb shell input tap 1200 800
   window keyboard

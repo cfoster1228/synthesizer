@@ -1241,7 +1241,7 @@ func _build_mods() -> void:
 	if App.engine.FULL:
 		add.add_child(_fill(_button("This project as a style", func(): _edit(App.library.save_style(App.project_name)))))
 	add.add_child(_fill(_button("Add a file", func():
-		Phone.pick("Add a screen, colors, lesson, style, sound or kit", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
+		Phone.pick("Add a screen, colors, lesson, style, sound, kit or wall", PackedStringArray(["*.gd,*.json;Sprocket mods;text/plain,application/json,application/octet-stream,text/*"]), _import_mod))))
 	var more := _row()
 	_body.add_child(more)
 	if not Phone.on_phone():
@@ -1291,7 +1291,7 @@ func _import_mod(from: String) -> void:
 		return
 	var folder: String = Mods.folder_for(text)
 	if folder == "":
-		App.toast.emit("That is not a screen, colors, a lesson, a style, a sound or a kit.")
+		App.toast.emit("That is not a screen, colors, a lesson, a style, a sound, a kit or a wall.")
 		return
 	var ext := ".gd" if folder == "screens" else ".json"
 	Files.write_text("%s/%s/%s%s" % [App.mods.USER_DIR, folder, Files.safe_name(file.get_basename()).replace(" ", "_"), ext], text)
@@ -1376,6 +1376,16 @@ func _save_and_run() -> void:
 		if App.library.use_sound(name) if _edit_path.contains("/sounds/") else App.library.use_kit(name):
 			close()
 			App.toast.emit("\"%s\" is loaded." % name)
+	elif _edit_path.contains("/walls/"):
+		var wrong: Array = []
+		Wall.from_file(JSON.parse_string(text), wrong)
+		if not wrong.is_empty():
+			_on_problem(wrong[0])
+			return
+		close()
+		App.set_mode("wall")
+		App.wall.open("my:" + id)
+		main.wall.show_start()
 	else:
 		App.changed.emit("mods")
 		open("learn")

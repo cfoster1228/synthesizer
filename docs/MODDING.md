@@ -1,6 +1,6 @@
 # Modding guide
 
-Sprocket is meant to be taken apart. There are six easy things to add without
+Sprocket is meant to be taken apart. There are seven easy things to add without
 touching the rest of the project, and everything else can be read and changed
 too.
 
@@ -11,6 +11,7 @@ too.
 | Teach something | `.json` lesson | `mods/lessons/` |
 | Write a piece of music as text | `.json` style | `mods/styles/` |
 | Keep a sound, or a drum kit | `.json` sound, kit | `mods/sounds/`, `mods/kits/` |
+| Build a wall as text | `.json` wall | `mods/walls/` |
 
 ## Right on the device
 
@@ -244,7 +245,8 @@ Each step can have:
 | `cells` | Squares of the big grid to light up: `[[row, step], ...]`. The row is a drum (0 to 7), or a note number in SEQ |
 | `ab` | Two versions to switch between with buttons: a list of two `{"name": "dry", "do": [...], "demo": [...]}`. The first is on when the step starts. Such a step waits for NEXT, so there is time to go back and forth |
 | `wrong` | What to say to a wrong answer, for a step with `pick`, `section` or `choose`. With `choose` it can be a list, one for each button |
-| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `patch_bay`, `plug_wobble` (any source), `socket_k2` (any socket), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `tricks`, `trick_back` (or any other trick), `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
+| `otherwise` | For steps on the wall: what to see to when somebody skips the step, like `wall_has` below. Cables that `wait` names exactly are plugged by themselves |
+| `controls` | Controls to pulse: `knob1`..`knob4`, `keys`, `pads`, `steps`, `lanes`, `cables`, `dice`, `fxpads`, `play`, `rec`, `stop`, `loop`, `click`, `tempo`, `menu`, `mode_synth` (and `_drum`, `_fam`, `_seq`, `_tape`, `_fx`, `_mix`), `page_SOUND` (any page name), `sound`, `fx`, `octave`, `lock`, `key`, `scale`, `chord`, `ruler`, `slide_rule` (the strip itself), `patch_bay`, `plug_wobble` (any source), `socket_k2` (any socket), places on the wall (`out:wave.saw`, `in:filter.cutoff`, `knob:tide.speed`, `mod:envelope`, `screen:steps`), its buttons `wall_add`, `wall_list`, `wall_check`, `wall_undo`, `wall_power`, `wall_keys`, `wall_amount`, `wall_turn`, `wall_copy`, and `tile_wave` (any module in ADD), `pattern`, `run`, `clear`, `part_voice`, `part_kick`, `fam_sound`, `lane_note` (any lane), `surface_keys` (and `_cables`, `_dice`), `score` (the sheet), `paper` (SCORE in the big grid), `finish1`..`finish5`, `latch`, `clear_fx`, `track1`..`track4`, `mute`, `undo`, `erase`, `tricks`, `trick_back` (or any other trick), `count_in`, `rewind`, `export`, `screen`, `map`; in DRUM and SEQ `kit`, `lane`, `grid_open`, `bar`; `catch` (a lesson that points at it brings it up); in the big grid `grid`, `grid_close`, `lane_a`..`lane_d`, `bars`, `bar1`..`bar4`, `lower`, `higher`, `vary`, `moves`, `lines` (the movements), `moves_add` (+ KNOB), `move_erase`, `pat_undo`; in SONG `song_strip`, `section_add` (and `_copy`, `_name`, `_delete`, `_left`, `_right`), `rest_drums` (or any part); in MIX `faders`, `part_a` (or any part); in FX `fx_bank` |
 
 ### `wait` conditions
 
@@ -296,7 +298,7 @@ Several can be combined; all must be true.
 | `{"leafed": 3}`, `{"shown": ["m10", "m13"]}` | Three other maps were looked at; one of these is showing |
 | `{"cells": {"0": [0, 1, 1, null]}}` | On an empty map, layer 0 is off, on, on, and anything in the last column |
 | `{"copied": true}` | COPY was pressed |
-| `{"hear": "drums a"}`, `{"silent": "b"}` | Those parts are on / muted in MIX: `drums`, `a`, `b`, `c`, `d`, `fam`, `kick`, `keys` |
+| `{"hear": "drums a"}`, `{"silent": "b"}` | Those parts are on / muted in MIX: `drums`, `a`, `b`, `c`, `d`, `fam`, `kick`, `wall`, `keys` |
 | `{"no_drum_steps": {"0": [4, 12]}}` | Nothing on those steps |
 | `{"hits": 8}` | The pattern has eight drum hits |
 | `{"note_track": "b"}`, `{"grid": true}`, `{"pattern": 2}`, `{"bars_long": 2}`, `{"bank": 2}` | That track, the big grid, that pattern (1 is the first), that length in bars, that page of FX pads |
@@ -321,6 +323,15 @@ Several can be combined; all must be true.
 | `{"path": 8, "end": "C"}` | Any eight chords, the last one C |
 | `{"pairs": 5}` | Five different distances between two held notes |
 | `{"paper": true}` | SCORE is on in the big grid |
+| `{"wall_cable": "wave.saw > filter.in"}` | That cable is on the wall. A list means all of them, and `*` stands for anything: `"wave.* > out.*"` |
+| `{"wall_no_cable": "* > out.left"}`, `{"wall_more": 2}` | There is none like it; two cables have been plugged in since the step began |
+| `{"wall_knob": "tide.speed"}` | That knob of a module has been turned, or is `"above"` or `"below"` a place. `"moved": 0.2` says how far. A list means any of them |
+| `{"wall_knobs": {"steps.length": [0.5, 0.6]}}` | All of these knobs are between two places |
+| `{"wall_amount": "filter.cutoff", "above": 0.6}` | How strongly the cable in that input pulls, -1 to 1; `"below"` and `"moved"` as well |
+| `{"wall_mods": ["echo", "wave2"]}` | These modules are there |
+| `{"wall_bars": 4}`, `{"wall_lamps": 2}` | So many bars of STEPS were moved, so many of its lamps switched |
+| `{"wall_told": "envelope"}`, `{"wall_check": true}`, `{"wall_open": true}` | The name of that module was tapped; CHECK was asked; another wall was put up (or one from a list of names) |
+| `{"wall_finger": 1.5}`, `{"wall_heard": 0.02}`, `{"wall_on": false}` | A finger has been on FINGER for so many seconds; the wall is at least that loud; it is off |
 | `{"plug": ["k2", "wobble"]}` | The chosen sound has a cable from Wobble to its third knob. `true`: any cable at all |
 | `{"tricks": true}`, `{"trick": "back"}` | The tape tricks are open; that one has been done: `back`, `half`, `double`, `earlier`, `later`, `fade_in`, `fade_out`, `again`, `bounce` or `undo`. A list means any of them, `"times": 3` so often |
 | `{"catching": true}`, `{"moves_view": true}` | CATCH is on; MOVES is on in the big grid |
@@ -361,6 +372,12 @@ so many), `move` (`"a"`, `"k0"`, `"0:20 32:90"`: this knob moves by itself, in t
 the movements), `catch`, `paper` (true: the big grid as sheet music), `keep` (a name: saves a copy of what the
 lesson has led to among the projects), and `fresh`: an empty instrument.
 
+For the wall: `["wall", "bells"]` puts up a wall from `walls/`, and `["wall", {...}]` one that is
+written right there, [as in such a file](#6-walls). `wall_has` sees to it that something is there and
+leaves everything else alone: `["wall_has", {"rows": [["echo"], []], "set": {"echo.mix": 0.4},
+"cables": ["wave.saw > echo.in"], "without": ["filter.in"]}]`. `wall_keys` (true or false) brings
+the keys or puts them away.
+
 For listening lessons: `names` (what is on each tape track; also empties the tape),
 `tape` (track, `[[clip, bar, bars, first bar], ...]`: puts clips from `lessons/audio` on
 it, the last three optional), `level` (track, 0 to 1; glides), `pan` (track, -1 to 1),
@@ -373,7 +390,7 @@ those, looped, without a map), `map` (name, and if you like a list of names to l
 through: a map without sound), `stay` (first bar, bars: loops them), `run` (bar: plays on
 from there to the end), `mark` (first bar, bars: points at them; `["mark"]` stops).
 
-A lesson can also have `"course": "theory"`, `"sound"`, `"genres"` or `"road"` to appear in one
+A lesson can also have `"course": "theory"`, `"wall"`, `"sound"`, `"genres"` or `"road"` to appear in one
 of the other courses, and an `"ending"`, said after the last lesson.
 
 The built-in lessons in `lessons/` use all of these.
@@ -524,6 +541,9 @@ middle), `width`, `space`. Eight for each track at most.
 | `patterns` | Up to 16. `bars` is 1, 2 or 4; `lens` gives each track its own length in steps, 0 for the whole pattern; `moves` turns knobs, see above; `fine` holds what the signs can't say; `fam` is FAM's part |
 | `chain` | The song: name, pattern (1 is the first), bars, and if you like `off` (who rests: `"drums a"`), `filter` (`"opens"`, `"closes"`), `end` (`"Fill"`, `"Crash"`, `"Fill, crash"`, `"Cut"`, `"Roll"`, `"Rise"`, `"Build"`) |
 
+A style can have a `"wall"` as well, written [as in a file of its own](#6-walls), and `"wall_part"` for
+its fader (`{"level": 0.7}`).
+
 Mistakes don't stop a style from opening; MENU, Mods says what it didn't understand.
 Recordings and the tape are not part of a style.
 
@@ -555,7 +575,112 @@ The kinds are numbered as in `KINDS` in `core/sounds.gd`.
 
 ---
 
-## 6. Going further
+## 6. Walls
+
+*Keep the wall you have now* (WALL, WALLS) writes a file, and so does your text editor.
+This is a whole wall:
+
+```json
+{
+	"name": "A wave that breathes",
+	"about": "Press PLAY",
+	"bpm": 100, "key": 9, "scale": "minor",
+	"rows": [
+		["clock", "steps", "wave"],
+		["tide", "filter", "echo", "out"]
+	],
+	"set": {
+		"steps.bars": [0, 0.3, 0.5, 0.2, 0.7, 0.5, 0.3, 0.1],
+		"steps.lamps": "x.xx.xxx",
+		"filter.cutoff": 0.4
+	},
+	"cables": [
+		"clock.eighth > steps.next",
+		"steps.pitch > wave.pitch",
+		"wave.saw > filter.in",
+		"tide.sine > filter.cutoff 40",
+		"filter.low > echo.in",
+		"echo.out > out.left"
+	]
+}
+```
+
+- **rows**: the modules from left to right, above and below. A second one of a kind gets a
+  number: `wave2`, `wave3`. There is one `out`.
+- **set**: knobs from 0 to 1. Only those that differ from how a new module comes.
+  `steps.bars` are eight heights, `steps.lamps` a letter for each step (`x` on, `.` off),
+  `code.text` a formula, with `\n` between its lines.
+- **cables**: `module.output > module.input`, and if you like how strongly it pulls, from
+  -100 to 100. Without a number it is what this input usually wants.
+- **bpm, key, scale**: optional. They are set when the wall is put up.
+
+| Module | Knobs | Inputs | Outputs |
+|---|---|---|---|
+| `out` | level | left right |  |
+| `notes` | from takes glide |  | pitch gate touch hit |
+| `clock` | runs |  | bar beat eighth sixteenth |
+| `hits` |  |  | p0 p1 p2 p3 p4 p5 p6 p7 all |
+| `steps` | length range | next start | pitch gate |
+| `rhythm` | hits of turn | next start | hit rest |
+| `divide` | every | in start | second fourth every |
+| `wave` | tune fine width fat | pitch bend bell width sync | sine saw square |
+| `noise` | crackle |  | white soft crackle |
+| `drum` | which pitch | hit pitch | out |
+| `sample` | which start length | hit pitch start | out |
+| `listen` | what direct |  | sound loud hit |
+| `filter` | cutoff reso drive | in cutoff reso | low band high |
+| `level` | level | in by | out |
+| `fold` | fold tilt | in fold | out |
+| `times` |  | one two | out |
+| `string` | ring bright tune | in pitch | out |
+| `mouth` | vowel size | in vowel | out |
+| `envelope` | attack decay sustain release | gate hit | out turned |
+| `tide` | speed intime | speed again | sine ramp square |
+| `finger` |  |  | across up touch |
+| `tilt` |  |  | across up shake |
+| `dice` | range repeat chance | next in | value smooth coin |
+| `scale` | shift | in | out new |
+| `chord` | turn open | pitch | one three five seven |
+| `slide` | up down | in | out |
+| `plus` | times plus | one two | out |
+| `above` | line | in line | above below |
+| `switch` | ways | next one two three four | out |
+| `echo` | time again mix | in time | out echo |
+| `room` | size bright mix | in | left right |
+| `chorus` | speed depth mix | in | left right |
+| `grains` | size crowd pitch scatter | in freeze pitch | left right |
+| `mix` | one two three four | one two three four | out |
+| `scope` | time | one two |  |
+| `code` | k1 k2 k3 | a b c | out out2 out3 |
+
+What runs through a cable is one number for every sample, 44100 in a second. Sounds and slow
+waves go from -1 to 1, gates and hills from 0 to 1, and a pitch is counted in octaves from
+middle C: 1 is an octave higher. So an envelope on a pitch makes a note fall, and a gate on a
+cutoff opens a filter.
+
+**CODE** works such numbers out from a formula. It is gone through once for every sample:
+
+```
+fm = sin(6.283 * phase(hz(a) * 3.5))
+out = sin(6.283 * (phase(hz(a)) + k1 * fm))
+```
+
+| | |
+|---|---|
+| `a` `b` `c`, `k1` `k2` `k3` | What is plugged in; the knobs, 0 to 1 |
+| `out` `out2` `out3` | What comes out |
+| any other name | Yours. It keeps its value until the next sample, so `y = y + (a - y) * 0.1` makes a sound duller |
+| `t`, `beat`, `noise`, `pi` | Seconds since it was put up, beats of the music, a number by chance from -1 to 1 |
+| `+ - * / % ^`, `< > <= >=`, `and or not`, `x ? y : z` | The usual ones |
+| `sin cos tanh abs floor sqrt exp2 min max pow mod clamp(x, from, to)` | And these |
+| `hz(pitch)`, `phase(f)`, `saw(f)` | How often a note swings in a second; a counter from 0 to 1, `f` times a second; the same from -1 to 1 |
+
+If you know some C: a new kind of module needs an entry in `KINDS` in `core/wall.gd`, which is
+all the screen wants, and a `case` in `native/src/wall.c`.
+
+---
+
+## 7. Going further
 
 The rest of the project is ordinary Godot, plus a sound engine in C. Good
 places to start reading:
@@ -565,6 +690,7 @@ places to start reading:
 | `core/song.gd` | The project, and the list of ways to make a sound |
 | `core/sounds.gd` | The 136 sounds, the kinds of drum and the kits |
 | `core/patch_cables.gd`, `core/moves.gd` | What a cable can connect; the movements of knobs in a pattern |
+| `core/wall.gd`, `core/formula.gd` | The modules of the wall, what their sockets are called, and how a formula is read |
 | `core/box.gd` | The words home-made controllers can say |
 | `core/music/theory.gd` | Scales and chords. Add a scale to `SCALES` and `SCALE_ORDER` and it appears on the SCALE control |
 | `core/fam.gd`, `core/rack.gd` | Names and pages of FAM's and the effects' knobs |
@@ -573,6 +699,7 @@ places to start reading:
 | `ui/main.gd` | Where every control sits (`arrange()`) |
 | `native/src/synth.c`, `voices.c` | How each sound is made |
 | `native/src/drums.c`, `drumkinds.c`, `effects.c`, `rack2.c` | The drums, the effects of a sound, the second dozen FX pads |
+| `native/src/wall.c` | How each module of the wall works |
 | `native/src/engine.c` | The conductor: patterns, song, mixer, tape, export |
 
 To change the sound itself, edit `native/src/` and run `native/build.sh linux`

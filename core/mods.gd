@@ -11,6 +11,7 @@ extends RefCounted
 ##     mods/sounds/*.json    sounds you kept
 ##     mods/kits/*.json      drum kits you kept
 ##     mods/styles/*.json    whole pieces written as text
+##     mods/walls/*.json     walls you kept
 
 const ScreenMod = preload("res://core/screen_mod.gd")
 const Files = preload("res://core/files.gd")
@@ -153,7 +154,7 @@ func _seed_user_folder() -> void:
 		return
 	var f := FileAccess.open(marker, FileAccess.WRITE)
 	if f != null:
-		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   color themes (.json files)\nlessons/  your own lessons (.json files)\nsounds/   sounds you kept (.json files)\nkits/     drum kits you kept (.json files)\nstyles/   whole pieces written as text (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
+		f.store_string("Sprocket mods\n\nscreens/  your own screens (.gd files)\nthemes/   color themes (.json files)\nlessons/  your own lessons (.json files)\nsounds/   sounds you kept (.json files)\nkits/     drum kits you kept (.json files)\nstyles/   whole pieces written as text (.json files)\nwalls/    walls you kept (.json files)\n\nSee docs/MODDING.md in the project for how to write them.\n")
 		f.close()
 	f = FileAccess.open(USER_DIR + "/screens/my_first_screen.gd", FileAccess.WRITE)
 	if f != null:
@@ -241,7 +242,7 @@ func lesson_paths() -> PackedStringArray:
 ## Every file of the user's own, as [folder, name].
 func user_files() -> Array:
 	var out: Array = []
-	for kind: Array in [["screens", ".gd"], ["themes", ".json"], ["lessons", ".json"], ["styles", ".json"], ["sounds", ".json"], ["kits", ".json"]]:
+	for kind: Array in [["screens", ".gd"], ["themes", ".json"], ["lessons", ".json"], ["styles", ".json"], ["sounds", ".json"], ["kits", ".json"], ["walls", ".json"]]:
 		for file in Files.list_files("%s/%s" % [USER_DIR, kind[0]], kind[1]):
 			out.append([kind[0], file])
 	return out
@@ -260,6 +261,8 @@ static func folder_for(text: String) -> String:
 		return "styles"
 	if data.get("kit") is Array:
 		return "kits"
+	if data.get("rows") is Array and data.get("cables") is Array:
+		return "walls"
 	if data.has("engine"):
 		return "sounds"
 	return "themes" if data.get("colors") is Dictionary else ""

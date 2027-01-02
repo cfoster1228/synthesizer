@@ -1357,12 +1357,15 @@ int wall_by_hand(const wall_t *w)
     return keys;
 }
 
-/* One block of it. Returns 0 if there was nothing to hear. */
+/* One block of it. Returns 0 if there was nothing to hear. Without air it is off, and this is only
+ * there so that changes still arrive. */
 int wall_render(wall_t *w, const wall_air_t *air, float *left, float *right, int n)
 {
     wset_t *s;
     int i, j, q, e = 0, loud = 0, changing;
     float want, step;
+    if (!air)
+        w->gain = 0.0f;
     if (w->next && !w->old && (!w->now || w->gain <= 0.0f)) {           /* nobody hears it: change at once */
         take_over(w->next, w->now);
         w->old = w->now;
@@ -1374,7 +1377,7 @@ int wall_render(wall_t *w, const wall_air_t *air, float *left, float *right, int
         for (i = 0; i < s->n; i++)
             memset(s->m[i].peak, 0, sizeof s->m[i].peak);
     w->looked = 0;
-    if (!s || (!w->on && w->gain <= 0.0f)) {
+    if (!s || !air || (!w->on && w->gain <= 0.0f)) {
         for (i = 0; s && i < w->nev; i++)               /* (keys that go up now are up when it is turned on again) */
             happen(w, &w->ev[i]);
         w->nev = 0;

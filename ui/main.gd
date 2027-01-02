@@ -840,7 +840,7 @@ func _refresh_transport() -> void:
 func _refresh_context() -> void:
 	match App.mode:
 		"synth":
-			if not ctx.has("sound"):
+			if not ctx.has("sound") or not ctx.has("fx"):      # (a project is being opened: still the row of another mode)
 				return
 			(ctx["sound"] as W.Selector).set_text("%d  %s" % [int(App.song["slot"]) + 1, String(App.slot()["name"])])
 			var second := _second_fx()
