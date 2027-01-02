@@ -74,6 +74,14 @@ tap_text() {        # press the button that has these words on it
   set -- $b; adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); say "pressed it at $((($1 + $3) / 2)) $((($2 + $4) / 2))"
 }
 
+pick_file() {       # a file in the phone's file picker, which may still be turning upright, with the name below the edge
+  for i in 1 2 3 4 5 6; do
+    tap_text "$1" && return 0
+    [ "$i" -gt 2 ] && adb shell input swipe 500 900 500 500 400
+    sleep 3
+  done; return 1
+}
+
 say "=== self-test"
 adb install -r "$APKS/sprocket-selftest.apk" 2>&1 | tail -1
 open_app || fail "the app does not start"
@@ -89,8 +97,8 @@ if window permission 480; then
   adb shell "run-as $PKG cat files/exports/tour-test.sprocket" > /tmp/received.sprocket
   adb push /tmp/received.sprocket /sdcard/Download/received.sprocket | tail -1
   window share && adb shell input keyevent KEYCODE_BACK
-  window picker && { tap_text "received.sprocket" || { adb exec-out screencap -p > "$OUT/window_picker2.png"; adb shell input keyevent KEYCODE_BACK; }; }
-  window save && tap_text "Save"
+  window picker && { pick_file "received.sprocket" || { adb exec-out screencap -p > "$OUT/window_picker2.png"; for i in 1 2 3; do adb shell input keyevent KEYCODE_BACK; done; }; }
+  window save && for i in 1 2 3; do tap_text "Save" && break; sleep 3; done
 fi
 if wait_for_exit 60; then say "self-test finished"; else
   say "PROBLEM: the self-test did not finish"
