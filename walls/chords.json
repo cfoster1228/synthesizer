@@ -1,0 +1,50 @@
+{
+	"name": "Chord machine",
+	"about": "One finger, four notes: CHORD finds them, and each has a WAVE of its own. Play the keys",
+	"rows": [
+		["notes", "chord", "wave", "wave2", "wave3", "wave4"],
+		["envelope", "mix", "filter", "tide", "level", "chorus", "out"]
+	],
+	"set": {
+		"chord.open": 1.0,
+		"wave.tune": 0.25,
+		"wave2.tune": 0.25,
+		"wave3.tune": 0.25,
+		"wave4.tune": 0.25,
+		"wave.fine": 0.52,
+		"wave2.fine": 0.48,
+		"wave3.fine": 0.515,
+		"wave4.fine": 0.487,
+		"envelope.attack": 0.35,
+		"envelope.decay": 0.5,
+		"envelope.sustain": 0.75,
+		"envelope.release": 0.55,
+		"mix.one": 0.78,
+		"mix.two": 0.68,
+		"mix.three": 0.68,
+		"mix.four": 0.5,
+		"filter.cutoff": 0.47,
+		"filter.reso": 0.15,
+		"tide.speed": 0.33,
+		"chorus.depth": 0.55
+	},
+	"cables": [
+		"notes.pitch > chord.pitch",
+		"chord.one > wave.pitch",
+		"chord.three > wave2.pitch",
+		"chord.five > wave3.pitch",
+		"chord.seven > wave4.pitch",
+		"wave.saw > mix.one",
+		"wave2.saw > mix.two",
+		"wave3.saw > mix.three",
+		"wave4.saw > mix.four",
+		"mix.out > filter.in",
+		"tide.sine > filter.cutoff 18",
+		"filter.low > level.in",
+		"notes.gate > envelope.gate",
+		"envelope.out > level.by",
+		"level.out > chorus.in",
+		"chorus.left > out.left",
+		"chorus.right > out.right"
+	]
+}

@@ -138,7 +138,13 @@ func _draw() -> void:
 		var off: Array = s["off"]
 		var q := 0
 		for part in Chain.SECTION_PARTS:
-			var empty := Patterns.drums_empty(pat) if part == 0 else (Patterns.lane_empty(pat, part - 1) if part < 5 else _fam_quiet(pat, part - 5))
+			var empty := true
+			if part == App.WALL_PART:
+				empty = not App.wall.plays()
+			elif part == 0:
+				empty = Patterns.drums_empty(pat)
+			else:
+				empty = Patterns.lane_empty(pat, part - 1) if part < 5 else _fam_quiet(pat, part - 5)
 			if empty:
 				continue
 			var p := r.position + Vector2(11.0 + q * 11.0, 50.0)

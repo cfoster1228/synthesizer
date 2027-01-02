@@ -44,6 +44,7 @@ class Tile extends Button:
 	var words := ""
 	var tint := Color.WHITE
 	var hint_name := ""
+	var _brought := 0                    # pictures since a lesson began to point here
 
 	func _init() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -53,6 +54,19 @@ class Tile extends Button:
 	func _process(_dt: float) -> void:
 		if hint_name != "" and (App.hint.get("controls", []) as Array).has(hint_name):
 			queue_redraw()
+			_brought += 1
+			if _brought == 3:                    # (the list has its places by then)
+				show_up()
+		else:
+			_brought = 0
+
+	## Scroll the list until this can be seen.
+	func show_up() -> void:
+		var up: Node = get_parent()
+		while up != null and not (up is ScrollContainer):
+			up = up.get_parent()
+		if up != null:
+			(up as ScrollContainer).ensure_control_visible(self)
 
 	func _draw() -> void:
 		if size.x < 40.0:

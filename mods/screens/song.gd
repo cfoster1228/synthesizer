@@ -4,9 +4,10 @@ extends "res://core/screen_mod.gd"
 
 const Chain = preload("res://core/chain.gd")
 const Patterns = preload("res://core/patterns.gd")
-const TINTS: PackedStringArray = ["c", "a", "d", "c", "b", "b", "a"]
+const TINTS: PackedStringArray = ["c", "a", "d", "c", "b", "b", "a", "d"]
 var _busy: Array = []           # section -> which parts really play
 var _of := ""
+var _rows := 7                  # one more when the wall has something to say
 
 
 func title() -> String:
@@ -18,10 +19,12 @@ func kind() -> String:
 
 
 func _look() -> void:
-	var sig := JSON.stringify(app.song["chain"])
+	var wall: bool = app.wall.plays()
+	var sig := JSON.stringify(app.song["chain"]) + str(wall)
 	if sig == _of:
 		return
 	_of = sig
+	_rows = 8 if wall else 7
 	_busy = []
 	for s in app.song["chain"]:
 		var pat: Dictionary = app.song["patterns"][int(s["pat"])]
@@ -33,7 +36,8 @@ func _look() -> void:
 			for x in pat["fam"][which]["on"]:
 				any = any or int(x) != 0
 			parts.append(any)
-		for i in 7:
+		parts.append(wall)
+		for i in 8:
 			parts[i] = parts[i] and not (s["off"] as Array).has(Chain.PARTS[i])
 		_busy.append(parts)
 
@@ -50,8 +54,8 @@ func draw(c: CanvasItem) -> void:
 	var now: float = app.engine.pos / 44100.0
 	header(c, String(app.song.get("style", "")).to_upper() if app.song.has("style") else "SONG", "%s of %s" % [_clock(now), _clock(bars * bar_time)])
 	var a := Rect2(46, 48, w - 58, h - 86)
-	var rh := a.size.y / 7.0
-	for i in 7:
+	var rh := a.size.y / _rows
+	for i in _rows:
 		text(c, Vector2(10, a.position.y + (i + 0.5) * rh + 4.0), Chain.PART_NAMES[i], 10, col("dim"))
 	var at := 0
 	var here := -1
@@ -65,7 +69,7 @@ func draw(c: CanvasItem) -> void:
 		c.draw_line(Vector2(x0, 36), Vector2(x0, a.end.y + 4.0), Color(col("dim"), 0.7), 1.0)
 		if x1 - x0 > 26.0:
 			text(c, Vector2(x0 + 4.0, 44), String(s["name"]).left(int((x1 - x0) / 6.0)), 10, col("ink") if i == app.sel_section else col("dim"))
-		for q in 7:
+		for q in _rows:
 			if _busy.size() > i and _busy[i][q]:
 				var tint := col(TINTS[q])
 				var y := a.position.y + q * rh + 2.0

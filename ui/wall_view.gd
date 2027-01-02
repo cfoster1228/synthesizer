@@ -419,7 +419,9 @@ func fit() -> void:
 			p.queue_redraw()
 		v.queue_redraw()
 	# the column of buttons: what is needed depends on whether the keys are there
-	var list: Array = ["add", "undo", "check", "up", "down", "keys"] if keys_shown else ["add", "list", "check", "undo", "power", "keys"]
+	var list: Array = ["add", "list", "check", "undo", "power", "keys"]
+	if keys_shown:
+		list = ["add", "list", "check", "undo", "power", "up", "down", "keys"] if size.y > 400.0 else ["add", "undo", "check", "up", "down", "keys"]
 	var h := (size.y - 5.0 * (list.size() - 1)) / list.size()
 	for t: String in tools:
 		var b: W.Btn = tools[t]

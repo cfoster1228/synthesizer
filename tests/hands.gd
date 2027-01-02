@@ -106,6 +106,39 @@ func type(code: Key, pressed: bool) -> void:
 	await frames()
 
 
+## The visible control a lesson would call `name`.
+func named(name: String) -> Control:
+	for w in main.find_children("*", "Control", true, false):
+		if "hint_name" in w and w.hint_name == name and w.is_visible_in_tree() and w.size.x > 4.0:
+			return w
+	push_error("There is no \"%s\" to be seen." % name)
+	return main
+
+
+func tap_named(name: String) -> void:
+	await tap(at(named(name)))
+	await frames(2)
+
+
+## The same for a tile in a list, which may have to be scrolled to.
+func tap_tile(name: String) -> void:
+	var t := named(name)
+	if t.has_method("show_up"):
+		t.show_up()
+		await frames(3)
+	await tap(at(t))
+	await frames(2)
+
+
+func press_button(text: String) -> bool:
+	var b := find_button(main.panels, text)
+	if b == null:
+		return expect("a button \"%s\"" % text, false)
+	b.pressed.emit()
+	await frames(3)
+	return true
+
+
 ## The first visible button inside a panel whose words start with `text`.
 func find_button(under: Node, text: String) -> Button:
 	for c in under.get_children():

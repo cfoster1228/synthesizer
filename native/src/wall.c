@@ -84,6 +84,7 @@ enum { WEV_ON, WEV_OFF, WEV_HIT, WEV_TICK, WEV_START };
 struct wall {
     wset_t *now, *next, *old;
     int on, was_on, sounding;
+    int looked;                                 /* somebody has seen the lamps: the next block starts them anew */
     float gain;
     player_t who[WALL_PLAYERS];
     wev_t ev[WEVENTS];
@@ -555,8 +556,9 @@ static void run_room(wmod_t *m)
     if (!b)
         return;
     if (m->mx[0] != m->kn[0] && (w & 31) == 0) {
-        float scale = 0.3f + 1.52f * m->kn[0], t60 = 0.3f * powf(45.0f, m->kn[0]);
+        float scale = 0.3f + 1.52f * m->kn[0], t60 = 0.3f * powf(45.0f, m->kn[0]), g = powf(10.0f, -3.0f * 1656.0f * scale / (t60 * SRATE));
         m->mx[0] = m->kn[0];
+        m->my[0] = 0.62f * powf(1.0f - g * g, 0.38f);       /* the longer it rings, the more piles up: take less in */
         for (i = 0; i < 8; i++) {
             m->s.room.g[i] = powf(10.0f, -3.0f * LEN[i] * scale / (t60 * SRATE));
             m->s.room.len[i] = LEN[i] * scale;
@@ -578,7 +580,7 @@ static void run_room(wmod_t *m)
     }
     sum *= 0.25f;
     for (i = 0; i < 8; i++) {
-        b[i * ROOM_LINE + (w & (ROOM_LINE - 1))] = flush(clampf(y[i] - sum + (i & 1 ? -x : x) * 0.35f, -8.0f, 8.0f));
+        b[i * ROOM_LINE + (w & (ROOM_LINE - 1))] = flush(clampf(y[i] - sum + (i & 2 ? -x : x) * m->my[0], -8.0f, 8.0f));
         if (i & 1)
             r += y[i];
         else
@@ -1368,6 +1370,10 @@ int wall_render(wall_t *w, const wall_air_t *air, float *left, float *right, int
         w->next = NULL;
     }
     s = w->now;
+    if (w->looked && s)
+        for (i = 0; i < s->n; i++)
+            memset(s->m[i].peak, 0, sizeof s->m[i].peak);
+    w->looked = 0;
     if (!s || (!w->on && w->gain <= 0.0f)) {
         for (i = 0; s && i < w->nev; i++)               /* (keys that go up now are up when it is turned on again) */
             happen(w, &w->ev[i]);
@@ -1448,14 +1454,13 @@ int wall_lights(wall_t *w, float *out)
     if (out)
         for (i = 0; i < n; i++) {
             wmod_t *m = find(w->now, s->m[i].id);
-            for (j = 0; j < WALL_OUT; j++) {
+            for (j = 0; j < WALL_OUT; j++)
                 out[i * WALL_LIGHTS + j] = m ? m->peak[j] : 0.0f;
-                if (m)
-                    m->peak[j] = 0.0f;
-            }
             out[i * WALL_LIGHTS + WALL_OUT] = m ? m->show[0] : 0.0f;
             out[i * WALL_LIGHTS + WALL_OUT + 1] = m ? m->show[1] : 0.0f;
         }
+    if (out)
+        w->looked = 1;
     return n * WALL_LIGHTS;
 }
 

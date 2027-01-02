@@ -51,6 +51,8 @@ var loop_start_bar := 0
 var tape_peak := PackedFloat32Array([0, 0, 0, 0])
 ## The same for the nine parts of the mixer (drums, tracks A to D, FAM, its kick, the wall, the keys).
 var part_peak := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
+## The same, but only since the picture before this one; nobody has to clear it.
+var part_now := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## Set to 1 when a drum is hit; whoever draws it sets it back to 0.
 var drum_flash := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
 ## Samples waiting between the engine and the sound card (Godot output only).
@@ -164,6 +166,7 @@ func refresh() -> void:
 	f = core.fetch(GET_PART_PEAKS, 0, 0, 0, 0)
 	for i in f.size():
 		part_peak[i] = maxf(part_peak[i], f[i])
+		part_now[i] = f[i]
 
 
 func take_notices() -> PackedStringArray:

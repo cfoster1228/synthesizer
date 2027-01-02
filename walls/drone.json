@@ -1,0 +1,46 @@
+{
+	"name": "A breathing drone",
+	"about": "Nothing to press: slow tides open and close three waves, and it is never the same again. STOP ends it",
+	"key": 2,
+	"rows": [
+		["wave", "level", "tide", "wave2", "level2", "tide2"],
+		["wave3", "level3", "tide3", "mix", "filter", "tide4", "chorus", "room", "out"]
+	],
+	"set": {
+		"wave.tune": 0.0417,
+		"wave.fat": 0.5,
+		"wave2.tune": 0.1875,
+		"wave2.fat": 0.35,
+		"wave3.tune": 0.2917,
+		"wave3.fine": 0.53,
+		"tide.speed": 0.17,
+		"tide2.speed": 0.24,
+		"tide3.speed": 0.11,
+		"tide4.speed": 0.2,
+		"filter.cutoff": 0.4,
+		"filter.reso": 0.3,
+		"room.size": 0.85,
+		"room.mix": 0.5,
+		"mix.one": 0.7,
+		"mix.two": 0.6,
+		"mix.three": 0.6,
+		"chorus.speed": 0.2
+	},
+	"cables": [
+		"wave.saw > level.in",
+		"tide.sine > level.by 90",
+		"wave2.square > level2.in",
+		"tide2.sine > level2.by 80",
+		"wave3.saw > level3.in",
+		"tide3.sine > level3.by 90",
+		"level.out > mix.one",
+		"level2.out > mix.two",
+		"level3.out > mix.three",
+		"mix.out > filter.in",
+		"tide4.sine > filter.cutoff 30",
+		"filter.low > chorus.in",
+		"chorus.left > room.in",
+		"room.left > out.left",
+		"room.right > out.right"
+	]
+}

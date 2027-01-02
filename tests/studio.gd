@@ -1,4 +1,4 @@
-extends "res://tests/hands.gd"
+extends "res://tests/wall_hands.gd"
 ## Checks for what came with version 0.3, by finger where a finger does it:
 ## the big grid, the four tracks, the song, the faders, CATCH, the second dozen
 ## of FX pads, sounds and kits of one's own, drawing, MIDI, home-made
@@ -14,29 +14,6 @@ const Zip = preload("res://core/zip.gd")
 const Practice = preload("res://core/music/practice.gd")
 
 
-## The visible control a lesson would call `name`.
-func named(name: String) -> Control:
-	for w in main.find_children("*", "Control", true, false):
-		if "hint_name" in w and w.hint_name == name and w.is_visible_in_tree() and w.size.x > 4.0:
-			return w
-	push_error("There is no \"%s\" to be seen." % name)
-	return main
-
-
-func tap_named(name: String) -> void:
-	await tap(at(named(name)))
-	await frames(2)
-
-
-func press_button(text: String) -> bool:
-	var b := find_button(main.panels, text)
-	if b == null:
-		return expect("a button \"%s\"" % text, false)
-	b.pressed.emit()
-	await frames(3)
-	return true
-
-
 func check_studio() -> void:
 	App.new_project()
 	App.stop()
@@ -47,6 +24,7 @@ func check_studio() -> void:
 	await _check_moves()
 	await _check_tricks()
 	await _check_plugs()
+	await check_wall()
 	await _check_second_pads()
 	await _check_library()
 	await _check_styles()

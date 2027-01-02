@@ -72,7 +72,7 @@ const FIRST := {
 	"name": "First wall",
 	"about": "The keys play a wave. A filter takes the edge off, and every note is a hill",
 	"rows": [["notes", "wave", "filter", "level"], ["envelope", "tide", "room", "out"]],
-	"set": {"wave.fat": 0.25, "filter.cutoff": 0.42, "filter.reso": 0.25, "envelope.attack": 0.05, "envelope.sustain": 0.5, "tide.speed": 0.8, "room.mix": 0.25},
+	"set": {"wave.fat": 0.25, "filter.cutoff": 0.42, "filter.reso": 0.25, "envelope.attack": 0.05, "envelope.sustain": 0.5, "tide.speed": 0.8, "room.mix": 0.3, "out.level": 0.95},
 	"cables": [
 		"notes.pitch > wave.pitch", "wave.saw > filter.in", "filter.low > level.in", "level.out > room.in",
 		"room.left > out.left", "room.right > out.right",

@@ -3277,7 +3277,7 @@ func toggle_play() -> void:
 
 func stop() -> void:
 	# a wall may sound without anybody playing it; when nothing else runs, STOP means the wall
-	if engine.FULL and not engine.playing and engine.count_in_left <= 0 and wall.is_on() and engine.part_peak[WALL_PART] > 0.002:
+	if engine.FULL and not engine.playing and engine.count_in_left <= 0 and wall.is_on() and wall.sounds():
 		wall.power(false)
 		toast.emit("The wall is off. POWER in WALL turns it on again.")
 	engine.stop_transport()
@@ -4183,7 +4183,7 @@ func used_parts(whole_song: bool) -> Array:
 				for x in pat["fam"][["v", "k"][q]]["on"]:
 					if int(x) != 0:
 						used[5 + q] = true
-	if wall.is_on() and (not Wall.cable_into(wall.now(), "out", "left").is_empty() or not Wall.cable_into(wall.now(), "out", "right").is_empty()):
+	if wall.plays():
 		used[WALL_PART] = true
 	for t in Cfg.TRACKS:
 		if engine.tape_has(t):

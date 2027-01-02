@@ -351,12 +351,13 @@ func _hill(r: Rect2, tint: Color) -> void:
 	var y0 := r.end.y - 7.0 * z
 	var w := r.size.x - 12.0 * z
 	var h := r.size.y - 16.0 * z
-	# the four parts get room as their knobs say
+	# the four parts get room as their knobs say; with nothing but a cable in Hit there are only two
+	var struck: bool = Wall.cable_into(App.wall.now(), m["id"], "gate").is_empty() and not Wall.cable_into(App.wall.now(), m["id"], "hit").is_empty()
 	var a := 0.06 + 0.26 * _k(0)
-	var d := 0.08 + 0.26 * _k(1)
-	var rel := 0.06 + 0.28 * _k(3)
+	var d := (0.1 + 0.58 * _k(1)) if struck else (0.08 + 0.26 * _k(1))
+	var rel := 0.0 if struck else 0.06 + 0.28 * _k(3)
 	var s := 1.0 - a - d - rel
-	var sus := _k(2)
+	var sus := 0.0 if struck else _k(2)
 	var pts := PackedVector2Array([Vector2(x0, y0)])
 	for i in range(1, 7):
 		pts.append(Vector2(x0 + w * a * i / 6.0, y0 - h * (1.3 - 1.3 * exp(-1.466 * i / 6.0))))

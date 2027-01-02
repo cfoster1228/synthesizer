@@ -39,6 +39,8 @@ func _run() -> void:
 		await check_input()
 	if parts.has("studio"):
 		await check_studio()
+	if parts.has("fingers_wall"):
+		await check_wall()
 	if parts.has("hardware"):
 		await check_hardware()
 	if parts.has("monkey"):
@@ -72,6 +74,8 @@ func _run() -> void:
 		await _plugs_shots()
 	if parts.has("wall"):
 		await _wall_shots()
+	if parts.has("walls"):
+		await _ready_walls()
 	if parts.has("ruler"):
 		await _ruler_shots()
 	if parts.has("rooms"):
@@ -899,6 +903,25 @@ func _wall_shots() -> void:
 	await wait(0.3)
 	await _shot("wall_code")
 	main.panels.close()
+	App.new_project()
+
+
+## Every wall that comes with Sprocket, running.
+func _ready_walls() -> void:
+	App.new_project()
+	App.set_mode("wall")
+	for w: Dictionary in App.wall.list():
+		if w["mine"]:
+			continue
+		App.wall.open(w["id"])
+		main.info._toast_until = 0
+		if w["id"] != "drone" and w["id"] != "rain":
+			App.toggle_play()
+		App.press("t", 60)
+		await wait(1.3)
+		await _shot("ready_%s" % w["id"])
+		App.release("t")
+		App.stop()
 	App.new_project()
 
 

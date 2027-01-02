@@ -1,0 +1,50 @@
+{
+	"name": "Three against five",
+	"about": "Three rhythms on the same clock, each with a length of its own. They only meet again after a long while. Press PLAY",
+	"bpm": 116,
+	"key": 0,
+	"scale": "minor pentatonic",
+	"rows": [
+		["clock", "rhythm", "string", "rhythm2", "string2", "drum"],
+		["steps", "rhythm3", "mix", "echo", "out"]
+	],
+	"set": {
+		"rhythm.hits": 0.1875,
+		"rhythm.of": 0.4667,
+		"rhythm2.hits": 0.3125,
+		"rhythm2.of": 0.7333,
+		"rhythm3.hits": 0.25,
+		"rhythm3.of": 0.5333,
+		"rhythm3.turn": 0.1333,
+		"steps.range": 0.0,
+		"steps.bars": [0, 0, 0.6, 0.6, 0.8, 0.8, 0.4, 0.2],
+		"string.tune": 0.5,
+		"string.ring": 0.58,
+		"string2.tune": 1.0,
+		"string2.ring": 0.5,
+		"string2.bright": 0.85,
+		"drum.which": 0.7143,
+		"drum.pitch": 0.55,
+		"mix.one": 0.95,
+		"mix.two": 0.85,
+		"mix.three": 0.5,
+		"echo.time": 0.85,
+		"echo.mix": 0.25
+	},
+	"cables": [
+		"clock.sixteenth > rhythm.next",
+		"clock.sixteenth > rhythm2.next",
+		"clock.sixteenth > rhythm3.next",
+		"clock.bar > steps.next",
+		"steps.pitch > string.pitch",
+		"steps.pitch > string2.pitch",
+		"rhythm.hit > string.in",
+		"rhythm2.hit > string2.in",
+		"rhythm3.hit > drum.hit",
+		"string.out > mix.one",
+		"string2.out > mix.two",
+		"drum.out > mix.three",
+		"mix.out > echo.in",
+		"echo.out > out.left"
+	]
+}

@@ -1,0 +1,52 @@
+{
+	"name": "Rain on strings",
+	"about": "Every drop of NOISE plucks a string. Nobody plays, nothing repeats. STOP ends the rain",
+	"key": 7,
+	"scale": "major pentatonic",
+	"rows": [
+		["noise", "string", "string2", "string3", "mix", "room", "out"],
+		["tide", "dice", "scale", "chord", "noise2", "filter", "level"]
+	],
+	"set": {
+		"noise.crackle": 0.22,
+		"noise2.crackle": 0.3,
+		"string.tune": 0.5,
+		"string2.tune": 1.0,
+		"string3.tune": 0.5,
+		"string.ring": 0.7,
+		"string2.ring": 0.6,
+		"string3.ring": 0.72,
+		"string.bright": 0.5,
+		"string2.bright": 0.7,
+		"string3.bright": 0.45,
+		"tide.speed": 0.19,
+		"dice.range": 0.7,
+		"chord.open": 1.0,
+		"filter.cutoff": 0.5,
+		"level.level": 0.25,
+		"room.size": 0.72,
+		"room.mix": 0.45,
+		"mix.four": 0.6,
+		"out.level": 1.0
+	},
+	"cables": [
+		"tide.square > dice.next",
+		"dice.value > scale.in",
+		"scale.out > chord.pitch",
+		"chord.one > string.pitch",
+		"chord.three > string2.pitch",
+		"chord.five > string3.pitch",
+		"noise.crackle > string.in",
+		"noise2.crackle > string2.in",
+		"noise.crackle > string3.in",
+		"string.out > mix.one",
+		"string2.out > mix.two",
+		"string3.out > mix.three",
+		"noise2.soft > filter.in",
+		"filter.low > level.in",
+		"level.out > mix.four",
+		"mix.out > room.in",
+		"room.left > out.left",
+		"room.right > out.right"
+	]
+}

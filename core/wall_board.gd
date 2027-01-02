@@ -39,6 +39,7 @@ var _shake := 0.0
 ## The same as `lights`, but slow to forget: a drum that hit a second ago still counts as sounding.
 var _warm := PackedFloat32Array()
 var _warm_at := 0
+var _heard_at := -10000
 
 
 func _init(p_app) -> void:
@@ -62,6 +63,7 @@ func apply() -> void:
 	sel = ""
 	sel_plug = []
 	armed = []
+	untouched = Wall.same(now(), Wall.starter())
 	send_scale()
 	_hang()
 	power(is_on(), true)
@@ -332,9 +334,23 @@ func finger(id: String, at: Vector2, down: bool) -> void:
 	app.engine.wall_data(int(m["n"]), 2, 1.0 if down else 0.0)
 
 
-## Once a frame: how the phone is held.
+## Does it have a say in the song: is it on, and does a cable lead to OUT?
+func plays() -> bool:
+	return is_on() and ["left", "right"].any(func(side: String) -> bool: return not Wall.cable_into(now(), "out", side).is_empty())
+
+
+## Was it heard just now?
+func sounds() -> bool:
+	return Time.get_ticks_msec() - _heard_at < 400
+
+
+## Once a frame: is it heard, and how the phone is held.
 func poll() -> void:
-	if not _tilts or not is_on() or not app.engine.FULL:
+	if not is_on() or not app.engine.FULL:
+		return
+	if app.engine.part_now[app.WALL_PART] > 0.002:
+		_heard_at = Time.get_ticks_msec()
+	if not _tilts:
 		return
 	var down := Input.get_gravity()
 	if down == Vector3.ZERO:
@@ -548,6 +564,7 @@ func open(id: String) -> bool:
 		app.set_key(int(f["key"]))
 	if f.has("scale"):
 		app.set_scale(String(f["scale"]))
+	power(true)                                  # whoever picks a wall wants to hear it
 	untouched = true
 	if not wrong.is_empty():
 		app.toast.emit(wrong[0])
