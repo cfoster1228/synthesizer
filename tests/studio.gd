@@ -217,26 +217,28 @@ func _check_catch() -> void:
 	App.toggle_play()
 	await wait(0.6)
 	var played := []
+	var when := []
 	for i in 3:
+		when.append(Time.get_ticks_msec() / 125.0)      # in sixteenths
 		await touch(0, key(60 + 2 * i), true)
 		await wait(0.24)
 		await touch(0, key(60 + 2 * i), false)
 		played.append(60 + 2 * i)
 		await wait(0.26)
-	var found := []
-	var steps := []
+	var on_step := {}
 	var list: Array = Patterns.notes(App.cur_pattern(), 2)
 	for s in list.size():
 		if list[s] != null:
-			steps.append(s)
 			for n in list[s]["n"]:
-				found.append(int(n))
+				on_step[int(n)] = s
+	var found := on_step.keys()
 	found.sort()
-	expect("CATCH writes what is played into the track (%s on steps %s)" % [found, steps], found == played)
-	var gaps := []
-	for i in range(1, steps.size()):
-		gaps.append(posmod(steps[i] - steps[i - 1], 16))
-	expect("about where it was played", gaps.all(func(g: int) -> bool: return g in [3, 4, 5, 8, 7, 9]))
+	expect("CATCH writes what is played into the track (%s on steps %s)" % [found, on_step.values()], found == played)
+	var off := 0.0                  # the clock says how far apart they are; on a slow phone that is more than four steps
+	for i in range(1, 3):
+		var apart := float(posmod(int(on_step.get(played[i], 99)) - int(on_step.get(played[i - 1], 0)), 16))
+		off = maxf(off, absf(apart - fmod(when[i] - when[i - 1], 16.0)))
+	expect("about where it was played (%.1f steps off)" % off, off < 1.6)
 	App.set_mode("drum")
 	App.set_catch(true)
 	await wait(0.1)
@@ -270,9 +272,11 @@ func _check_moves() -> void:
 	await wait(0.3)
 	await touch(0, c, true)
 	var up := 0.0
-	for i in 24:
-		up += 5.0 if i < 12 else -5.0
-		await drag(0, c - Vector2(0, up), Vector2(0, -5.0 if i < 12 else 5.0))
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 720:     # up and down again within half a bar, by the clock: a slow phone draws few pictures in that time
+		var to := 60.0 * (1.0 - absf((Time.get_ticks_msec() - t0) / 360.0 - 1.0))
+		await drag(0, c - Vector2(0, to), Vector2(0, up - to))
+		up = to
 		await wait(0.03)
 	await touch(0, c - Vector2(0, up), false)
 	await tap_named("catch")
